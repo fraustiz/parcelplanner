@@ -84,10 +84,13 @@ const config: NextConfig = {
         { key: 'X-Content-Type-Options', value: 'nosniff' },
         { key: 'Referrer-Policy', value: 'no-referrer' },
         { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+        // A page opened from here (or that opened this one) gets no handle on this window.
+        { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
         // After one visit, never plain HTTP again: the admin key travels in a URL. Production
-        // only, so a local http://localhost is never pinned. No includeSubDomains or preload:
-        // other services may live on subdomains, and preload is hard to undo.
-        ...(development ? [] : [{ key: 'Strict-Transport-Security', value: 'max-age=31536000' }]),
+        // only, so a local http://localhost is never pinned. includeSubDomains costs nothing:
+        // .app is on the browsers' HSTS preload list as a whole TLD, so every subdomain is
+        // already HTTPS-only. No preload directive: the TLD entry already covers it.
+        ...(development ? [] : [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }]),
       ],
     }];
   },
