@@ -50,6 +50,7 @@ describe('the Content-Security-Policy', () => {
     expect(value('X-Frame-Options')).toBe('DENY');
     expect(value('X-Content-Type-Options')).toBe('nosniff');
     expect(value('Referrer-Policy')).toBe('no-referrer');
+    expect(value('Cross-Origin-Opener-Policy')).toBe('same-origin');
     expect(value('Content-Security-Policy')).toContain("frame-ancestors 'none'");
   });
 });
@@ -61,10 +62,10 @@ describe('HTTPS and server identification', () => {
     return headers.find((h) => h.key === 'Strict-Transport-Security')?.value;
   };
 
-  it('pins HTTPS in production, without subdomains or preload', async () => {
+  it('pins HTTPS in production, subdomains included, without preload', async () => {
     // The admin key travels in a URL, so a first plain-HTTP request must not
     // happen again after one visit.
-    expect(await hsts('production')).toBe('max-age=31536000');
+    expect(await hsts('production')).toBe('max-age=31536000; includeSubDomains');
   });
 
   it('does not pin HTTPS in development, where localhost is plain HTTP', async () => {
