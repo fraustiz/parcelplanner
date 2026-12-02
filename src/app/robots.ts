@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { SITE_URL } from '@/site';
 
 /**
  * Crawlers may index the editor only.
@@ -12,6 +13,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: '/',
       disallow: ['/suggestions', '/api/'],
     },
-    sitemap: 'https://parcelplanner.app/sitemap.xml',
+    sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }
