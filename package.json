@@ -15,7 +15,8 @@
     "catalogue": "node scripts/transform-catalogue.mjs",
     "shapes": "node scripts/build-shapes.mjs",
     "ui-shapes": "node scripts/build-ui-shapes.mjs",
-    "icons": "node scripts/build-object-icons.mjs"
+    "icons": "node scripts/build-object-icons.mjs",
+    "indexnow": "node scripts/indexnow.mjs"
   },
   "keywords": [],
   "author": "",
