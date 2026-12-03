@@ -112,6 +112,18 @@ describe('confirming that your work may be replaced', () => {
     expect(storedIds()).toEqual(['theirs-1', 'new']);
   });
 
+  it('keeps every edit made before the answer, not just the last one', () => {
+    // A run of belts dispatches one edit per cell, often several in one
+    // pointer move, before the prompt can even appear.
+    useEditor.getState().dispatch({ kind: 'add', placement: belt('new-2', 10) });
+    useEditor.getState().dispatch({ kind: 'add', placement: belt('new-3', 11) });
+    useEditor.getState().replaceOwnWork();
+
+    expect(useEditor.getState().plan.placements.map((p) => p.id))
+      .toEqual(['theirs-1', 'new', 'new-2', 'new-3']);
+    expect(storedIds()).toEqual(['theirs-1', 'new', 'new-2', 'new-3']);
+  });
+
   it('stops asking from then on', () => {
     useEditor.getState().replaceOwnWork();
     useEditor.getState().dispatch({ kind: 'add', placement: belt('another', 12) });
@@ -136,6 +148,16 @@ describe('backing out', () => {
     expect(useEditor.getState().sharedOverWork).toBe(true);
     expect(useEditor.getState().plan.placements.map((p) => p.id)).toEqual(['theirs-1']);
     expect(storedIds()).toEqual(['mine-1', 'mine-2']);
+  });
+
+  it('drops every held edit at once', () => {
+    useEditor.getState().dispatch({ kind: 'add', placement: belt('new', 9) });
+    useEditor.getState().dispatch({ kind: 'add', placement: belt('new-2', 10) });
+    useEditor.getState().dropHeldEdit();
+    useEditor.getState().replaceOwnWork();
+
+    // Nothing held is left to apply: only their plan is kept.
+    expect(useEditor.getState().plan.placements.map((p) => p.id)).toEqual(['theirs-1']);
   });
 
   it('can put your own warehouse back on screen', () => {
