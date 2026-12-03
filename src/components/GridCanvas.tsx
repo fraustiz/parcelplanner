@@ -169,11 +169,13 @@ export default function GridCanvas() {
   // `click` is a no-op. A ref: written and read within one event loop turn.
   const swallowNextClickRef = useRef(false);
   // An in-progress run of conveyors: its start, the last cell reached, the
-  // direction it arrived by (null until it moves a cell), and the commands
-  // dispatched so far, which `collapseUndo` folds into one entry.
+  // direction it arrived by (null until it moves a cell), whether the run laid
+  // its own belt on that cell, and the commands dispatched so far, which
+  // `collapseUndo` folds into one entry.
   const paintRef = useRef<{
     last: Cell;
     dir: Step | null;
+    laid: boolean;
     placed: number;
   } | null>(null);
   // An in-progress left-button move of the selection. Nothing is dispatched
@@ -766,7 +768,11 @@ export default function GridCanvas() {
     const painting = paintRef.current;
     let placed = 0;
 
-    if (painting?.dir && (painting.dir.dx !== incoming.dx || painting.dir.dy !== incoming.dy)) {
+    // Only the run's own belt turns into a corner. A cell it skipped holds
+    // someone else's object (a scanner, a rack), and a joined or branched cell
+    // holds a joiner or splitter: none of those may be replaced.
+    if (painting?.dir && painting.laid
+      && (painting.dir.dx !== incoming.dx || painting.dir.dy !== incoming.dy)) {
       placed += cornerAt(painting.last, painting.dir, incoming);
     }
 
@@ -781,10 +787,14 @@ export default function GridCanvas() {
     // Both return 0 otherwise. The first cell of a run branches off a line;
     // every later cell joins one.
     const reshaped = starting ? splitAt(cell, incoming) : joinAt(cell, incoming);
-    if (reshaped > 0) return placed + reshaped;
+    if (reshaped > 0) {
+      if (painting) painting.laid = false;
+      return placed + reshaped;
+    }
 
-    placed += placeAt(cell, drag.objectId, straightOn ?? { rotation: drag.rotation, mirrored: drag.mirrored });
-    return placed;
+    const laid = placeAt(cell, drag.objectId, straightOn ?? { rotation: drag.rotation, mirrored: drag.mirrored });
+    if (painting) painting.laid = laid > 0;
+    return placed + laid;
   };
 
   /**
@@ -1330,7 +1340,7 @@ export default function GridCanvas() {
     // path. Nothing is placed on press: there is no direction yet. A press
     // that never moves falls through to onClick, which places one.
     if (drag) {
-      paintRef.current = { last: cellAt(event), dir: null, placed: 0 };
+      paintRef.current = { last: cellAt(event), dir: null, laid: false, placed: 0 };
       return;
     }
 
