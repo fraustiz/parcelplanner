@@ -239,8 +239,8 @@ interface EditorState {
 
   /**
    * True while someone else's plan is on screen and the visitor's own layout is
-   * still in storage. Nothing is written meanwhile; the first edit is held
-   * (see `heldEdit`).
+   * still in storage. Nothing is written meanwhile; edits are held until the
+   * visitor answers (see `heldEdit`).
    */
   sharedOverWork: boolean;
   /**
@@ -311,7 +311,14 @@ export const useEditor = create<EditorState>((set, get) => {
       set((s) => ({ plan, undoStack: [...s.undoStack, command], redoStack: [] }));
     };
     // A shared plan covers the visitor's saved work: hold this edit for an answer.
-    if (get().sharedOverWork) { set({ heldEdit: run }); return; }
+    // Edits made before the answer queue up behind the held one: a run of belts
+    // dispatches one per cell, often several in one pointer move. Each command
+    // is applied to the plan as it stands when it runs, so the order holds.
+    if (get().sharedOverWork) {
+      const before = get().heldEdit;
+      set({ heldEdit: before ? () => { before(); run(); } : run });
+      return;
+    }
     run();
   },
 
