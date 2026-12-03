@@ -547,6 +547,39 @@ describe('GridCanvas dragging out a run of conveyors', () => {
     expect(at(2, 5)).toBeDefined();
     expect(at(2, 3)).toBeDefined();
   });
+
+  it('never turns an object it skipped into a corner when the run turns there', () => {
+    // The run reaches the scanner's cell, cannot build on it, and turns there.
+    // The corner belongs to the run's own last belt; the scanner is not one.
+    const scanner: Placement = {
+      id: 'scanner', objectId: 'BP_ConveyorBelt_Scanner2_Tier1',
+      warehouse: 'main', floor: 0, cell: { x: 4, y: 5 }, rotation: 0, tier: 1,
+    };
+    useEditor.setState((s) => ({ plan: { ...s.plan, placements: [scanner] } }));
+    arm();
+    const { container } = render(<GridCanvas />);
+    dragThrough(container.querySelector('canvas')!, [
+      { x: 2, y: 5 }, { x: 3, y: 5 }, { x: 4, y: 5 }, { x: 4, y: 6 },
+    ]);
+    expect(at(4, 5)).toMatchObject({ id: 'scanner', objectId: 'BP_ConveyorBelt_Scanner2_Tier1' });
+    expect(at(3, 5)?.objectId).toBe(STRAIGHT);
+    expect(at(4, 6)?.objectId).toBe(STRAIGHT);
+  });
+
+  it('leaves a rack whole when a run turns on its anchor cell', () => {
+    // A 1x3 rack anchored at (4,5) covers (4,5) to (4,7). Turning it into a
+    // 1x1 corner used to free the two cells below and let belts in.
+    useEditor.setState((s) => ({ plan: { ...s.plan, placements: [rack('rack', 4, 5)] } }));
+    arm();
+    const { container } = render(<GridCanvas />);
+    dragThrough(container.querySelector('canvas')!, [
+      { x: 2, y: 5 }, { x: 3, y: 5 }, { x: 4, y: 5 }, { x: 4, y: 6 }, { x: 4, y: 7 }, { x: 4, y: 8 },
+    ]);
+    const placements = useEditor.getState().plan.placements;
+    expect(placements.find((p) => p.id === 'rack')).toMatchObject({ objectId: 'BP_StorageRack_Medium', cell: { x: 4, y: 5 } });
+    const belts = placements.filter((p) => p.id !== 'rack').map((p) => [p.cell.x, p.cell.y]);
+    expect(belts.sort()).toEqual([[2, 5], [3, 5], [4, 8]]);
+  });
 });
 
 describe('GridCanvas expansion masking', () => {
