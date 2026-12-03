@@ -1,0 +1,11 @@
+# ParcelPlanner
+
+> Free browser tool to plan a warehouse in the game Parcel Simulator (Steam) before building it. Lay out conveyors, scanners, diverters and storage racks on a grid of both warehouses, see what the layout costs, and share it with a link. No account; the plan stays in the browser. English and French.
+
+ParcelPlanner is a community project, not affiliated with the developers of Parcel Simulator. Object names, footprints and prices come from the game's own data files.
+
+## Links
+
+- [ParcelPlanner](https://parcelplanner.app/): the editor
+- [Source code](https://github.com/fraustiz/parcelplanner): AGPL-3.0, issues and contributions welcome
+- [Parcel Simulator on Steam](https://store.steampowered.com/app/2424010/Parcel_Simulator/): the game

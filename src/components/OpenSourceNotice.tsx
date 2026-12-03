@@ -4,12 +4,12 @@ import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { t } from '@/i18n';
 import { useEditor } from '@/store/editor';
+import { REPOSITORY_URL } from '@/site';
 
 /** Marks that the notice has been shown once, so it never comes back. */
 export const OPEN_SOURCE_SEEN_KEY = 'parcelplanner.openSourceSeen';
 
-/** Where the code lives. */
-export const REPOSITORY_URL = 'https://github.com/fraustiz/parcelplanner';
+export { REPOSITORY_URL };
 
 /** How long after the announcement the notice is offered to newcomers. */
 export const NOTICE_DAYS = 90;

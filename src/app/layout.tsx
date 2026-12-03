@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import Script from 'next/script';
 import ThemeScript from '@/components/ThemeScript';
 import { ANALYTICS_ENABLED, COUNTED_DOMAIN, STATS_PATH, UMAMI_WEBSITE_ID } from '@/analytics';
+import { OPEN_GRAPH_BASE, SITE_DESCRIPTION, SITE_URL } from '@/site';
+import { structuredDataScript } from '@/structured-data';
 import './globals.css';
 
 /**
@@ -10,16 +12,13 @@ import './globals.css';
  * name, since that is what players search for.
  */
 export const metadata = {
-  metadataBase: new URL('https://parcelplanner.app'),
+  metadataBase: new URL(SITE_URL),
   title: 'ParcelPlanner · Parcel Simulator warehouse planner',
-  description:
-    'Free browser tool to plan your Parcel Simulator warehouse before you build it: '
-    + 'both warehouses, every conveyor, what it costs, and a link to share your layout.',
+  description: SITE_DESCRIPTION,
   alternates: { canonical: '/' },
   // What a pasted link looks like in Discord, Reddit and chat clients.
   openGraph: {
-    type: 'website',
-    siteName: 'ParcelPlanner',
+    ...OPEN_GRAPH_BASE,
     title: 'Plan your Parcel Simulator warehouse before you build it',
     // The thumbnail credit is baked into public/og-card.png, since Discord
     // embeds of pasted links have no footer.
@@ -49,6 +48,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           never flashes dark. */}
       <head><ThemeScript /></head>
       <body>
+        {/* Schema.org description of the site (src/structured-data.ts). */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: structuredDataScript() }}
+        />
         {children}
         {/* Visitor counting (src/analytics.ts). Both exclusions are required:
             the fragment carries plans (#p=) and link ids (#s=), and the query

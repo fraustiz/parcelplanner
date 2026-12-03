@@ -3,6 +3,7 @@ import Editor from '@/components/Editor';
 import { isShortLinkId } from '@/core/short-link';
 import { planForShortLink, summarise } from '@/server/plan-summary';
 import { t } from '@/i18n';
+import { OPEN_GRAPH_BASE } from '@/site';
 
 // Reads the store, so there is nothing to prerender.
 export const runtime = 'nodejs';
@@ -38,7 +39,7 @@ export async function generateMetadata(
   return {
     title,
     description,
-    openGraph: { title, description, url: `/s/${id}` },
+    openGraph: { ...OPEN_GRAPH_BASE, title, description, url: `/s/${id}` },
     twitter: { title, description },
   };
 }
