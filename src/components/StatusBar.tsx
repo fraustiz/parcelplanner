@@ -125,6 +125,15 @@ export default function StatusBar() {
           Parcel Simulator
         </a>
         {' · '}
+        {/* The text page with the warehouse sizes and prices; the editor
+            itself gives search engines almost nothing to read. */}
+        <a
+          href="/guide"
+          className="inline-flex min-h-11 items-center underline decoration-dotted underline-offset-2 hover:text-[var(--text-strong)] md:inline md:min-h-0"
+        >
+          {t(locale, 'app.guide')}
+        </a>
+        {' · '}
         {/* A link, never the Ko-fi widget, whose scripts and cookies would
             need a consent banner. After the disclaimer, so "not affiliated"
             is read before any mention of money. */}

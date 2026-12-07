@@ -295,6 +295,15 @@ describe('the donation link', () => {
   });
 });
 
+describe('the layout guide link', () => {
+  it('points at the guide on this site, in the same tab', () => {
+    render(<StatusBar />);
+    const link = screen.getByRole('link', { name: /layout guide/i });
+    expect(link.getAttribute('href')).toBe('/guide');
+    expect(link.getAttribute('target')).toBeNull();
+  });
+});
+
 describe('StatusBar and the workshop', () => {
   it('prices what is on the bench, and says it is not counted', () => {
     useEditor.setState((s) => ({

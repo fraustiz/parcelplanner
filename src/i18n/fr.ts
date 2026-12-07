@@ -244,6 +244,7 @@ const fr: Record<keyof typeof en, string> = {
   "controls.reserve": "…ou, sur un cadre tracé dans le vide, réserver cette zone",
   "controls.deleteUnderPointer": "Supprimer l'objet sous le curseur",
   "controls.pick": "Prendre l’objet sous le curseur",
+  'app.guide': "Guide des plans",
   'app.donate': "Offrir un café",
   "app.disclaimer": "Projet communautaire, non affilié aux développeurs de ",
   "suggest.open": "Suggérer",
