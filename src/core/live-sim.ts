@@ -22,6 +22,12 @@ export interface Walk {
   wrapTo?: number;
   /** The node the route ends at: a rack, a door, or a splitter still to decide. */
   endsAt?: string;
+  /**
+   * A scanner sends it off its unwired side: it falls to the floor at the end.
+   * Any other route that leads nowhere stops at the end of its belt and waits,
+   * as in the game, holding the queue behind it.
+   */
+  offTheSide?: boolean;
 }
 
 export interface SimParcel extends Walk {
@@ -109,6 +115,13 @@ export interface SimContext {
   slideSeconds: (cell: RouteStep, previous: RouteStep | undefined) => number;
   /** How long a parcel must stop on `cell` once there: a scanner's scan. */
   stopSeconds: (cell: RouteStep) => number;
+  /**
+   * The route on from `cell` for a parcel standing there, on the layout as it
+   * is now: the walk from its object, or a decision still to take at a
+   * splitter. Null when the cell is gone. Absent: parcels keep the routes they
+   * were given (see rerouteSim).
+   */
+  rewalk?: (cell: RouteStep, labels: ParcelLabels) => Walk | null;
   /** Whether a pauser at `node` is holding parcels back. */
   isClosed: (node: string) => boolean;
   /**
@@ -125,7 +138,7 @@ export interface SimContext {
   maxParcels: number;
 }
 
-/** How long a parcel shows at the end of a line that leads nowhere before it falls. */
+/** How long a parcel shows where it leaves the belt (off a scanner's side) before it falls. */
 const DEAD_END_SECONDS = 2;
 
 /**
@@ -240,7 +253,8 @@ export function stepSim(state: SimState, ctx: SimContext, dt: number): SimState 
           continue;
         }
       }
-      if ((p.ending === 'dropped' || p.ending === 'exhausted') && now - p.due >= DEAD_END_SECONDS) {
+      const falls = p.ending === 'exhausted' || (p.ending === 'dropped' && p.offTheSide === true);
+      if (falls && now - p.due >= DEAD_END_SECONDS) {
         fell++;
         continue;
       }
@@ -271,6 +285,7 @@ export function stepSim(state: SimState, ctx: SimContext, dt: number): SimState 
       return;
     }
     const patient = p.ending === 'delivered' || p.ending === 'stored' || p.ending === 'pending'
+      || (p.ending === 'dropped' && p.offTheSide !== true)
       || ctx.isClosed(p.cells[p.index]!.node);
     if (!patient && now - p.stillSince > STUCK_SECONDS) { fell++; return; }
     kept.push(p);
@@ -320,4 +335,39 @@ export function stepSim(state: SimState, ctx: SimContext, dt: number): SimState 
     turn,
     exports,
   };
+}
+
+/**
+ * The parcels already on the belts, sent on along the layout as it is now
+ * rather than the one they set off on, so an edit acts at once: a parcel
+ * waiting at a dead end goes on when the belt is put back, one heading for a
+ * piece that was taken away stops before the gap, one standing on it falls.
+ * Each keeps its place and the cells it came along, for drawing its slide.
+ */
+export function rerouteSim(state: SimState, ctx: SimContext): SimState {
+  const rewalk = ctx.rewalk;
+  if (rewalk === undefined || state.parcels.length === 0) return state;
+  let { fell } = state;
+  const parcels: SimParcel[] = [];
+  for (const p of state.parcels) {
+    const here = p.cells[p.index]!;
+    const walk = rewalk(here, p.labels);
+    const at = walk === null ? -1 : walk.cells.findIndex((cell) => cell.slot === here.slot);
+    if (walk === null || at < 0) { fell++; continue; }
+    // Lined up so the parcel's cell keeps its index: the cells it came along
+    // stay before it, the new route runs on from it.
+    const shift = p.index - at;
+    const { wrapTo, offTheSide, ...route } = walk;
+    const base: SimParcel = { ...p, ...route, wrapTo: undefined, offTheSide: offTheSide === true ? true : undefined };
+    if (shift >= 0) {
+      parcels.push({
+        ...base,
+        cells: [...p.cells.slice(0, shift), ...walk.cells],
+        wrapTo: wrapTo === undefined ? undefined : wrapTo + shift,
+      });
+    } else {
+      parcels.push({ ...base, cells: walk.cells, index: at, from: Math.max(0, at - (p.index - p.from)), wrapTo });
+    }
+  }
+  return { ...state, parcels, fell };
 }
