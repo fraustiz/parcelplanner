@@ -244,6 +244,7 @@ const en = {
   "controls.reserve": "…or, on a box drawn over empty floor, reserve that area",
   "controls.deleteUnderPointer": "Delete what is under the pointer",
   "controls.pick": "Pick what is under the pointer",
+  'app.guide': "Layout guide",
   'app.donate': "Buy me a coffee",
   "app.disclaimer": "Community project, not affiliated with the developers of ",
   "suggest.open": "Suggest",
