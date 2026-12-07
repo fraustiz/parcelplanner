@@ -6,7 +6,7 @@ import { guideFacts, type GuideObject } from './facts';
 
 /**
  * A plain page of text for search engines and players who want the numbers
- * before they open the editor. The editor itself is a canvas, so `/` gives a
+ * before they open the editor. The editor itself is a canvas, so `/editor` gives a
  * crawler almost nothing to read; this page carries the words players search
  * for ("parcel simulator layout", "warehouse", "expansion cost").
  *
@@ -99,7 +99,7 @@ export default function GuidePage() {
         </p>
         <p className="mt-3">
           <a
-            href="/"
+            href="/editor"
             className="inline-block rounded bg-[var(--tint-accent)] px-3 py-2 font-semibold text-[var(--accent)] hover:bg-[var(--raised-hover)]"
           >
             Open the layout planner
@@ -227,7 +227,7 @@ export default function GuidePage() {
             spreadsheet.
           </p>
           <p>
-            <a href="/" className={link}>Start planning your warehouse</a>
+            <a href="/editor" className={link}>Start planning your warehouse</a>
           </p>
         </Section>
 

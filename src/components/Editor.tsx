@@ -82,7 +82,7 @@ export default function Editor() {
         loadSharedPlan(plan);
         // Back to the bare address, so a refresh does not reload the link
         // over later edits.
-        window.history.replaceState(null, '', '/');
+        window.history.replaceState(null, '', '/editor');
       })
       .catch(() => {
         if (cancelled) return;

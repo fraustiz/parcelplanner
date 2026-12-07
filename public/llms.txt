@@ -6,7 +6,9 @@ ParcelPlanner is a community project, not affiliated with the developers of Parc
 
 ## Links
 
-- [ParcelPlanner](https://parcelplanner.app/): the editor
+- [ParcelPlanner](https://parcelplanner.app/): what the planner does, and the best layouts players shared
+- [Editor](https://parcelplanner.app/editor): the layout planner itself
+- [Layout gallery](https://parcelplanner.app/gallery): layouts published by players, ranked by votes
 - [Layout guide](https://parcelplanner.app/guide): warehouse sizes, expansion costs and the price of every object
 - [Source code](https://github.com/fraustiz/parcelplanner): AGPL-3.0, issues and contributions welcome
 - [Parcel Simulator on Steam](https://store.steampowered.com/app/2424010/Parcel_Simulator/): the game

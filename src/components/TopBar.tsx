@@ -1,7 +1,7 @@
 'use client';
 
 import { useId } from 'react';
-import { Moon, Sun } from 'lucide-react';
+import { Moon, Sun, Trophy } from 'lucide-react';
 import type { WarehouseId } from '@/core/types';
 import { CATALOGUE_GAME_VERSION } from '@/core/version';
 import { t } from '@/i18n';
@@ -69,12 +69,15 @@ export default function TopBar() {
     <header className="relative flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-[var(--line)] px-3 py-2 text-sm md:gap-4 md:px-4">
       {/* Decorative logo (empty alt): the name sits beside it. Sized in CSS,
           not by the file's own 54px. */}
-      <div className="flex items-center gap-2">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.png" alt="" width={20} height={20} className="h-5 w-5" />
-        {/* The page's one h1, at the bar's own size: preflight leaves it unstyled. */}
-        <h1 className="font-bold">{t(locale, 'app.title')}</h1>
-      </div>
+      {/* The page's one h1, at the bar's own size: preflight leaves it unstyled.
+          The name leads back to the home page, as on every other page. */}
+      <h1 className="font-bold">
+        <a href="/" className="flex items-center gap-2 rounded hover:text-[var(--text-strong)]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="" width={20} height={20} className="h-5 w-5" />
+          {t(locale, 'app.title')}
+        </a>
+      </h1>
 
       {/* Hidden on an empty phone plan, where the empty state covers the canvas.
           translate="no" here and on every <select>: a browser translator
@@ -113,6 +116,16 @@ export default function TopBar() {
           text buttons fold into one menu there. */}
       <div className="ml-auto flex flex-wrap items-center justify-end gap-2 md:gap-3">
         <Share />
+
+        {/* An icon, so the bar stays on one line on a laptop. */}
+        <a
+          href="/gallery"
+          aria-label={t(locale, 'gallery.open')}
+          title={t(locale, 'gallery.open')}
+          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded bg-[var(--panel)] px-2 py-1.5 leading-none hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)] md:min-h-0 md:min-w-0"
+        >
+          <Trophy size={16} aria-hidden />
+        </a>
 
         {/* Explains mouse and keyboard shortcuts, so it has nothing to say on
             a touch screen. */}

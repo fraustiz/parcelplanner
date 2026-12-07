@@ -1,7 +1,7 @@
 import { GAME_URL, REPOSITORY_URL, SITE_DESCRIPTION, SITE_URL } from '@/site';
 
 /**
- * Schema.org JSON-LD for the editor page: what the site is, that it is free,
+ * Schema.org JSON-LD for the site and its editor: what the site is, that it is free,
  * and which game it is for. Search engines and AI assistants read it to tell
  * ParcelPlanner apart from the many "parcel planner" apps for land plots.
  *
@@ -27,7 +27,7 @@ export function structuredData(): object {
         '@id': `${site}#app`,
         name: 'ParcelPlanner',
         alternateName: 'Parcel Simulator warehouse planner',
-        url: site,
+        url: `${SITE_URL}/editor`,
         description: SITE_DESCRIPTION,
         applicationCategory: 'DesignApplication',
         operatingSystem: 'Any',

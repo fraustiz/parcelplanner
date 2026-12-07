@@ -14,7 +14,7 @@ describe('the layout guide page', () => {
   it('has one heading level 1 and links back to the editor', () => {
     render(<GuidePage />);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole('link', { name: /open the layout planner/i }).getAttribute('href')).toBe('/');
+    expect(screen.getByRole('link', { name: /open the layout planner/i }).getAttribute('href')).toBe('/editor');
   });
 
   it('shows figures from the data, not typed-in ones', () => {
