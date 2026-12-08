@@ -338,6 +338,28 @@ function Line(
 
   return (
     <div ref={box} className="absolute inset-0">
+      {/* Until the box is measured (the server's page, before the script runs), the line is drawn
+          as a repeated piece on the same grid lines, so it is there from the first paint. */}
+      {count === 0 && (
+        <div
+          aria-hidden
+          className="absolute inset-0"
+          style={{
+            backgroundImage: straight,
+            backgroundSize: `${CELL}px ${CELL}px`,
+            backgroundRepeat: across ? 'repeat-x' : 'repeat-y',
+            // As the floor's grid (FloorPage): edges on the middle's line; the branch rises from the bottom.
+            backgroundPosition: across ? `calc(50% - ${CELL / 2}px) 0` : '0 100%',
+          }}
+        >
+          {split && (
+            <div
+              className="absolute top-0 h-4 w-4"
+              style={{ left: BRANCH_AT, backgroundImage: tileImage(SPLITTER, locale, 90), backgroundSize: '100% 100%' }}
+            />
+          )}
+        </div>
+      )}
       {Array.from({ length: count }, (_, k) => (
         <Tile
           key={k}
