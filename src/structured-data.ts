@@ -20,7 +20,8 @@ export function structuredData(): object {
         url: site,
         name: 'ParcelPlanner',
         description: SITE_DESCRIPTION,
-        inLanguage: ['en', 'fr', 'de'],
+        // What search engines read: French and German are applied in the browser, at the same URLs.
+        inLanguage: 'en',
       },
       {
         '@type': 'WebApplication',
@@ -32,7 +33,7 @@ export function structuredData(): object {
         applicationCategory: 'DesignApplication',
         operatingSystem: 'Any',
         browserRequirements: 'Requires JavaScript. Building a layout needs a mouse and keyboard.',
-        inLanguage: ['en', 'fr', 'de'],
+        inLanguage: 'en',
         isAccessibleForFree: true,
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
         image: `${SITE_URL}/og-card.png`,

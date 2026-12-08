@@ -31,6 +31,7 @@ export const RELEASES: Release[] = [
           'La galerie : publie ton plan depuis le menu Partager, vote pour ceux des autres et ouvre-les dans l\'éditeur.',
           'Une page d\'accueil avec les plans les mieux notés. L\'éditeur est maintenant sur /editor, et les anciens liens de partage s\'ouvrent toujours.',
           'Le site est maintenant aussi en allemand, et le guide des plans en français et en allemand : choisis la langue depuis le drapeau.',
+          'Les pages s\'affichent directement dans ta langue, sans montrer l\'anglais une fraction de seconde.',
         ],
       },
       en: {
@@ -39,6 +40,7 @@ export const RELEASES: Release[] = [
           'The gallery: publish your plan from the Share menu, vote for other players\' plans and open them in the editor.',
           'A home page with the best-rated plans. The editor now lives at /editor, and old share links still open.',
           'The site now speaks German too, and the layout guide is in French and German as well: pick the language from the flag.',
+          'Pages open straight in your language, without flashing English first.',
         ],
       },
       de: {
@@ -47,6 +49,7 @@ export const RELEASES: Release[] = [
           'Die Galerie: Veröffentliche deinen Plan über das Teilen-Menü, stimme für die Pläne anderer Spieler ab und öffne sie im Editor.',
           'Eine Startseite mit den bestbewerteten Plänen. Der Editor liegt jetzt unter /editor, und alte Teilen-Links funktionieren weiterhin.',
           'Die Seite gibt es jetzt auch auf Deutsch, den Layout-Guide auch auf Französisch und Deutsch: Wähle die Sprache über die Flagge.',
+          'Die Seiten öffnen sich direkt in deiner Sprache, ohne kurz Englisch zu zeigen.',
         ],
       },
     },

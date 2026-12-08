@@ -3,7 +3,7 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { t } from '@/i18n';
-import { openingLocale, useEditor } from '@/store/editor';
+import { useEditor } from '@/store/editor';
 import { CELL } from './HomeFloor';
 import LocaleMenu from './LocaleMenu';
 
@@ -67,16 +67,15 @@ function useSnapToFloor(root: RefObject<HTMLElement | null>, redo: unknown[]) {
 export default function FloorPage({ children, redo = [] }: { children: ReactNode; redo?: unknown[] }) {
   const locale = useEditor((s) => s.locale);
   const theme = useEditor((s) => s.theme);
-  const setLocale = useEditor((s) => s.setLocale);
   const setTheme = useEditor((s) => s.setTheme);
   const floor = useRef<HTMLDivElement>(null);
   useSnapToFloor(floor, [locale, theme, ...redo]);
 
   useEffect(() => {
-    setLocale(openingLocale(navigator.languages ?? [navigator.language]));
+    // The language is applied by LocaleReady (src/app/layout.tsx).
     const applied = document.documentElement.dataset.theme;
     if (applied === 'light' || applied === 'dark') setTheme(applied);
-  }, [setLocale, setTheme]);
+  }, [setTheme]);
 
   return (
     <div className="h-full overflow-x-clip overflow-y-auto">

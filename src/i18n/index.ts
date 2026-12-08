@@ -30,6 +30,24 @@ export function detectLocale(languages: readonly string[]): Locale {
   return 'en';
 }
 
+/**
+ * The languages of an `Accept-Language` header, most wanted first
+ * ("fr-FR,fr;q=0.9,en;q=0.8" gives fr-FR, fr, en), for `detectLocale`.
+ */
+export function acceptedLanguages(header: string | null | undefined): string[] {
+  if (!header) return [];
+  return header.split(',')
+    .map((part, order) => {
+      const [tag = '', ...params] = part.trim().split(';');
+      const q = params.map((p) => p.trim()).find((p) => p.startsWith('q='));
+      const weight = q === undefined ? 1 : Number(q.slice(2));
+      return { tag: tag.trim(), weight: Number.isFinite(weight) ? weight : 0, order };
+    })
+    .filter((l) => l.tag !== '' && l.tag !== '*' && l.weight > 0)
+    .sort((a, b) => b.weight - a.weight || a.order - b.order)
+    .map((l) => l.tag);
+}
+
 /** Thousands separators: French a narrow no-break space, which also stops a figure wrapping. */
 const THOUSANDS: Record<Locale, string> = { en: ',', fr: ' ', de: '.' };
 

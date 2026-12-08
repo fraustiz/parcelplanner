@@ -100,3 +100,6 @@ html[data-theme='light'] { color-scheme: light; }
   width: min(72rem, round(down, 100%, 32px));
   margin-inline: auto;
 }
+
+/* Hidden until the reader's language is applied (src/components/LocaleScript.tsx). */
+html[data-locale-pending] body { visibility: hidden; }

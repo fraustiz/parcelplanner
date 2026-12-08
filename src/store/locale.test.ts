@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
-import { LOCALE_KEY, openingLocale, savedLocale, useEditor } from './editor';
+import { LOCALE_KEY, savedLocale, useEditor } from './editor';
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -12,6 +12,11 @@ describe('remembering the language', () => {
     // The saved choice wins over the browser's language on reload.
     useEditor.getState().setLocale('fr');
     expect(window.localStorage.getItem(LOCALE_KEY)).toBe('fr');
+  });
+
+  it('writes it to a cookie too, so the server renders the next page in it', () => {
+    useEditor.getState().setLocale('de');
+    expect(document.cookie).toContain(`${LOCALE_KEY}=de`);
   });
 
   it('survives a browser that refuses localStorage', () => {
@@ -34,19 +39,5 @@ describe('remembering the language', () => {
     expect(savedLocale()).toBeUndefined();
     window.localStorage.removeItem(LOCALE_KEY);
     expect(savedLocale()).toBeUndefined();
-  });
-});
-
-describe('what the app opens in', () => {
-  it('prefers a saved choice over the browser', () => {
-    // The browser's languages apply only when no choice was saved.
-    window.localStorage.setItem(LOCALE_KEY, 'en');
-    expect(openingLocale(['fr-FR', 'fr'])).toBe('en');
-  });
-
-  it('falls back to the browser when nothing was ever chosen', () => {
-    expect(openingLocale(['fr-FR', 'fr'])).toBe('fr');
-    expect(openingLocale(['de-DE'])).toBe('de');
-    expect(openingLocale(['es-ES'])).toBe('en');
   });
 });

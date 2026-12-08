@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Guide from '@/components/Guide';
-import { OPEN_GRAPH_BASE } from '@/site';
+import { OPEN_GRAPH_BASE, OPEN_GRAPH_IMAGES } from '@/site';
 import { guideFacts } from './facts';
 
 /**
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: '/guide' },
-  openGraph: { ...OPEN_GRAPH_BASE, title: TITLE, description: DESCRIPTION, url: '/guide' },
+  openGraph: { ...OPEN_GRAPH_BASE, title: TITLE, description: DESCRIPTION, url: '/guide', images: OPEN_GRAPH_IMAGES },
   twitter: { title: TITLE, description: DESCRIPTION },
 };
 

@@ -1,14 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Flag, ThumbsUp } from 'lucide-react';
+import { Flag, ThumbsUp } from 'lucide-react';
 import {
   MAX_REPORT_NOTE_LENGTH, REPORT_REASONS, sortEntries, type GalleryEntry, type GallerySort,
   type GalleryWarehouse, type ReportReason,
 } from '@/core/gallery';
 import { formatMoney, t, type TranslationKey } from '@/i18n';
-import { openingLocale, useEditor } from '@/store/editor';
+import { useEditor } from '@/store/editor';
 import { Button, Modal } from './ConfirmDialog';
+import FloorPage, { PRIMARY } from './FloorPage';
 import { forgetMine, readMine, type MyPublication } from './gallery-mine';
 import { useDialog } from './use-dialog';
 
@@ -276,34 +277,28 @@ function MyPublications() {
 /**
  * The public gallery: published layouts that passed review, ranked by votes
  * and copies (src/core/gallery.ts). Sorting and filtering happen here, since
- * the whole approved list is small.
+ * the whole approved list is small. The server sends the list with the page,
+ * so search engines read it; which entries this visitor voted for comes after.
  */
-export default function Gallery() {
+export default function Gallery({ initial, now }: {
+  initial: GalleryEntry[];
+  /** When the server ranked the list, fixed so votes cast while reading do not reshuffle it. */
+  now: number;
+}) {
   const locale = useEditor((s) => s.locale);
-  const setLocale = useEditor((s) => s.setLocale);
-  const setTheme = useEditor((s) => s.setTheme);
-  const [entries, setEntries] = useState<GalleryEntry[] | null>(null);
+  const [entries, setEntries] = useState<GalleryEntry[]>(initial);
   const [voted, setVoted] = useState<Set<string>>(new Set());
   const [failed, setFailed] = useState(false);
   const [sort, setSort] = useState<GallerySort>('trending');
   const [warehouse, setWarehouse] = useState<GalleryWarehouse | 'all'>('all');
   const [notice, setNotice] = useState<Notice>(null);
   const [reporting, setReporting] = useState<GalleryEntry | null>(null);
-  // Fixed once loaded, so votes cast while reading do not reshuffle the list.
-  const [now, setNow] = useState(0);
-
-  useEffect(() => {
-    setLocale(openingLocale(navigator.languages ?? [navigator.language]));
-    const applied = document.documentElement.dataset.theme;
-    if (applied === 'light' || applied === 'dark') setTheme(applied);
-  }, [setLocale, setTheme]);
 
   useEffect(() => {
     void fetch('/api/gallery')
       .then(async (response) => {
         if (!response.ok) throw new Error(String(response.status));
         const data = await response.json() as { entries: GalleryEntry[]; voted: string[] };
-        setNow(Date.now());
         setEntries(data.entries);
         setVoted(new Set(data.voted));
       })
@@ -316,7 +311,7 @@ export default function Gallery() {
       const response = await post(`/api/gallery/${entry.id}/vote`, { on });
       if (!response.ok) { setNotice(await noticeFor(response)); return; }
       const result = await response.json() as { votes: number; voted: boolean };
-      setEntries((list) => list?.map((e) => (e.id === entry.id ? { ...e, votes: result.votes } : e)) ?? null);
+      setEntries((list) => list.map((e) => (e.id === entry.id ? { ...e, votes: result.votes } : e)));
       setVoted((set) => {
         const next = new Set(set);
         if (result.voted) next.add(entry.id); else next.delete(entry.id);
@@ -328,9 +323,7 @@ export default function Gallery() {
     }
   }, [voted]);
 
-  const shown = entries === null
-    ? []
-    : sortEntries(entries.filter((e) => warehouse === 'all' || e.warehouse === warehouse), sort, now);
+  const shown = sortEntries(entries.filter((e) => warehouse === 'all' || e.warehouse === warehouse), sort, now);
 
   const noticeKey: Record<Exclude<Notice, null>, TranslationKey> = {
     blocked: 'gallery.blocked',
@@ -339,25 +332,15 @@ export default function Gallery() {
   };
 
   return (
-    <div className="min-h-dvh">
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-[var(--line)] px-3 py-2 text-sm md:gap-4 md:px-4">
-        <a href="/editor" className={`${CONTROL} inline-flex items-center gap-1.5`}>
-          <ArrowLeft size={16} aria-hidden />
-          {t(locale, 'gallery.back')}
-        </a>
-        <div className="flex items-center gap-2">
-          {/* The logo leads back to the home page. */}
-          <a href="/" aria-label={t(locale, 'app.title')} className="inline-flex min-h-8 items-center rounded">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="" width={20} height={20} className="h-5 w-5" />
-          </a>
-          <h1 className="font-bold">{t(locale, 'gallery.title')}</h1>
+    <FloorPage redo={[shown.length, notice, failed]}>
+      <main className="floor-column px-4 pb-16 text-sm md:px-8">
+        <h1 data-snap="h" className="pt-16 text-4xl font-semibold leading-tight text-[var(--text-strong)]">{t(locale, 'gallery.title')}</h1>
+        <div data-snap="h" className="mt-8 flex flex-col items-start gap-4">
+          <p className="max-w-2xl text-base text-[var(--text-muted)]">{t(locale, 'gallery.intro')}</p>
+          <a href="/editor" data-snap="w" className={PRIMARY}>{t(locale, 'home.start')}</a>
         </div>
-      </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-5 text-sm">
-        <p className="mb-4 max-w-2xl text-[var(--text-muted)]">{t(locale, 'gallery.intro')}</p>
-
+        <div data-snap="h" className="mt-8">
         <MyPublications />
 
         <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -396,9 +379,9 @@ export default function Gallery() {
           {notice ? t(locale, noticeKey[notice]) : ''}
         </p>
 
-        {failed && <p className="text-[var(--danger)]">{t(locale, 'gallery.failed')}</p>}
-        {!failed && entries === null && <p className="text-[var(--text-faint)]">{t(locale, 'gallery.loading')}</p>}
-        {entries !== null && shown.length === 0 && (
+        {/* The server's list stands when the refresh fails; only an empty one says so. */}
+        {failed && entries.length === 0 && <p className="text-[var(--danger)]">{t(locale, 'gallery.failed')}</p>}
+        {!(failed && entries.length === 0) && shown.length === 0 && (
           <p className="text-[var(--text-faint)]">{t(locale, 'gallery.empty')}</p>
         )}
 
@@ -413,6 +396,7 @@ export default function Gallery() {
             />
           ))}
         </ul>
+        </div>
       </main>
 
       {reporting && (
@@ -422,6 +406,6 @@ export default function Gallery() {
           onSent={(result) => { setReporting(null); setNotice(result); }}
         />
       )}
-    </div>
+    </FloorPage>
   );
 }

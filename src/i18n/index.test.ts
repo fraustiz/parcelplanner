@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { t, detectLocale, formatMoney } from './index';
+import { acceptedLanguages, t, detectLocale, formatMoney } from './index';
 import en from './en';
 import de from './de';
 import fr from './fr';
@@ -93,5 +93,18 @@ describe('formatMoney', () => {
   it('rounds rather than printing a fraction of a dollar', () => {
     expect(formatMoney(1000.4, 'en')).toBe('1,000');
     expect(formatMoney(1000.6, 'en')).toBe('1,001');
+  });
+});
+
+describe('acceptedLanguages', () => {
+  it('orders a browser header by weight, keeping the order of equal ones', () => {
+    expect(acceptedLanguages('en;q=0.5,de-DE,fr;q=0.8')).toEqual(['de-DE', 'fr', 'en']);
+    expect(detectLocale(acceptedLanguages('es-ES,fr;q=0.9'))).toBe('fr');
+  });
+
+  it('gives nothing for a missing or refused header, which detectLocale reads as English', () => {
+    expect(acceptedLanguages(null)).toEqual([]);
+    expect(acceptedLanguages('fr;q=0,*')).toEqual([]);
+    expect(detectLocale(acceptedLanguages(undefined))).toBe('en');
   });
 });

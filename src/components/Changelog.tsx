@@ -20,7 +20,7 @@ export default function Changelog() {
   return (
     <FloorPage>
       <main className="floor-column px-4 pb-16 md:px-8">
-        <h1 data-snap="h" className="pt-16 text-4xl font-semibold leading-tight text-[var(--text-strong)]">{t(locale, 'changelog.title')}</h1>
+        <h1 data-snap="h" className="pt-16 text-4xl font-semibold leading-tight text-[var(--text-strong)]">{t(locale, 'changelog.heading')}</h1>
         <ol className="mt-16 max-w-4xl">
           {RELEASES.map((release) => {
             const { title, items } = release.text[locale];
