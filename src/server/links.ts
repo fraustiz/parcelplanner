@@ -2,6 +2,8 @@ import { join } from 'node:path';
 import { createLinkStore } from './link-store';
 import { createSuggestionBook } from './suggestion-store';
 import { createRateLimiter } from './rate-limit';
+import { createGalleryStore } from './gallery-store';
+import { createBlocklist } from './blocklist';
 
 /** The store and limiters shared by the route handlers, module-level so they live as long as the process. */
 
@@ -47,3 +49,22 @@ export const SUGGESTION_WEBHOOK = process.env.PARCELPLANNER_DISCORD_WEBHOOK;
  * Must be at least 16 characters (see isAdminKey).
  */
 export const SUGGESTION_ADMIN_KEY = process.env.PARCELPLANNER_ADMIN_KEY;
+
+/** The gallery of published layouts, beside the links it points to. See docs/gallery.md. */
+export const galleryStore = createGalleryStore({
+  directory: process.env.PARCELPLANNER_GALLERY_DIR ?? join(dataRoot, 'gallery'),
+});
+
+/**
+ * VPN and datacenter ranges kept out of votes, copies and reports. Optional:
+ * without the file nothing is blocked. See docs/gallery.md.
+ */
+export const galleryBlocklist = createBlocklist({
+  file: process.env.PARCELPLANNER_VOTE_BLOCKLIST ?? join(dataRoot, 'gallery', 'blocklist.txt'),
+});
+
+/** Three publications a minute per address: a person publishes one at a time. */
+export const publishLimiter = createRateLimiter({ limit: 3, windowMs: 60_000 });
+
+/** Votes, copies, reports and withdrawals: sixty a minute per address. */
+export const galleryActionLimiter = createRateLimiter({ limit: 60, windowMs: 60_000 });

@@ -43,7 +43,7 @@ export interface Port {
 
 export interface CatalogEntry {
   id: string;
-  displayName: { en: string; fr: string };
+  displayName: { en: string; fr: string; de: string };
   category: Category;
   footprint: { w: number; h: number };
   /** null when the game data did not expose a price for this object. */

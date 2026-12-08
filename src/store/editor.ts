@@ -1,5 +1,6 @@
 'use client';
 
+import { createContext, useContext } from 'react';
 import { create } from 'zustand';
 import { centredAnchor, type WarehouseGeometry } from '@/core/grid';
 import { canPlace } from '@/core/occupancy';
@@ -14,7 +15,7 @@ import { isCargoDoor, orderedCargo, sameCargo } from '@/core/door-cargo';
 import { CATALOGUE_GAME_VERSION } from '@/core/version';
 import type { CatalogEntry, Cell, Placement, Plan, Rotation, WarehouseId, WorkshopDoor } from '@/core/types';
 import { clampWorkshopSize, fittingDoors, isWorkshopDoorId, workshopDoorId, workshopDoorRefusal, workshopSize } from '@/core/workshop';
-import { detectLocale } from '@/i18n';
+import { isLocale } from '@/i18n';
 import type { Locale } from '@/i18n';
 import { applyCommand, invertCommand, type Command } from './commands';
 
@@ -51,19 +52,13 @@ export function savedRealCountries(): boolean {
 }
 
 /**
- * The saved language choice, falling back to the browser's languages when
- * none was made. An unrecognised stored value counts as no choice.
- * localStorage can throw in some private-browsing and embedded browsers,
- * hence the try/catch in `savedLocale`.
+ * The language choice saved in this browser, if any. An unrecognised stored value counts as
+ * no choice. localStorage can throw in some private-browsing and embedded browsers.
  */
-export function openingLocale(browserLanguages: readonly string[]): Locale {
-  return savedLocale() ?? detectLocale(browserLanguages);
-}
-
 export function savedLocale(): Locale | undefined {
   try {
     const saved = window.localStorage.getItem(LOCALE_KEY);
-    return saved === 'en' || saved === 'fr' ? saved : undefined;
+    return isLocale(saved) ? saved : undefined;
   } catch {
     return undefined;
   }
@@ -309,7 +304,7 @@ function withBenchDoors(plan: Plan, doors: readonly WorkshopDoor[]): Plan {
   };
 }
 
-export const useEditor = create<EditorState>((set, get) => {
+const store = create<EditorState>((set, get) => {
   /**
    * The only place this store writes to storage, so no action can forget that
    * nothing is written while a shared plan covers the visitor's work.
@@ -383,7 +378,11 @@ export const useEditor = create<EditorState>((set, get) => {
   setLocale: (locale) => {
     set({ locale });
     // The server renders `lang="en"`; screen readers and translators read it.
-    if (typeof document !== 'undefined') document.documentElement.lang = locale;
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = locale;
+      // Read by the server, so the next page arrives in this language (src/app/layout.tsx).
+      document.cookie = `${LOCALE_KEY}=${locale}; path=/; max-age=31536000; samesite=lax`;
+    }
     try {
       window.localStorage.setItem(LOCALE_KEY, locale);
     } catch {
@@ -790,6 +789,28 @@ export const useEditor = create<EditorState>((set, get) => {
   },
 });
 });
+
+/**
+ * The language the server rendered the page in (src/app/layout.tsx), from the visitor's cookie
+ * or browser. Until `LocaleReady` has put a language in the store, components read this one,
+ * so the browser's first render matches the server's text. On the server the store is shared by
+ * every request, so it is never written there: the context is what tells requests apart.
+ */
+export const OpeningLocale = createContext<Locale | null>(null);
+
+/** Set once the store holds the visitor's language; from then on the store wins. */
+let localeApplied = false;
+export function markLocaleApplied(): void {
+  localeApplied = true;
+}
+
+function useEditorState<T>(selector: (state: EditorState) => T): T {
+  const opening = useContext(OpeningLocale);
+  return store((s) => selector(opening && !localeApplied && s.locale !== opening ? { ...s, locale: opening } : s));
+}
+
+/** The editor's store: a zustand hook, with `getState`, `setState` and `subscribe`. */
+export const useEditor = Object.assign(useEditorState, store) as typeof store;
 
 /**
  * Dispatches a transformed selection as one undo entry, or reports that it did

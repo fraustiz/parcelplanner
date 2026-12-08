@@ -168,7 +168,7 @@ export default function StoragePlanner() {
               .replace('{tier}', String(warehouseTier))
               .replace('{shares}', [...(axis.share ?? [])]
                 .filter(([, share]) => share > 0)
-                .map(([type, share]) => `${t(locale, `export.cargo.${type}` as TranslationKey)} ${Math.round(share * 100)}${locale === 'fr' ? ' %' : '%'}`)
+                .map(([type, share]) => `${t(locale, `export.cargo.${type}` as TranslationKey)} ${Math.round(share * 100)}${locale === 'en' ? '%' : ' %'}`)
                 .join(', '))}
           </p>
 

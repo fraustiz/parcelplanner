@@ -15,7 +15,7 @@ vi.mock('@/data/catalogue', async () => {
   augmented.set('synthetic-unpriced', {
     ...templateEntry,
     id: 'synthetic-unpriced',
-    displayName: { en: 'Synthetic Unpriced', fr: 'Synthétique sans prix' },
+    displayName: { en: 'Synthetic Unpriced', fr: 'Synthétique sans prix', de: 'Synthetic Unpriced' },
     price: null,
   });
   return { ...real, getCatalogue: () => augmented };

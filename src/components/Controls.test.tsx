@@ -78,6 +78,17 @@ describe('the controls panel', () => {
     fireEvent.click(getByRole('button', { name: /commandes/i }));
     expect(getAllByText(/déplacer la vue/i)).toHaveLength(1);
   });
+
+  it('names keys as a German keyboard prints them', () => {
+    useEditor.setState({ locale: 'de' });
+    window.localStorage.setItem(CONTROLS_SEEN_KEY, '1');
+    const { getByRole, getByText, queryByText } = render(<Controls />);
+    fireEvent.click(getByRole('button', { name: /steuerung/i }));
+    expect(getByText('Strg+C')).toBeTruthy();
+    expect(getByText('Umschalt+R')).toBeTruthy();
+    expect(getByText('Entf')).toBeTruthy();
+    expect(queryByText('Ctrl+C')).toBeNull();
+  });
 });
 
 describe('the panel\'s close control', () => {

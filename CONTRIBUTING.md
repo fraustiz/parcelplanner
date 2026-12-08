@@ -47,7 +47,7 @@ the pull request.
 
 - TypeScript, strict. Comments explain *why*, not *what*.
 - Tests sit next to the code (`*.test.ts`, `*.test.tsx`) and use Vitest.
-- User-facing text goes through `src/i18n/` and needs both English and French.
+- User-facing text goes through `src/i18n/` and needs English, French and German (`en.ts`, `fr.ts`, `de.ts`).
 
 ## Licence of contributions
 

@@ -34,6 +34,9 @@
   --tint-info: #212a42;
   --tint-neutral: #3d4552;
   --tint-warm: #2a1f14;
+
+  /* The editor's floor grid, faint enough to set text on (home page). */
+  --grid-line: rgba(125, 133, 144, 0.16);
 }
 
 /* Light values are picked, not inverted, so each role keeps the emphasis it
@@ -67,6 +70,8 @@
   --tint-info: #e6edfb;
   --tint-neutral: #e8ebef;
   --tint-warm: #fdf3e6;
+
+  --grid-line: rgba(90, 98, 108, 0.16);
 }
 
 html, body { height: 100%; margin: 0; background: var(--page); color: var(--text); }
@@ -86,3 +91,15 @@ html[data-theme='light'] { color-scheme: light; }
     cursor: not-allowed;
   }
 }
+
+/* The home page's column: a whole number of cell pairs wide, so centred on the
+   floor it starts and ends on grid lines (the floor's lines run through the
+   page's middle, every 16 px). Browsers without round() keep a plain column. */
+.floor-column {
+  width: min(72rem, 100%);
+  width: min(72rem, round(down, 100%, 32px));
+  margin-inline: auto;
+}
+
+/* Hidden until the reader's language is applied (src/components/LocaleScript.tsx). */
+html[data-locale-pending] body { visibility: hidden; }

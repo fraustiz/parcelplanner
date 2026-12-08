@@ -13,7 +13,7 @@ describe('structuredData', () => {
     expect(site['@type']).toBe('WebSite');
     expect(site.url).toBe('https://parcelplanner.app/');
     expect(app['@type']).toBe('WebApplication');
-    expect(app.url).toBe('https://parcelplanner.app/');
+    expect(app.url).toBe('https://parcelplanner.app/editor');
     expect(app.isPartOf).toEqual({ '@id': site['@id'] });
   });
 

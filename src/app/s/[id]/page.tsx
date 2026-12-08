@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
 /**
  * A shared plan at its own address. `#s=<id>` still works, but a fragment
  * never reaches the server, so only a path lets it describe the plan in the
- * link preview. The page renders the same editor as `/`; the client loads the
+ * link preview. The page renders the same editor as `/editor`; the client loads the
  * plan from the path (see parseSharedLocation).
  */
 function money(value: number): string {

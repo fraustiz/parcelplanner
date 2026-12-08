@@ -21,7 +21,7 @@ const testGeometry = {
 };
 
 const wide: CatalogEntry = {
-  id: 'wide', displayName: { en: 'Wide', fr: 'Large' }, category: 'conveyor',
+  id: 'wide', displayName: { en: 'Wide', fr: 'Large', de: 'Wide' }, category: 'conveyor',
   footprint: { w: 2, h: 1 }, price: 100, upgradePrice: null, maxTier: 3, ports: [],
 };
 

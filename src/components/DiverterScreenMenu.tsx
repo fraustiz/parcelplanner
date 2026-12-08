@@ -41,10 +41,40 @@ export default function DiverterScreenMenu({
   at: { x: number; y: number };
   onClose: () => void;
 }) {
-  const locale = useEditor((s) => s.locale);
-  const real = useEditor((s) => s.realCountries);
   const placement = useEditor((s) => s.plan.placements.find((p) => p.id === placementId));
   const dispatch = useEditor((s) => s.dispatch);
+  if (!placement) return null;
+  return (
+    <ScreenMenu
+      placement={placement}
+      screen={screen}
+      at={at}
+      onPick={(after) => dispatch({ kind: 'move', id: placement.id, before: placement, after })}
+      onClose={onClose}
+    />
+  );
+}
+
+/**
+ * The menu itself, for any diverter: `onPick` gets the diverter with the screen set, only
+ * when it changed. Outside the editor (the changelog), the diverter is the page's own.
+ */
+export function ScreenMenu({
+  placement,
+  screen,
+  at,
+  onPick,
+  onClose,
+}: {
+  placement: Placement;
+  screen: { cell: number; way: Way };
+  /** Where the click was, in client (viewport) pixels. */
+  at: { x: number; y: number };
+  onPick: (after: Placement) => void;
+  onClose: () => void;
+}) {
+  const locale = useEditor((s) => s.locale);
+  const real = useEditor((s) => s.realCountries);
   const ref = useRef<HTMLDivElement>(null);
 
   useDialog(ref, true, { onClose, escape: false });
@@ -63,7 +93,6 @@ export default function DiverterScreenMenu({
     };
   }, [onClose]);
 
-  if (!placement) return null;
   const country = placement.objectId === COUNTRY_DIVERTER;
   const current = country
     ? placement.diverterCountries?.[screen.cell]?.[screen.way as 'left' | 'right']
@@ -79,7 +108,7 @@ export default function DiverterScreenMenu({
 
   const pick = (value: string | undefined) => {
     const after: Placement = withScreen(placement, screen, value);
-    if (after !== placement) dispatch({ kind: 'move', id: placement.id, before: placement, after });
+    if (after !== placement) onPick(after);
     onClose();
   };
 

@@ -7,7 +7,7 @@ import type { CatalogEntry, Placement, Plan } from './types';
 // counts (see tierPrice).
 
 const belt: CatalogEntry = {
-  id: 'belt', displayName: { en: 'Belt', fr: 'Tapis' }, category: 'conveyor',
+  id: 'belt', displayName: { en: 'Belt', fr: 'Tapis', de: 'Belt' }, category: 'conveyor',
   footprint: { w: 1, h: 1 }, price: 100, upgradePrice: 50, maxTier: 3, ports: [],
 };
 const scales: CatalogEntry = { ...belt, id: 'scales', price: null, upgradePrice: null };

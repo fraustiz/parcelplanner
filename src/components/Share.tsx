@@ -22,6 +22,7 @@ import { useEditor } from '@/store/editor';
 import { useSimStats } from '@/store/sim-stats';
 import { exportImage } from './export-image';
 import ImportPanel, { type ImportOutcome } from './ImportPanel';
+import Publish from './Publish';
 import { useDialog } from './use-dialog';
 
 /** How long the "Link copied" confirmation stays up. */
@@ -144,6 +145,7 @@ export default function Share() {
   /** The parsed workbook, waiting on the caution being read. Only
    * `ImportPanel`'s confirm loads it. */
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
+  const [publishing, setPublishing] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -184,7 +186,7 @@ export default function Share() {
     // fragment, which never leaves the browser.
     const url = target.kind === 'short'
       ? `${window.location.origin}/s/${target.id}`
-      : `${window.location.origin}/#p=${target.payload}`;
+      : `${window.location.origin}/editor#p=${target.payload}`;
     // Also put in the address bar, in case the clipboard write is refused
     // (it needs a secure context, so plain http:// fails).
     window.history.replaceState(null, '', url);
@@ -268,6 +270,20 @@ export default function Share() {
         </button>
       )}
 
+      {/* Into the public gallery, after review (src/server/gallery-api.ts). */}
+      {plan.placements.length > 0 && (
+        <button
+          onClick={() => { setMenuOpen(false); setPublishing(true); }}
+          title={t(locale, 'publish.open')}
+          className={TEXT_BUTTON}
+        >
+          {/* Short on desktop, where the bar must stay on one line. */}
+          <span className="md:hidden">{t(locale, 'publish.open')}</span>
+          <span className="hidden md:inline" aria-hidden="true">{t(locale, 'publish.short')}</span>
+          <span className="sr-only hidden md:inline">{t(locale, 'publish.open')}</span>
+        </button>
+      )}
+
       {/* Desktop only: a phone is a viewer, so an import could not be edited. */}
       <button
         onClick={() => fileRef.current?.click()}
@@ -325,6 +341,8 @@ export default function Share() {
           }}
         />
       )}
+
+      {publishing && <Publish onClose={() => setPublishing(false)} />}
 
       {/* An always-present region, so the message is announced; sr-only adds
           no gap to the bar. */}

@@ -5,7 +5,7 @@ import { PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, X } fro
 import { decodePlan, planFromJson } from '@/core/serialize';
 import { parseSharedLocation } from '@/core/short-link';
 import { t } from '@/i18n';
-import { openingLocale, savedPanels, savedRealCountries, STORAGE_KEY, useEditor } from '@/store/editor';
+import { savedPanels, savedRealCountries, STORAGE_KEY, useEditor } from '@/store/editor';
 import GridCanvas from './GridCanvas';
 import Inspector from './Inspector';
 import MobileEmptyState from './MobileEmptyState';
@@ -17,7 +17,6 @@ import StatusBar from './StatusBar';
 import TopBar from './TopBar';
 
 export default function Editor() {
-  const setLocale = useEditor((s) => s.setLocale);
   const setTheme = useEditor((s) => s.setTheme);
   const loadPlan = useEditor((s) => s.loadPlan);
   const loadSharedPlan = useEditor((s) => s.loadSharedPlan);
@@ -32,14 +31,13 @@ export default function Editor() {
   const [link, setLink] = useState<'none' | 'loading' | 'failed'>('none');
 
   useEffect(() => {
-    // A saved choice wins over the browser's languages, so a switch survives reload.
-    setLocale(openingLocale(navigator.languages ?? [navigator.language]));
+    // The language is applied by LocaleReady (src/app/layout.tsx).
     // ThemeScript already set the theme on <html> before paint; this syncs the store.
     const applied = document.documentElement.dataset.theme;
     if (applied === 'light' || applied === 'dark') setTheme(applied);
     // Read, not set through setRealCountries, so a visit that never chose writes nothing.
     useEditor.setState({ realCountries: savedRealCountries(), panels: savedPanels() });
-  }, [setLocale, setTheme]);
+  }, [setTheme]);
 
   // A shared link wins over localStorage. Corrupt data is dropped rather than
   // crashing, and a link that fails to open says so. The fragment is cleared
@@ -82,7 +80,7 @@ export default function Editor() {
         loadSharedPlan(plan);
         // Back to the bare address, so a refresh does not reload the link
         // over later edits.
-        window.history.replaceState(null, '', '/');
+        window.history.replaceState(null, '', '/editor');
       })
       .catch(() => {
         if (cancelled) return;
