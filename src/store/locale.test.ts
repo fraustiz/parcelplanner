@@ -46,6 +46,7 @@ describe('what the app opens in', () => {
 
   it('falls back to the browser when nothing was ever chosen', () => {
     expect(openingLocale(['fr-FR', 'fr'])).toBe('fr');
-    expect(openingLocale(['de-DE'])).toBe('en');
+    expect(openingLocale(['de-DE'])).toBe('de');
+    expect(openingLocale(['es-ES'])).toBe('en');
   });
 });

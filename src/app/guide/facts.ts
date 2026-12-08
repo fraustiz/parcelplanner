@@ -22,6 +22,9 @@ function bounds(blocks: readonly Block[]): { w: number; h: number } {
 }
 
 export interface GuideObject {
+  /** Catalogue id, for the name in the reader's language. */
+  id: string;
+  /** English name, as the server renders the page. */
   name: string;
   footprint: string;
   price: number;
@@ -48,6 +51,7 @@ function describeObject(entry: CatalogEntry): GuideObject {
   const price = tierPrice(entry, 1);
   const maxed = entry.maxTier > 1 && entry.upgradePrice ? tierPrice(entry, entry.maxTier) : null;
   return {
+    id: entry.id,
     name: entry.displayName.en,
     footprint: `${entry.footprint.w}×${entry.footprint.h}`,
     price,

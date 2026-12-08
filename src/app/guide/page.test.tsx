@@ -1,9 +1,17 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { useEditor } from '@/store/editor';
 import GuidePage, { metadata } from './page';
 
 afterEach(cleanup);
+
+// jsdom has no layout: the floor's grid snapping (FloorPage) only needs the observer to exist.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
 
 describe('the layout guide page', () => {
   it('is the canonical /guide and names the game in its title', () => {
@@ -21,6 +29,14 @@ describe('the layout guide page', () => {
     render(<GuidePage />);
     expect(screen.getByText(/All 14 come to \$37,100/)).toBeTruthy();
     expect(screen.getAllByText('$500,000').length).toBeGreaterThan(0);
+  });
+
+  it('shows the reader\'s language, with the figures in its format', () => {
+    render(<GuidePage />);
+    act(() => useEditor.getState().setLocale('de'));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Layout-Guide für Parcel Simulator');
+    expect(screen.getByText(/Alle 14 zusammen kosten \$37\.100/)).toBeTruthy();
+    act(() => useEditor.getState().setLocale('en'));
   });
 
   it('says it is not official, and uses no em dash', () => {

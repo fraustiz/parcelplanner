@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Keyboard, X } from 'lucide-react';
-import { t, type TranslationKey } from '@/i18n';
+import { t, type Locale, type TranslationKey } from '@/i18n';
 import { useEditor } from '@/store/editor';
 import { useDialog } from './use-dialog';
 
@@ -52,6 +52,14 @@ const KEYS: readonly { keys: string; label: TranslationKey }[] = [
   { keys: 'Shift+F10', label: 'controls.kbMenu' },
 ];
 
+/** Key names as printed on a German keyboard. */
+const GERMAN_KEYS: Record<string, string> = { Ctrl: 'Strg', Shift: 'Umschalt', Delete: 'Entf', Escape: 'Esc' };
+
+/** A shortcut as the reader's keyboard labels it. */
+function keyLabel(keys: string, locale: Locale): string {
+  return locale === 'de' ? keys.replace(/\b(Ctrl|Shift|Delete|Escape)\b/g, (key) => GERMAN_KEYS[key]!) : keys;
+}
+
 /** localStorage throws rather than returning null in some private-browsing
  * modes and embedded browsers, so reads and writes are wrapped. */
 function seen(): boolean {
@@ -94,7 +102,7 @@ export default function Controls() {
       <div key={`${keys}-${label}`} className="flex items-baseline justify-between gap-4 py-0.5">
         <span className="text-[var(--text-faint)]">{t(locale, label)}</span>
         <span className="shrink-0 rounded bg-[var(--sunken)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-strong)]">
-          {keys.startsWith('controls.') ? t(locale, keys as TranslationKey) : keys}
+          {keys.startsWith('controls.') ? t(locale, keys as TranslationKey) : keyLabel(keys, locale)}
         </span>
       </div>
     ));

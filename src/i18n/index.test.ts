@@ -1,15 +1,17 @@
 import { describe, it, expect } from 'vitest';
 import { t, detectLocale, formatMoney } from './index';
 import en from './en';
+import de from './de';
 import fr from './fr';
 
 describe('dictionaries', () => {
   it('cover exactly the same keys', () => {
     expect(Object.keys(fr).sort()).toEqual(Object.keys(en).sort());
+    expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort());
   });
 
-  it('leave no french entry empty', () => {
-    for (const [key, value] of Object.entries(fr)) {
+  it('leave no french or german entry empty', () => {
+    for (const [key, value] of [...Object.entries(fr), ...Object.entries(de)]) {
       expect(value.length, `${key} is empty`).toBeGreaterThan(0);
     }
   });
@@ -38,8 +40,12 @@ describe('detectLocale', () => {
     expect(detectLocale(['fr-FR', 'en-US'])).toBe('fr');
   });
 
+  it('picks german for a german browser', () => {
+    expect(detectLocale(['de-DE', 'en-US'])).toBe('de');
+  });
+
   it('falls back to english', () => {
-    expect(detectLocale(['de-DE'])).toBe('en');
+    expect(detectLocale(['es-ES'])).toBe('en');
   });
 
   it('falls back to english with no languages at all', () => {
@@ -57,6 +63,10 @@ describe('formatMoney', () => {
     // The correct French separator, which also stops a figure wrapping.
     expect(formatMoney(1000, 'fr')).toBe('1\u202f000');
     expect(formatMoney(516500, 'fr')).toBe('516\u202f500');
+  });
+
+  it('groups with a dot in German', () => {
+    expect(formatMoney(516500, 'de')).toBe('516.500');
   });
 
   it('leaves anything under a thousand alone', () => {

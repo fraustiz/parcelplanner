@@ -4,8 +4,6 @@ const fr: Record<keyof typeof en, string> = {
   'app.title': 'ParcelPlanner',
   'app.tagline': 'Planifie ton entrepôt Parcel Simulator avant de le construire',
 
-  'locale.code.en': 'EN',
-  'locale.code.fr': 'FR',
   'locale.switch': 'Changer de langue',
   'theme.switch': 'Basculer entre clair et sombre',
 
@@ -392,7 +390,6 @@ const fr: Record<keyof typeof en, string> = {
   "home.start": "Ouvrir l'éditeur",
   "home.resume": "Reprendre mon plan",
   "home.seeGallery": "Voir la galerie",
-  "home.shownScreenshot": "Un plan dans l'éditeur",
   "home.openPlan": "Ouvrir ce plan",
   "home.machines": "Quelques machines du jeu",
   "home.moveKeys": "Flèches pour déplacer d'une case",
@@ -408,6 +405,11 @@ const fr: Record<keyof typeof en, string> = {
   "home.legend.storage": "Le nombre d'étagères qu'il faut pour tes livraisons, jour par jour",
   "home.legend.guide": "Les tailles et les prix de chaque objet sont dans le guide des plans",
   "home.openSourceBody": "Le code est ouvert : propose une correction ou une fonction directement sur GitHub.",
+  "home.latest": "Nouveautés du {date} :",
+  "changelog.title": "Quoi de neuf",
+  "changelog.objects": "Nouveaux objets",
+  "changelog.changed": "Objets modifiés",
+  "changelog.countryDoor": "Porte d'export pays",
   "facts.objects": "Objets",
   "facts.cost": "Coût",
   "facts.votes": "Votes",

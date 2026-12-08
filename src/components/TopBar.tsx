@@ -1,6 +1,5 @@
 'use client';
 
-import { useId } from 'react';
 import { Moon, Sun, Trophy } from 'lucide-react';
 import type { WarehouseId } from '@/core/types';
 import { CATALOGUE_GAME_VERSION } from '@/core/version';
@@ -11,45 +10,12 @@ import StoragePlanner from './StoragePlanner';
 import Controls from './Controls';
 import Suggest from './Suggest';
 import Share from './Share';
+import LocaleMenu from './LocaleMenu';
 
 /**
  * Icons are drawn inline rather than set as emoji: an emoji looks different on
  * every platform and cannot take `currentColor`, so it ignores the theme.
  */
-/**
- * The two flags, drawn so they look the same everywhere. The hairline border
- * keeps their white from bleeding into the panel in light mode.
- */
-function FlagFR() {
-  return (
-    <svg width="20" height="14" viewBox="0 0 60 40" aria-hidden="true" className="rounded-[2px]">
-      <rect width="60" height="40" fill="#fff" />
-      <rect width="20" height="40" fill="#0055A4" />
-      <rect x="40" width="20" height="40" fill="#EF4135" />
-      <rect width="60" height="40" fill="none" stroke="currentColor" strokeOpacity="0.25" />
-    </svg>
-  );
-}
-
-function FlagGB() {
-  // The offset diagonals that make a Union Jack need a clip; useId keeps its
-  // id unique if this renders twice.
-  const clip = useId();
-  return (
-    <svg width="20" height="14" viewBox="0 0 60 40" aria-hidden="true" className="rounded-[2px]">
-      <clipPath id={clip}>
-        <path d="M30 20 H60 V40 z V40 H30 z H0 V20 z V0 H30 z" />
-      </clipPath>
-      <rect width="60" height="40" fill="#012169" />
-      <path d="M0 0 L60 40 M60 0 L0 40" stroke="#fff" strokeWidth="8" />
-      <path d="M0 0 L60 40 M60 0 L0 40" clipPath={`url(#${clip})`} stroke="#C8102E" strokeWidth="5" />
-      <path d="M30 0 V40 M0 20 H60" stroke="#fff" strokeWidth="13" />
-      <path d="M30 0 V40 M0 20 H60" stroke="#C8102E" strokeWidth="8" />
-      <rect width="60" height="40" fill="none" stroke="currentColor" strokeOpacity="0.25" />
-    </svg>
-  );
-}
-
 export default function TopBar() {
   // Narrow selectors: this component must not re-render on every unrelated
   // store change, e.g. a moveDrag dispatched on every pointer move while
@@ -61,7 +27,6 @@ export default function TopBar() {
   const empty = plan.placements.length === 0;
   const setWarehouse = useEditor((s) => s.setWarehouse);
   const setFloor = useEditor((s) => s.setFloor);
-  const setLocale = useEditor((s) => s.setLocale);
   const theme = useEditor((s) => s.theme);
   const setTheme = useEditor((s) => s.setTheme);
 
@@ -154,14 +119,7 @@ export default function TopBar() {
 
         {/* Shows the flag of the language in use, as flags on language
             controls do; the accessible name spells out the action. */}
-        <button
-          onClick={() => setLocale(locale === 'fr' ? 'en' : 'fr')}
-          aria-label={t(locale, 'locale.switch')}
-          title={t(locale, 'locale.switch')}
-          className="flex min-h-11 min-w-11 items-center justify-center rounded bg-[var(--panel)] px-2 py-1.5 leading-none md:min-h-0 md:min-w-0 hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)]"
-        >
-          {locale === 'fr' ? <FlagFR /> : <FlagGB />}
-        </button>
+        <LocaleMenu className="flex min-h-11 min-w-11 items-center justify-center rounded bg-[var(--panel)] px-2 py-1.5 leading-none md:min-h-0 md:min-w-0 hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)]" />
       </div>
     </header>
   );

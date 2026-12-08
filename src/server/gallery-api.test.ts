@@ -112,6 +112,17 @@ describe('publishing', () => {
     expect(body.content).not.toContain('](');
     expect(body.allowed_mentions).toEqual({ parse: [] });
   });
+
+  it('links the admin page on the new entry, key included, without a preview', async () => {
+    const send = vi.fn(async () => new Response(null));
+    const response = await handlePublish(
+      json('/api/gallery', { payload: await encodePlan(plan), title: 'Mon plan' }),
+      { gallery, links, limiter: open(), webhook: 'https://discord.test/hook', adminKey: 'a-very-long-admin-key', fetch: send },
+    );
+    const { id } = await response.json();
+    const body = JSON.parse((send.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+    expect(body.content).toContain(`<http://localhost/gallery/admin?key=a-very-long-admin-key#entry-${id}>`);
+  });
 });
 
 describe('voting, copying and reporting', () => {

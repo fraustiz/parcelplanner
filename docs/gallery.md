@@ -24,7 +24,9 @@ can hide anything that was gamed.
 
 New entries are **pending** until approved, because their title and description
 are free text. Each new entry is announced on the Discord webhook, when
-`PARCELPLANNER_DISCORD_WEBHOOK` is set.
+`PARCELPLANNER_DISCORD_WEBHOOK` is set. When `PARCELPLANNER_ADMIN_KEY` is set too, the
+message carries a ready link to the admin page on that entry, **key included**:
+keep the channel private, and change the key if the channel ever leaks.
 
 The admin page is `/gallery/admin?key=<PARCELPLANNER_ADMIN_KEY>`, behind the
 same key and rules as `/suggestions`: it answers 404 without the key.

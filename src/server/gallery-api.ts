@@ -50,16 +50,31 @@ async function announce(webhook: string | undefined, send: typeof fetch, content
   }
 }
 
+/**
+ * The admin page opened on one entry, key included, so a Discord message reviews in one click
+ * (Jules's choice: the channel is hidden). Angle brackets stop Discord unfolding a preview of it.
+ * Nothing without a key.
+ */
+function reviewLink(request: Request, adminKey: string | undefined, entryId: string): string {
+  if (!adminKey) return '';
+  const url = new URL('/gallery/admin', request.url);
+  url.searchParams.set('key', adminKey);
+  url.hash = `entry-${entryId}`;
+  return `\nReview: <${url}>`;
+}
+
 /** A title quoted into a Discord message, with mass pings and markdown links defused. */
 const quoted = (text: string) => text.replace(/@/g, '@​').replace(/[[\]()`*_~|>]/g, '');
 
 export async function handlePublish(
   request: Request,
-  { gallery, links, limiter, webhook, fetch: send = fetch, now = () => new Date() }: {
+  { gallery, links, limiter, webhook, adminKey, fetch: send = fetch, now = () => new Date() }: {
     gallery: GalleryStore;
     links: LinkStore;
     limiter: Limiter;
     webhook?: string;
+    /** Put in the Discord message's review link. */
+    adminKey?: string;
     fetch?: typeof fetch;
     now?: () => Date;
   },
@@ -113,7 +128,7 @@ export async function handlePublish(
   await announce(
     webhook,
     send,
-    `**Layout waiting for review**\n${quoted(title)}\n${new URL(`/s/${created.entry.linkId}`, request.url)}`,
+    `**Layout waiting for review**\n${quoted(title)}\n${new URL(`/s/${created.entry.linkId}`, request.url)}${reviewLink(request, adminKey, created.entry.id)}`,
   );
 
   return Response.json({ id: created.entry.id, token: created.token, status: created.entry.status });
@@ -179,11 +194,13 @@ export async function handleCopy(
 export async function handleReport(
   id: string,
   request: Request,
-  { gallery, limiter, blocklist, webhook, fetch: send = fetch, now = () => new Date() }: {
+  { gallery, limiter, blocklist, webhook, adminKey, fetch: send = fetch, now = () => new Date() }: {
     gallery: GalleryStore;
     limiter: Limiter;
     blocklist?: Blocklist;
     webhook?: string;
+    /** Put in the Discord message's review link. */
+    adminKey?: string;
     fetch?: typeof fetch;
     now?: () => Date;
   },
@@ -203,7 +220,7 @@ export async function handleReport(
     await announce(
       webhook,
       send,
-      `**Layout taken out of the gallery after reports**\n${quoted(result.entry.title)}\n${new URL(`/s/${result.entry.linkId}`, request.url)}`,
+      `**Layout taken out of the gallery after reports**\n${quoted(result.entry.title)}\n${new URL(`/s/${result.entry.linkId}`, request.url)}${reviewLink(request, adminKey, result.entry.id)}`,
     );
   }
   return new Response(null, { status: 204 });

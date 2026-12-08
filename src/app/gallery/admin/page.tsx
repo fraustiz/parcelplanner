@@ -52,7 +52,7 @@ export default async function GalleryAdminPage(
       <h2 className="mb-2 font-semibold">{title} ({list.length})</h2>
       <ul className="space-y-3">
         {list.map((entry) => (
-          <li key={entry.id} className="flex gap-3 rounded border border-[var(--line-strong)] bg-[var(--panel)] p-3">
+          <li key={entry.id} id={`entry-${entry.id}`} className="flex gap-3 rounded border border-[var(--line-strong)] bg-[var(--panel)] p-3">
             <a href={`/s/${entry.linkId}`} target="_blank" rel="noreferrer" className="shrink-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`/s/${entry.linkId}/opengraph-image`} alt="" width={160} height={84} className="rounded" />

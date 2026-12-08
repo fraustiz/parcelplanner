@@ -2,8 +2,6 @@ const en = {
   'app.title': 'ParcelPlanner',
   'app.tagline': 'Plan your Parcel Simulator warehouse before you build it',
 
-  'locale.code.en': 'EN',
-  'locale.code.fr': 'FR',
   // The toggle shows the current language's flag as a regional-indicator pair,
   // which falls back to two boxed letters where flags are not supported.
   'locale.switch': 'Change language',
@@ -392,7 +390,6 @@ const en = {
   "home.start": "Open the editor",
   "home.resume": "Resume my plan",
   "home.seeGallery": "Browse the gallery",
-  "home.shownScreenshot": "A plan in the editor",
   "home.openPlan": "Open this plan",
   "home.machines": "A few of the game's machines",
   "home.moveKeys": "Arrow keys move it one cell",
@@ -408,6 +405,11 @@ const en = {
   "home.legend.storage": "How many racks your deliveries need, day by day",
   "home.legend.guide": "Sizes and prices of every object are in the layout guide",
   "home.openSourceBody": "The code is open: suggest a fix or a feature straight on GitHub.",
+  "home.latest": "New on {date}:",
+  "changelog.title": "What's new",
+  "changelog.objects": "New objects",
+  "changelog.changed": "Changed objects",
+  "changelog.countryDoor": "Country export door",
   "facts.objects": "Objects",
   "facts.cost": "Cost",
   "facts.votes": "Votes",

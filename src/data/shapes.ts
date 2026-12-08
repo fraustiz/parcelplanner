@@ -1,4 +1,5 @@
 import type { Shape } from '@/core/types';
+import type { Locale } from '@/i18n';
 import generated from './generated/shapes.json';
 
 interface ShapeSheet {
@@ -32,10 +33,11 @@ export const SHAPE_DIVISOR = sheet.divisor;
  */
 export function shapesFor(
   id: string,
-  { locale, floorOffset = 0 }: { locale: 'en' | 'fr'; floorOffset?: number },
+  { locale, floorOffset = 0 }: { locale: Locale; floorOffset?: number },
 ): Shape[] | undefined {
   const sheet = getShapes();
-  return sheet.get(`${id}#${locale}`)
+  // Racks are drawn in French or English only; German takes the English drawing.
+  return sheet.get(`${id}#${locale === 'fr' ? 'fr' : 'en'}`)
     ?? sheet.get(`${id}#${floorOffset > 0 ? 'haut' : 'bas'}`)
     ?? sheet.get(id);
 }

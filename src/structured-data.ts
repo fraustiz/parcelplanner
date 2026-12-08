@@ -20,7 +20,7 @@ export function structuredData(): object {
         url: site,
         name: 'ParcelPlanner',
         description: SITE_DESCRIPTION,
-        inLanguage: ['en', 'fr'],
+        inLanguage: ['en', 'fr', 'de'],
       },
       {
         '@type': 'WebApplication',
@@ -32,7 +32,7 @@ export function structuredData(): object {
         applicationCategory: 'DesignApplication',
         operatingSystem: 'Any',
         browserRequirements: 'Requires JavaScript. Building a layout needs a mouse and keyboard.',
-        inLanguage: ['en', 'fr'],
+        inLanguage: ['en', 'fr', 'de'],
         isAccessibleForFree: true,
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
         image: `${SITE_URL}/og-card.png`,

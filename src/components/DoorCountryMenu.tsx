@@ -35,9 +35,39 @@ export default function DoorCountryMenu({
   onClose: () => void;
 }) {
   const locale = useEditor((s) => s.locale);
-  const real = useEditor((s) => s.realCountries);
   const current = useEditor((s) => s.plan.doorCountries?.[door.id]);
   const setDoorCountry = useEditor((s) => s.setDoorCountry);
+  const title = `${t(locale, 'countryDoors.door')} ${countryDoorNumber(door)}, ${t(locale, 'countryDoors.columnShort')} ${displayColumn(door.cell.x)}`;
+  return (
+    <CountryMenu
+      title={title}
+      current={current}
+      at={at}
+      onPick={(country) => setDoorCountry(door.id, country)}
+      onClose={onClose}
+    />
+  );
+}
+
+/**
+ * The menu itself, for any country door: the editor's (above), or one standing alone on a page,
+ * as on the changelog, which keeps its own country.
+ */
+export function CountryMenu({
+  title,
+  current,
+  at,
+  onPick,
+  onClose,
+}: {
+  title: string;
+  current: string | undefined;
+  at: { x: number; y: number };
+  onPick: (country: string | null) => void;
+  onClose: () => void;
+}) {
+  const locale = useEditor((s) => s.locale);
+  const real = useEditor((s) => s.realCountries);
   const setRealCountries = useEditor((s) => s.setRealCountries);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -66,11 +96,10 @@ export default function DoorCountryMenu({
   };
 
   const pick = (country: string | null) => {
-    setDoorCountry(door.id, country);
+    onPick(country);
     onClose();
   };
 
-  const title = `${t(locale, 'countryDoors.door')} ${countryDoorNumber(door)}, ${t(locale, 'countryDoors.columnShort')} ${displayColumn(door.cell.x)}`;
   const left = Math.max(8, Math.min(at.x, window.innerWidth - MENU_W - 8));
   const top = Math.max(8, Math.min(at.y, window.innerHeight - MENU_H - 8));
 

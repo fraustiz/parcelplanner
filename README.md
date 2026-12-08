@@ -4,7 +4,7 @@ A free warehouse planner for [Parcel Simulator](https://store.steampowered.com/a
 Lay out conveyors, scanners, routers and storage racks on a grid, see what the
 build will cost, and share the layout with a link, before building it in game.
 
-Live at **https://parcelplanner.app**, in English and French, with no account.
+Live at **https://parcelplanner.app**, in English, French and German, with no account.
 
 ## Features
 

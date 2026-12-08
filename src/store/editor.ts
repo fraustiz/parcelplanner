@@ -13,7 +13,7 @@ import { DOORS } from '@/data/doors';
 import { isCargoDoor, orderedCargo, sameCargo } from '@/core/door-cargo';
 import { CATALOGUE_GAME_VERSION } from '@/core/version';
 import type { CatalogEntry, Cell, Placement, Plan, Rotation, WarehouseId } from '@/core/types';
-import { detectLocale } from '@/i18n';
+import { detectLocale, isLocale } from '@/i18n';
 import type { Locale } from '@/i18n';
 import { applyCommand, invertCommand, type Command } from './commands';
 
@@ -62,7 +62,7 @@ export function openingLocale(browserLanguages: readonly string[]): Locale {
 export function savedLocale(): Locale | undefined {
   try {
     const saved = window.localStorage.getItem(LOCALE_KEY);
-    return saved === 'en' || saved === 'fr' ? saved : undefined;
+    return isLocale(saved) ? saved : undefined;
   } catch {
     return undefined;
   }
