@@ -20,17 +20,16 @@ import { getCatalogue } from '@/data/catalogue';
 import { CORNER_FOR, FOLLOWS_THE_RUN, JOINS_FROM, JOINS_INTO, SPLITS_INTO } from '@/data/corners';
 import { countryDoorAt, countryDoorNear, countryFlags as flagsOf, COUNTRIES } from '@/data/countries';
 import { DOOR_TIMER_SECONDS, EXPORT_DOOR_SHUT_SECONDS, EXPORT_TRUCK_PARCELS, PARCELS_PER_TRUCK } from '@/data/deliveries';
-import { DOORS as GAME_DOORS } from '@/data/doors';
 import { cargoDoorAt, cargoDoorNear } from '@/data/cargo-doors';
-import { doorsOf } from '@/core/door-cargo';
 import { storageCapacityOf } from '@/data/storage';
 import { STAIRS } from '@/data/stairs';
 import { repaintableColourOf } from '@/data/colours';
 import { CARGO_TYPE_ICONS, COUNTRY_DOOR_ICON, KEEP_OWN_COLOURS, OBJECT_ICONS, PARCEL_ICON } from '@/data/icons';
 import { shapesFor, SHAPE_DIVISOR } from '@/data/shapes';
 import { DOOR_ARROW, UI_SHAPE_DIVISOR } from '@/data/ui-shapes';
-import { ownedGeometry, ownedTiersOf, warehouseTierOf } from '@/data/warehouse-tiers';
-import { WAREHOUSES } from '@/data/warehouses';
+import { warehouseTierOf } from '@/data/warehouse-tiers';
+import { planDoors, planGeometry, planUnlocked } from '@/data/plan-geometry';
+import { benchWithoutDoors } from '@/core/workshop';
 import { t, type TranslationKey } from '@/i18n';
 import { cameraShowing, cameraZoomedAt, CELL_PX, screenToCell, worldToScreen, type Camera } from '@/render/camera';
 import { createFrameScheduler } from '@/render/frame-scheduler';
@@ -293,8 +292,10 @@ export default function GridCanvas() {
   const refuse = useEditor((s) => s.refuse);
 
   // The building minus unticked expansions. Legality uses this; the rulers
-  // and camera extent use WAREHOUSES.
-  const unlocked = useMemo(() => ownedGeometry(ownedTiersOf(plan)), [plan]);
+  // and camera extent use `geometry`, the whole building. Both have the
+  // workshop at the size the player gave it.
+  const unlocked = useMemo(() => planUnlocked(plan), [plan]);
+  const geometry = useMemo(() => planGeometry(plan), [plan]);
   const theme = useEditor((s) => s.theme);
   const palette = theme === 'light' ? LIGHT_SCENE : DARK_SCENE;
 
@@ -305,8 +306,8 @@ export default function GridCanvas() {
   const [doorMenu, setDoorMenu] = useState<{ door: Door; at: { x: number; y: number } } | null>(null);
   // The same for an export door sorted by cargo type: its types, picked on the plan.
   const [cargoMenu, setCargoMenu] = useState<{ door: Door; at: { x: number; y: number } } | null>(null);
-  // The game's doors as this plan has them: cargo doors take the types the player set.
-  const doors = useMemo(() => doorsOf(GAME_DOORS, plan), [plan]);
+  // The doors as this plan has them: the workshop's included, cargo doors with the types the player set.
+  const doors = useMemo(() => planDoors(plan), [plan]);
   // The country or cargo door whose bay is under the pointer: lit up, with a hand cursor.
   const [overDoor, setOverDoor] = useState<string | null>(null);
   // A diverter screen picked by clicking it on the plan, and the one under the pointer.
@@ -344,12 +345,12 @@ export default function GridCanvas() {
   >(null);
 
   const catalogue = getCatalogue();
-  // Exits that lead nowhere. Not on the workshop bench, where a module being
-  // built always has loose ends.
+  // Exits that lead nowhere. Not on the bare workshop bench, where a module
+  // being built always has loose ends; once it has doors, it is a warehouse.
   const deadEndMarks = useMemo(
-    () => (plan.warehouse === 'workshop' ? [] : deadEnds(buildGraph(plan, catalogue, doors)))
+    () => (benchWithoutDoors(plan) ? [] : deadEnds(buildGraph(plan, catalogue, doors)))
       .map(({ floor: onFloor, cell, side }) => ({ floor: onFloor, cell, side })),
-    [plan, catalogue],
+    [plan, catalogue, doors],
   );
   // Resolves an object's variant: the racks by language, the elevator by how
   // far the viewed floor is above the placement's own. See shapesFor.
@@ -617,7 +618,7 @@ export default function GridCanvas() {
         plan, catalogue, camera, palette,
         width, height,
         floor, highlight, selectedIds,
-        geometry: WAREHOUSES, unlocked,
+        geometry, unlocked,
         shapes, shapeDivisor: SHAPE_DIVISOR,
         icons, cargoIcons, countryIcon: COUNTRY_DOOR_ICON, countryFlags, hoveredDoorId: overDoor ?? undefined, doorChips: finePointer, screenSlots: finePointer, hoveredScreen: overScreen ?? undefined, parcelIcon: PARCEL_ICON,
         notes: plan.notes,
@@ -636,7 +637,7 @@ export default function GridCanvas() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- getImage is a
     // closure over a ref; imageTick is the deliberate "icon loaded, redraw"
     // trigger and must stay though it is unread.
-  }, [plan, catalogue, camera, floor, highlight, selectedIds, marquee, area, icons, cargoIcons, countryFlags, overDoor, overScreen, finePointer, unlocked, imageTick, sizeTick, scheduler, palette, parcelsNow, trailNow, showCursor, cursor, deadEndMarks]);
+  }, [plan, catalogue, camera, floor, highlight, selectedIds, marquee, area, icons, cargoIcons, countryFlags, overDoor, overScreen, finePointer, unlocked, geometry, imageTick, sizeTick, scheduler, palette, parcelsNow, trailNow, showCursor, cursor, deadEndMarks]);
 
   // Brings a cell another component asked for into view (the status bar's
   // dead-end warning), with room around it.
@@ -649,7 +650,7 @@ export default function GridCanvas() {
 
   // A box describes cells on one floor of one building; see `area`.
   useEffect(() => setArea(null), [floor, plan.warehouse]);
-  const bounds = useMemo(() => floorBounds(plan.warehouse, floor, WAREHOUSES), [plan.warehouse, floor]);
+  const bounds = useMemo(() => floorBounds(plan.warehouse, floor, geometry), [plan.warehouse, floor, geometry]);
   useEffect(() => {
     setCursor((c) => (c && bounds ? clampedCell(c, bounds) : c));
   }, [bounds]);
@@ -1447,7 +1448,7 @@ export default function GridCanvas() {
     // Hover card: only over a real object, and never while one is armed.
     const cell = cellAt(event);
     const over = drag ? undefined : hitTest(cell);
-    setOverDoor(drag || over ? null : (countryDoorAt(plan.warehouse, floor, cell) ?? cargoDoorAt(plan.warehouse, floor, cell))?.id ?? null);
+    setOverDoor(drag || over ? null : (countryDoorAt(plan.warehouse, floor, cell, doors) ?? cargoDoorAt(plan.warehouse, floor, cell))?.id ?? null);
     const nextScreen = drag ? undefined : screenUnder(event, over);
     setOverScreen((before) => {
       if (!nextScreen) return null;
@@ -1582,7 +1583,7 @@ export default function GridCanvas() {
     // what is visible.
     const hit = hitTest(cell, event.altKey);
     // A country door's bay lies outside the walls, where nothing is ever built.
-    const door = hit ? undefined : countryDoorAt(plan.warehouse, floor, cell);
+    const door = hit ? undefined : countryDoorAt(plan.warehouse, floor, cell, doors);
     if (door) {
       setDoorMenu({ door, at: { x: event.clientX, y: event.clientY } });
       return;
@@ -1615,7 +1616,7 @@ export default function GridCanvas() {
     const what = hit
       ? hit.label ?? catalogue.get(hit.objectId)?.displayName[locale] ?? hit.objectId
       : t(locale, 'cursor.empty');
-    const dims = warehouseDimensions(plan.warehouse, WAREHOUSES);
+    const dims = warehouseDimensions(plan.warehouse, geometry);
     return `${what}, ${t(locale, 'cursor.column')} ${displayColumn(cell.x)}, ${t(locale, 'cursor.row')} ${displayRow(cell.y, dims)}`;
   };
 
@@ -2009,7 +2010,7 @@ export default function GridCanvas() {
           anchor={menu}
           onClose={() => setMenu(null)}
           onDoorCountry={(() => {
-            const door = countryDoorNear(plan.warehouse, floor, menu.cell);
+            const door = countryDoorNear(plan.warehouse, floor, menu.cell, doors);
             return door ? () => setDoorMenu({ door, at: { x: menu.x, y: menu.y } }) : undefined;
           })()}
           onDoorCargo={(() => {

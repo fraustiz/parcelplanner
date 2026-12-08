@@ -5,7 +5,7 @@ import { Ban, ChevronRight } from 'lucide-react';
 import type { CatalogEntry, Cell, Placement } from '@/core/types';
 import { getCatalogue } from '@/data/catalogue';
 import { COLOUR_NAMES, OBJECT_COLOURS, repaintableColourOf } from '@/data/colours';
-import { ownedGeometry, ownedTiersOf } from '@/data/warehouse-tiers';
+import { planUnlocked } from '@/data/plan-geometry';
 import { t } from '@/i18n';
 import { useEditor } from '@/store/editor';
 import { useDialog } from './use-dialog';
@@ -118,7 +118,7 @@ export default function ContextMenu({
   const catalogue = getCatalogue();
   // Transforms are checked against what the player has actually unlocked, so a
   // turn cannot push a group onto an expansion they have ticked off.
-  const unlocked = useMemo(() => ownedGeometry(ownedTiersOf(plan)), [plan]);
+  const unlocked = useMemo(() => planUnlocked(plan), [plan]);
   const categories = new Set(selected.map((p) => catalogue.get(p.objectId)?.category));
   const replacements: CatalogEntry[] = useMemo(() => {
     if (categories.size !== 1) return [];

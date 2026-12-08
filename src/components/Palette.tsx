@@ -8,6 +8,7 @@ import type { Category } from '@/core/types';
 import { t } from '@/i18n';
 import { useEditor } from '@/store/editor';
 import Expansions from './Expansions';
+import WorkshopSettings from './WorkshopSettings';
 import ObjectIcon from './ObjectIcon';
 import ScrollingLabel from './ScrollingLabel';
 
@@ -47,6 +48,7 @@ function rememberFolded(folded: ReadonlySet<string>): void {
 
 export default function Palette() {
   const locale = useEditor((s) => s.locale);
+  const warehouse = useEditor((s) => s.plan.warehouse);
   const startDrag = useEditor((s) => s.startDrag);
   // The armed object's id, if any. The tool stays armed after a drop, so its
   // palette row is highlighted to show what a click will place.
@@ -73,6 +75,9 @@ export default function Palette() {
       {/* Above the objects, since what you own decides where you may build.
           Collapsed by default: it is set once. */}
       <Expansions />
+      {/* The workshop's size and doors, in the same place: the shape of the building comes
+          before what goes in it. */}
+      {warehouse === 'workshop' && <WorkshopSettings />}
 
       <input
         value={query}

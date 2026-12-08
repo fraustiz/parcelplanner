@@ -159,6 +159,37 @@ export interface Plan {
    * the game's (mods can change them; see src/core/door-cargo.ts). Absent when none is set.
    */
   doorCargo?: Record<string, readonly CargoType[]>;
+  /**
+   * The workshop's size and doors, set by the player like the game's sandbox custom warehouse
+   * (see src/core/workshop.ts). Absent means the original bench: 60 x 60, no doors.
+   */
+  workshop?: WorkshopShape;
+}
+
+/**
+ * The workshop as the player shaped it, like the game's sandbox custom warehouse: a
+ * rectangle of `w` x `h` cells (10 to 80 each way) and the doors they put in its walls.
+ */
+export interface WorkshopShape {
+  w: number;
+  h: number;
+  /** Absent or empty means no doors: a bench to lay out a module on. */
+  doors?: readonly WorkshopDoor[];
+}
+
+/**
+ * A door the player put in a workshop wall. Stored by wall and position along it, not by
+ * cell, so a door stays on its wall when the workshop is resized.
+ */
+export interface WorkshopDoor {
+  /** The wall, as `Door.side` labels it: 'S' the top wall (y = 0), 'N' the bottom one,
+   * 'W' the left, 'E' the right (inverted compass, see src/data/ports.ts). */
+  side: Side;
+  /** Cell index along the wall, from the top or the left, 0-based. */
+  at: number;
+  /** An import door where parcels arrive, or an export door sorted by country, as the
+   * sandbox custom warehouse requires regional sorting. */
+  kind: 'delivery' | 'country-export';
 }
 
 /**

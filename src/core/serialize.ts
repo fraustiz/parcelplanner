@@ -8,7 +8,8 @@ import { CARGO_CHOICES, CARGO_DIVERTER, cleanDiverterSettings, COUNTRY_DIVERTER,
 import { CARGO_TYPES, cleanDoorCargo } from './door-cargo';
 import { rotatedFootprint } from './grid';
 import type { CargoType } from './parcel-labels';
-import type { Cell, Placement, Plan, PlanNote } from './types';
+import type { Cell, Placement, Plan, PlanNote, Side, WorkshopDoor } from './types';
+import { cleanWorkshop, workshopDoorId } from './workshop';
 import { zoneObjectId, zoneSize } from './zone';
 
 /** Saved plans and old share links may have placements without `warehouse`.
@@ -92,6 +93,7 @@ function isPlan(value: unknown): value is Plan {
     (v.notes === undefined || (Array.isArray(v.notes) && v.notes.every(isNote))) &&
     (v.doorCountries === undefined || isRecord(v.doorCountries)) &&
     (v.doorCargo === undefined || isRecord(v.doorCargo))
+    // `workshop` is not checked here: cleanWorkshop keeps what is sound and drops the rest.
   );
 }
 
@@ -102,11 +104,19 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
  * The door assignments worth keeping: a known country door to a known country id. Anything
  * else (a door this app does not have, a display name, a number) is dropped rather than
  * rejected, like an unknown colour, and the field goes away when nothing is left.
+ * A workshop door counts as known when `workshop` has a country door there.
  */
-function cleanDoorCountries(value: Record<string, unknown> | undefined): Record<string, string> | undefined {
+function cleanDoorCountries(
+  value: Record<string, unknown> | undefined,
+  workshop: Plan['workshop'],
+): Record<string, string> | undefined {
   if (value === undefined) return undefined;
+  const benchDoors = new Set((workshop?.doors ?? [])
+    .filter((door) => door.kind === 'country-export')
+    .map(workshopDoorId));
   const kept = Object.entries(value).filter(
-    (entry): entry is [string, string] => SHARE_COUNTRY_DOOR_IDS.includes(entry[0]) && isCountry(entry[1]),
+    (entry): entry is [string, string] =>
+      (SHARE_COUNTRY_DOOR_IDS.includes(entry[0]) || benchDoors.has(entry[0])) && isCountry(entry[1]),
   );
   return kept.length > 0 ? Object.fromEntries(kept) : undefined;
 }
@@ -123,11 +133,13 @@ export function planFromJson(json: string): Plan {
   if (!isPlan(parsed)) {
     throw new Error('not a ParcelPlanner plan');
   }
-  const { doorCountries, doorCargo, ...rest } = parsed;
-  const doors = cleanDoorCountries(doorCountries);
+  const { doorCountries, doorCargo, workshop: rawWorkshop, ...rest } = parsed;
+  const workshop = cleanWorkshop(rawWorkshop);
+  const doors = cleanDoorCountries(doorCountries, workshop);
   const cargo = cleanDoorCargo(doorCargo, DOORS);
   return {
     ...rest,
+    ...(workshop !== undefined ? { workshop } : {}),
     ...(doors !== undefined ? { doorCountries: doors } : {}),
     ...(cargo !== undefined ? { doorCargo: cargo } : {}),
     placements: parsed.placements.map(({ colour, ...p }) => ({
@@ -193,6 +205,9 @@ const SHARE_VERSION = 2;
  * SHARE_OBJECT_IDS. Placement columns have one bit for it, so only the first
  * two fit there (see the workshop block). */
 const WAREHOUSES_BY_INDEX = ['main', 'second', 'workshop'] as const;
+
+/** A workshop door's wall by index, for the workshop block. Append only. */
+const WORKSHOP_SIDES: readonly Side[] = ['N', 'E', 'S', 'W'];
 
 /**
  * First byte of the binary format. The older text formats start with `'2'`
@@ -313,7 +328,9 @@ function packPlanBinary(plan: Plan): Uint8Array<ArrayBuffer> {
   const set = plan.placements.filter((p) => p.diverterCountries !== undefined || p.diverterCargo !== undefined);
   // Cargo door settings go after the diverters, so they too force every earlier block.
   const cargoDoors = doorCargoPairs(plan);
-  const later = countries.length > 0 || set.length > 0 || cargoDoors.length > 0;
+  // The workshop's shape goes after the cargo doors, so it too forces every earlier block.
+  const shaped = plan.workshop !== undefined;
+  const later = countries.length > 0 || set.length > 0 || cargoDoors.length > 0 || shaped;
   if (notes.length > 0 || zones.length > 0 || benched.length > 0 || later) {
     writeVarint(out, notes.length);
     const text = new TextEncoder();
@@ -368,7 +385,7 @@ function packPlanBinary(plan: Plan): Uint8Array<ArrayBuffer> {
   // floor, cell) and its screens, 0 for unset and otherwise 1 + the index in
   // COUNTRIES or CARGO_CHOICES. Placements carry no stable id in a link, so the
   // reader finds the diverter by where it stands.
-  if (set.length > 0 || cargoDoors.length > 0) {
+  if (set.length > 0 || cargoDoors.length > 0 || shaped) {
     writeVarint(out, set.length);
     for (const p of set) {
       writeVarint(out, WAREHOUSES_BY_INDEX.indexOf(p.warehouse));
@@ -393,11 +410,27 @@ function packPlanBinary(plan: Plan): Uint8Array<ArrayBuffer> {
   }
   // Cargo doors, last: a count, then each door's index in SHARE_CARGO_DOOR_IDS and its types
   // as bits in CARGO_TYPES order. A link that ends before this block keeps the game's types.
-  if (cargoDoors.length > 0) {
+  if (cargoDoors.length > 0 || shaped) {
     writeVarint(out, cargoDoors.length);
     for (const [door, bits] of cargoDoors) {
       writeVarint(out, door);
       writeVarint(out, bits);
+    }
+  }
+  // The workshop's shape, last: its size, then each door's wall (index in WORKSHOP_SIDES), place
+  // along it, kind (0 delivery, 1 country export) and country, 0 for none and otherwise 1 + the
+  // index in COUNTRIES. Its doors' countries travel here, not in the country door block, whose
+  // frozen list holds the game's doors only. A link that ends before this block has the bench.
+  if (plan.workshop) {
+    const doors = plan.workshop.doors ?? [];
+    writeVarint(out, plan.workshop.w);
+    writeVarint(out, plan.workshop.h);
+    writeVarint(out, doors.length);
+    for (const door of doors) {
+      writeVarint(out, WORKSHOP_SIDES.indexOf(door.side));
+      writeVarint(out, door.at);
+      writeVarint(out, door.kind === 'delivery' ? 0 : 1);
+      writeVarint(out, COUNTRIES.indexOf(plan.doorCountries?.[workshopDoorId(door)] ?? '') + 1);
     }
   }
   return new Uint8Array(out);
@@ -652,6 +685,32 @@ function unpackPlanBinary(bytes: Uint8Array): Plan {
       doorCargo[door] = CARGO_TYPES.filter((_, b) => (bits & (1 << b)) !== 0);
     }
     if (count > 0) plan.doorCargo = doorCargo;
+  }
+
+  // The workshop's shape, after the cargo doors (see packPlanBinary).
+  if (!reader.exhausted()) {
+    const w = reader.varint();
+    const h = reader.varint();
+    const count = reader.varint();
+    const doors: WorkshopDoor[] = [];
+    const countries: [string, string][] = [];
+    for (let i = 0; i < count; i++) {
+      const side = WORKSHOP_SIDES[reader.varint()];
+      const at = reader.varint();
+      const kind = reader.varint();
+      const country = reader.varint();
+      if (side === undefined || (kind !== 0 && kind !== 1) || country > COUNTRIES.length) {
+        throw new Error('not a ParcelPlanner plan');
+      }
+      const door: WorkshopDoor = { side, at, kind: kind === 0 ? 'delivery' : 'country-export' };
+      doors.push(door);
+      if (country > 0 && kind === 1) countries.push([workshopDoorId(door), COUNTRIES[country - 1]!]);
+    }
+    // A size out of range, or a door that does not fit, is a payload this app did not write.
+    const workshop = cleanWorkshop({ w, h, doors });
+    if (workshop === undefined || (workshop.doors?.length ?? 0) !== count) throw new Error('not a ParcelPlanner plan');
+    plan.workshop = workshop;
+    if (countries.length > 0) plan.doorCountries = { ...plan.doorCountries, ...Object.fromEntries(countries) };
   }
   return plan;
 }

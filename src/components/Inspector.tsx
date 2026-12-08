@@ -6,7 +6,7 @@ import { tierPrice } from '@/core/cost';
 import { displayColumn, displayRow, warehouseDimensions } from '@/core/grid';
 import { getCatalogue } from '@/data/catalogue';
 import { COLOUR_NAMES, OBJECT_COLOURS, repaintableColourOf } from '@/data/colours';
-import { WAREHOUSES } from '@/data/warehouses';
+import { planGeometry } from '@/data/plan-geometry';
 import { isZone, ZONE_PREFIX } from '@/core/zone';
 import { formatMoney, t, type Locale, type TranslationKey } from '@/i18n';
 import { useEditor } from '@/store/editor';
@@ -332,7 +332,7 @@ export default function Inspector() {
               <dt className="inline">{t(locale, 'inspector.cell')}:</dt>{' '}
               <dd className="inline">
                 {displayColumn(only.cell.x)},{' '}
-                {displayRow(only.cell.y, warehouseDimensions(only.warehouse, WAREHOUSES))}
+                {displayRow(only.cell.y, warehouseDimensions(only.warehouse, planGeometry(plan)))}
               </dd>
             </div>
             <div><dt className="inline">{t(locale, 'warehouse.floor')}:</dt> <dd className="inline">{only.floor}</dd></div>
@@ -349,7 +349,7 @@ export default function Inspector() {
               <dt className="inline">{t(locale, 'inspector.cell')}:</dt>{' '}
               <dd className="inline">
                 {displayColumn(only.cell.x)},{' '}
-                {displayRow(only.cell.y, warehouseDimensions(only.warehouse, WAREHOUSES))}
+                {displayRow(only.cell.y, warehouseDimensions(only.warehouse, planGeometry(plan)))}
               </dd>
             </div>
             {/* A second value of the rotation term, so it keeps its own line. */}
