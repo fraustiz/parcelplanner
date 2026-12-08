@@ -470,7 +470,7 @@ export default function Inspector() {
 function countByObject(
   selected: readonly { objectId: string }[],
   catalogue: ReturnType<typeof getCatalogue>,
-  locale: 'en' | 'fr',
+  locale: Locale,
 ): Map<string, { name: string; count: number }> {
   const counts = new Map<string, { name: string; count: number }>();
   for (const placement of selected) {

@@ -4,7 +4,7 @@ A free warehouse planner for [Parcel Simulator](https://store.steampowered.com/a
 Lay out conveyors, scanners, routers and storage racks on a grid, see what the
 build will cost, and share the layout with a link, before building it in game.
 
-Live at **https://parcelplanner.app**, in English and French, with no account.
+Live at **https://parcelplanner.app**, in English, French and German, with no account.
 
 ## Features
 
@@ -17,6 +17,8 @@ Live at **https://parcelplanner.app**, in English and French, with no account.
 - Import of the game's official floor-plan spreadsheet (`.xlsx`).
 - Share links: the plan in the URL fragment (`#p=`, never sent to the server)
   or a short link (`/s/<id>`) with a preview image. PNG export with a legend.
+- A gallery of published layouts, ranked by votes and copies, with reports
+  and moderation, still without accounts. See [`docs/gallery.md`](docs/gallery.md).
 
 The plan you are building lives in your browser's `localStorage`. The site sets
 no cookie.
@@ -51,7 +53,7 @@ deploy deletes all short links. See [`docs/short-links.md`](docs/short-links.md)
 | `src/store/` | Editor state (zustand) and undo/redo commands. |
 | `src/render/` | Canvas renderer, shared with the server-side SVG previews. |
 | `src/components/` | React UI. |
-| `src/server/` | Short-link store, suggestions, rate limiting. |
+| `src/server/` | Short-link store, gallery, suggestions, rate limiting. |
 | `scripts/` | Build-time data generation. |
 | `data/raw/` | Tables exported from the game. See [`docs/game-data/extraction.md`](docs/game-data/extraction.md). |
 

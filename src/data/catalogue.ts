@@ -17,7 +17,7 @@ function zoneEntry(id: string): CatalogEntry | undefined {
   if (!footprint) return undefined;
   const entry: CatalogEntry = {
     id,
-    displayName: { en: 'Reserved area', fr: 'Zone réservée' },
+    displayName: { en: 'Reserved area', fr: 'Zone réservée', de: 'Reservierter Bereich' },
     category: 'zone',
     footprint,
     // Free, not unpriced: a null would raise the "some prices are missing" warning.
@@ -48,8 +48,9 @@ class Catalogue extends Map<string, CatalogEntry> {
 export function getCatalogue(): Map<string, CatalogEntry> {
   if (cache) return cache;
   const map = new Catalogue();
-  for (const raw of generated as CatalogEntry[]) {
-    map.set(raw.id, { ...raw, ports: PORTS[raw.id] ?? [] });
+  for (const raw of generated as (Omit<CatalogEntry, 'displayName'> & { displayName: { en: string; fr: string } })[]) {
+    // German keeps the English names until the game's own German names are extracted.
+    map.set(raw.id, { ...raw, displayName: { ...raw.displayName, de: raw.displayName.en }, ports: PORTS[raw.id] ?? [] });
   }
   cache = map;
   return map;

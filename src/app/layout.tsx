@@ -1,8 +1,12 @@
 import type { ReactNode } from 'react';
+import { cookies, headers } from 'next/headers';
 import Script from 'next/script';
+import LocaleReady from '@/components/LocaleReady';
+import LocaleScript from '@/components/LocaleScript';
 import ThemeScript from '@/components/ThemeScript';
 import { ANALYTICS_ENABLED, COUNTED_DOMAIN, STATS_PATH, UMAMI_WEBSITE_ID } from '@/analytics';
-import { OPEN_GRAPH_BASE, SITE_DESCRIPTION, SITE_URL } from '@/site';
+import { acceptedLanguages, detectLocale, isLocale, type Locale } from '@/i18n';
+import { OPEN_GRAPH_BASE, OPEN_GRAPH_IMAGES, SITE_DESCRIPTION, SITE_URL } from '@/site';
 import { structuredDataScript } from '@/structured-data';
 import './globals.css';
 
@@ -20,13 +24,9 @@ export const metadata = {
   openGraph: {
     ...OPEN_GRAPH_BASE,
     title: 'Plan your Parcel Simulator warehouse before you build it',
-    // The thumbnail credit is baked into public/og-card.png, since Discord
-    // embeds of pasted links have no footer.
     description: 'Both warehouses, every conveyor and machine, and what your layout costs.',
     url: '/',
-    // A screenshot of a real layout at 1200x630, the size every platform crops
-    // to; a square logo would show as a small thumbnail.
-    images: [{ url: '/og-card.png', width: 1200, height: 630, alt: 'A warehouse laid out in ParcelPlanner' }],
+    images: OPEN_GRAPH_IMAGES,
   },
   twitter: {
     card: 'summary_large_image',
@@ -41,19 +41,32 @@ export const metadata = {
  * `metadata` has no icon entry. The header uses a copy at /logo.png, since Next
  * only treats the one in src/app/ as an icon.
  */
-export default function RootLayout({ children }: { children: ReactNode }) {
+/**
+ * The visitor's language: the one they picked (a cookie `setLocale` writes, under the
+ * localStorage key's name), else their browser's. Search engines send neither, so they read
+ * English. Reading the request makes every page render per visit.
+ */
+async function requestLocale(): Promise<Locale> {
+  const picked = (await cookies()).get('parcelplanner.locale')?.value;
+  if (isLocale(picked)) return picked;
+  return detectLocale(acceptedLanguages((await headers()).get('accept-language')));
+}
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const locale = await requestLocale();
   return (
-    <html lang="en" suppressHydrationWarning>
-      {/* Sets data-theme on <html> before the first paint, so light mode
-          never flashes dark. */}
-      <head><ThemeScript /></head>
+    <html lang={locale} suppressHydrationWarning>
+      {/* Set the theme, and hide a page about to change language (a choice saved
+          before the language cookie), before the first paint, so light mode never
+          flashes dark and no text jumps. */}
+      <head><ThemeScript /><LocaleScript /></head>
       <body>
         {/* Schema.org description of the site (src/structured-data.ts). */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: structuredDataScript() }}
         />
-        {children}
+        <LocaleReady locale={locale}>{children}</LocaleReady>
         {/* Visitor counting (src/analytics.ts). Both exclusions are required:
             the fragment carries plans (#p=) and link ids (#s=), and the query
             carries the admin key on /suggestions?key=. */}

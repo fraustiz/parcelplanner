@@ -28,7 +28,18 @@ export const OPEN_GRAPH_BASE: {
 } = {
   type: 'website',
   siteName: 'ParcelPlanner',
-  // The page renders in English first and switches to French on the client.
+  // The page renders in English first and switches to French or German on the client.
   locale: 'en_US',
-  alternateLocale: ['fr_FR'],
+  alternateLocale: ['fr_FR', 'de_DE'],
 };
+
+/**
+ * The site's preview picture, for every page but a shared plan, whose
+ * opengraph-image draws the plan itself (a page that sets `images` overrides it).
+ * A screenshot of a real layout at 1200x630, the size every platform crops to;
+ * a square logo would show as a small thumbnail. The credit is baked into the
+ * picture, since Discord embeds of pasted links have no footer.
+ */
+export const OPEN_GRAPH_IMAGES = [
+  { url: '/og-card.png', width: 1200, height: 630, alt: 'A warehouse laid out in ParcelPlanner' },
+];

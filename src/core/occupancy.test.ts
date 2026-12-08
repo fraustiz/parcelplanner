@@ -3,7 +3,7 @@ import { canPlace, shiftedSelection } from './occupancy';
 import type { CatalogEntry, Plan, Placement } from './types';
 
 const single: CatalogEntry = {
-  id: 'belt', displayName: { en: 'Belt', fr: 'Tapis' }, category: 'conveyor',
+  id: 'belt', displayName: { en: 'Belt', fr: 'Tapis', de: 'Belt' }, category: 'conveyor',
   footprint: { w: 1, h: 1 }, price: 100, upgradePrice: null, maxTier: 3, ports: [],
 };
 const wide: CatalogEntry = { ...single, id: 'rack', footprint: { w: 2, h: 1 } };

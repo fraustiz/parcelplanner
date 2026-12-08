@@ -1,7 +1,7 @@
 import { GAME_URL, REPOSITORY_URL, SITE_DESCRIPTION, SITE_URL } from '@/site';
 
 /**
- * Schema.org JSON-LD for the editor page: what the site is, that it is free,
+ * Schema.org JSON-LD for the site and its editor: what the site is, that it is free,
  * and which game it is for. Search engines and AI assistants read it to tell
  * ParcelPlanner apart from the many "parcel planner" apps for land plots.
  *
@@ -20,19 +20,20 @@ export function structuredData(): object {
         url: site,
         name: 'ParcelPlanner',
         description: SITE_DESCRIPTION,
-        inLanguage: ['en', 'fr'],
+        // What search engines read: French and German are applied in the browser, at the same URLs.
+        inLanguage: 'en',
       },
       {
         '@type': 'WebApplication',
         '@id': `${site}#app`,
         name: 'ParcelPlanner',
         alternateName: 'Parcel Simulator warehouse planner',
-        url: site,
+        url: `${SITE_URL}/editor`,
         description: SITE_DESCRIPTION,
         applicationCategory: 'DesignApplication',
         operatingSystem: 'Any',
         browserRequirements: 'Requires JavaScript. Building a layout needs a mouse and keyboard.',
-        inLanguage: ['en', 'fr'],
+        inLanguage: 'en',
         isAccessibleForFree: true,
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
         image: `${SITE_URL}/og-card.png`,

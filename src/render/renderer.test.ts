@@ -54,7 +54,7 @@ function recorder(): Draw2D & { calls: Call[] } {
 const COLOURS_OBJECT_FADED = 'rgba(91, 141, 239, 0.18)';
 
 const belt: CatalogEntry = {
-  id: 'belt', displayName: { en: 'Belt', fr: 'Tapis' }, category: 'conveyor',
+  id: 'belt', displayName: { en: 'Belt', fr: 'Tapis', de: 'Belt' }, category: 'conveyor',
   footprint: { w: 1, h: 1 }, price: 100, upgradePrice: null, maxTier: 3, ports: [],
 };
 const catalogue = new Map([[belt.id, belt]]);

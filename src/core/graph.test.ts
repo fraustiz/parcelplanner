@@ -5,7 +5,7 @@ import type { CatalogEntry, Door, Plan, Placement } from './types';
 // Mirrors straightThrough in src/data/ports.ts: in on `N` (faces +y, fed from
 // below on screen), out on `S` (exits upward). The labels are inverted on purpose.
 const belt: CatalogEntry = {
-  id: 'belt', displayName: { en: 'Belt', fr: 'Tapis' }, category: 'conveyor',
+  id: 'belt', displayName: { en: 'Belt', fr: 'Tapis', de: 'Belt' }, category: 'conveyor',
   footprint: { w: 1, h: 1 }, price: 100, upgradePrice: null, maxTier: 3,
   ports: [{ side: 'N', offset: 0, dir: 'in' }, { side: 'S', offset: 0, dir: 'out' }],
 };

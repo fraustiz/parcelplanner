@@ -1,0 +1,350 @@
+import type { Locale } from '@/i18n';
+
+/**
+ * What changed for players, newest first, written by hand in every language.
+ * Only what a visitor of the live site can see: a feature hidden by a
+ * deployment setting (the live parcel preview) stays out until it is shown.
+ *
+ * Add an entry on top when a change is merged, dated the day it goes live.
+ */
+export interface Release {
+  /** The day it went live, YYYY-MM-DD. */
+  date: string;
+  /** Game objects this release added to the catalogue, shown beside the text. */
+  objects?: string[];
+  /** Game objects whose behaviour or settings this release changed, shown beside the text too. */
+  changed?: string[];
+  /** Doors of the building this release changed, to try beside the text with the changed objects. */
+  doors?: 'country'[];
+  /** A line shown as it would be typed in a terminal, under the title. */
+  code?: string;
+  text: Record<Locale, { title: string; items: string[] }>;
+}
+
+export const RELEASES: Release[] = [
+  {
+    date: '2026-12-08',
+    text: {
+      fr: {
+        title: 'Une galerie de plans et une page d\'accueil',
+        items: [
+          'La galerie : publie ton plan depuis le menu Partager, vote pour ceux des autres et ouvre-les dans l\'éditeur.',
+          'Une page d\'accueil avec les plans les mieux notés. L\'éditeur est maintenant sur /editor, et les anciens liens de partage s\'ouvrent toujours.',
+          'Le site est maintenant aussi en allemand, et le guide des plans en français et en allemand : choisis la langue depuis le drapeau.',
+          'Les pages s\'affichent directement dans ta langue, sans montrer l\'anglais une fraction de seconde.',
+        ],
+      },
+      en: {
+        title: 'A layout gallery and a home page',
+        items: [
+          'The gallery: publish your plan from the Share menu, vote for other players\' plans and open them in the editor.',
+          'A home page with the best-rated plans. The editor now lives at /editor, and old share links still open.',
+          'The site now speaks German too, and the layout guide is in French and German as well: pick the language from the flag.',
+          'Pages open straight in your language, without flashing English first.',
+        ],
+      },
+      de: {
+        title: 'Eine Layout-Galerie und eine Startseite',
+        items: [
+          'Die Galerie: Veröffentliche deinen Plan über das Teilen-Menü, stimme für die Pläne anderer Spieler ab und öffne sie im Editor.',
+          'Eine Startseite mit den bestbewerteten Plänen. Der Editor liegt jetzt unter /editor, und alte Teilen-Links funktionieren weiterhin.',
+          'Die Seite gibt es jetzt auch auf Deutsch, den Layout-Guide auch auf Französisch und Deutsch: Wähle die Sprache über die Flagge.',
+          'Die Seiten öffnen sich direkt in deiner Sprache, ohne kurz Englisch zu zeigen.',
+        ],
+      },
+    },
+  },
+  {
+    date: '2026-12-07',
+    text: {
+      fr: {
+        title: 'Le guide des plans',
+        items: [
+          'Une page guide, en anglais : la taille des deux entrepôts, le prix de chaque extension et celui de chaque objet.',
+          'Un convoyeur tracé en glissant ne change plus en coin l\'objet sur lequel il tourne, seulement son propre convoyeur.',
+          'Sur un plan partagé, les modifications faites pendant son chargement sont gardées.',
+        ],
+      },
+      en: {
+        title: 'The layout guide',
+        items: [
+          'A guide page: the size of both warehouses, the price of every expansion and of every object.',
+          'A run of belts drawn by dragging no longer turns the object it corners on into a corner, only its own belt.',
+          'On a shared plan, edits made while it loads are kept.',
+        ],
+      },
+      de: {
+        title: 'Der Layout-Guide',
+        items: [
+          'Eine Guide-Seite auf Englisch: die Größe beider Lagerhallen, der Preis jeder Erweiterung und der jedes Objekts.',
+          'Ein durch Ziehen gezeichnetes Förderband macht das Objekt, an dem es abbiegt, nicht mehr zur Kurve, nur sein eigenes Band.',
+          'Bei einem geteilten Plan bleiben Änderungen erhalten, die du während des Ladens machst.',
+        ],
+      },
+    },
+  },
+  {
+    date: '2026-11-23',
+    changed: ['BP_ConveyorBelt_Diverter', 'BP_ConveyorBelt_CountryDiverter2'],
+    text: {
+      fr: {
+        title: 'Les écrans des déviateurs sur le plan',
+        items: [
+          'Clique sur l\'écran d\'un déviateur, directement sur le plan, pour choisir ce qu\'il laisse passer.',
+          'Les types de cargo d\'une porte d\'export se choisissent aussi sur le plan.',
+        ],
+      },
+      en: {
+        title: 'Diverter screens on the plan',
+        items: [
+          'Click a diverter\'s screen, right on the plan, to choose what it lets through.',
+          'An export door\'s cargo types are set on the plan too.',
+        ],
+      },
+      de: {
+        title: 'Die Bildschirme der Diverter im Plan',
+        items: [
+          'Klicke direkt im Plan auf den Bildschirm eines Diverters, um festzulegen, was er durchlässt.',
+          'Die Frachttypen eines Exporttors legst du ebenfalls im Plan fest.',
+        ],
+      },
+    },
+  },
+  {
+    date: '2026-11-21',
+    changed: ['BP_ConveyorBelt_CountryDiverter2', 'BP_ConveyorBelt_Bridger', 'BP_ConveyorBelt_Loader'],
+    doors: ['country'],
+    text: {
+      fr: {
+        title: 'Importer une sauvegarde du jeu',
+        items: [
+          'Le bouton Importer ouvre une sauvegarde du jeu (.sav) : objets, écrans des déviateurs, pays des portes, extensions et couleurs.',
+          'Le plan signale les sorties d\'où un colis tomberait, et la barre d\'état montre où se trouve chaque problème.',
+          'Le pays d\'une porte se choisit en cliquant sur la porte, et un déviateur pays montre le drapeau sur chaque écran.',
+          'La liste des objets et le panneau de droite se ferment et se rouvrent.',
+          'Comme dans le jeu, un convoyeur peut passer sous n\'importe quelle case d\'un pont, et un chargeur peut alimenter le côté long d\'une étagère.',
+        ],
+      },
+      en: {
+        title: 'Import a game save',
+        items: [
+          'The Import button opens a game save (.sav): objects, diverter screens, door countries, expansions and colours.',
+          'The plan warns of exits a parcel would fall from, and the status bar shows where each problem is.',
+          'A door\'s country is picked by clicking the door, and a country diverter shows the flag on each screen.',
+          'The object list and the side panel can be closed and opened again.',
+          'As in the game, a belt can cross under any cell of a bridge, and a loader can feed the long side of a rack.',
+        ],
+      },
+      de: {
+        title: 'Einen Spielstand importieren',
+        items: [
+          'Die Schaltfläche Importieren öffnet einen Spielstand (.sav): Objekte, Diverter-Bildschirme, Länder der Tore, Erweiterungen und Farben.',
+          'Der Plan warnt vor Ausgängen, an denen ein Paket herunterfallen würde, und die Statusleiste zeigt, wo jedes Problem liegt.',
+          'Das Land eines Tors wählst du per Klick auf das Tor, und ein Country Diverter zeigt auf jedem Bildschirm die Flagge.',
+          'Die Objektliste und die Seitenleiste lassen sich schließen und wieder öffnen.',
+          'Wie im Spiel kann ein Förderband unter jedem Feld einer Brücke hindurchlaufen, und ein Loader kann die lange Seite eines Regals beliefern.',
+        ],
+      },
+    },
+  },
+  {
+    date: '2026-10-24',
+    text: {
+      fr: {
+        title: 'L\'atelier, les zones réservées et l\'export en image',
+        items: [
+          'L\'atelier : un sol vide pour préparer des modules avant de les poser dans un entrepôt.',
+          'Réserve une zone en traçant un cadre sur le sol vide : elle reste libre dans le plan.',
+          'Exporte l\'étage affiché en image, avec sa légende.',
+          'La molette zoome vers le pointeur.',
+        ],
+      },
+      en: {
+        title: 'The workshop, reserved areas and image export',
+        items: [
+          'The workshop: an empty floor to lay modules out before placing them in a warehouse.',
+          'Reserve an area by drawing a box over empty floor: the plan keeps it clear.',
+          'Export the floor you are viewing as an image, with its legend.',
+          'The wheel zooms toward the pointer.',
+        ],
+      },
+      de: {
+        title: 'Die Werkstatt, reservierte Bereiche und Bildexport',
+        items: [
+          'Die Werkstatt: eine leere Fläche, um Module vorzubereiten, bevor du sie in eine Lagerhalle setzt.',
+          'Reserviere einen Bereich, indem du einen Rahmen über leeren Boden ziehst: Der Plan hält ihn frei.',
+          'Exportiere die angezeigte Etage als Bild, mit Legende.',
+          'Das Mausrad zoomt zum Mauszeiger hin.',
+        ],
+      },
+    },
+  },
+  {
+    date: '2026-09-28',
+    objects: ['BP_ConveyorBelt_Joiner_2WayT'],
+    text: {
+      fr: {
+        title: 'Le convoyeur T-Joiner',
+        items: [
+          'Le T-Joiner, arrivé dans la mise à jour du jeu du 25 septembre.',
+          'Le planificateur de stockage compte par pays dans le second entrepôt et par type de cargo dans le premier.',
+        ],
+      },
+      en: {
+        title: 'The T-Joiner belt',
+        items: [
+          'The T-Joiner, added in the game\'s 25 September update.',
+          'The storage planner counts by country in the second warehouse and by cargo type in the first.',
+        ],
+      },
+      de: {
+        title: 'Das Förderband T-Joiner',
+        items: [
+          'Der T-Joiner aus dem Spiel-Update vom 25. September.',
+          'Der Lagerplaner zählt in der zweiten Lagerhalle nach Land und in der ersten nach Frachttyp.',
+        ],
+      },
+    },
+  },
+  {
+    date: '2026-09-20',
+    text: {
+      fr: {
+        title: 'Le niveau des objets',
+        items: [
+          'L\'inspecteur règle le niveau d\'amélioration des objets sélectionnés.',
+          'Il sélectionne aussi d\'un clic tous les objets d\'un même type.',
+        ],
+      },
+      en: {
+        title: 'Object tiers',
+        items: [
+          'The inspector sets the upgrade tier of the selected objects.',
+          'It also selects every object of one type in a click.',
+        ],
+      },
+      de: {
+        title: 'Die Stufe der Objekte',
+        items: [
+          'Der Inspektor stellt die Ausbaustufe der ausgewählten Objekte ein.',
+          'Er wählt auch mit einem Klick alle Objekte desselben Typs aus.',
+        ],
+      },
+    },
+  },
+  {
+    date: '2026-08-09',
+    text: {
+      fr: {
+        title: 'Des notes sur le plan',
+        items: [
+          'Laisse une note sur une case depuis le clic droit. Elle se lit au survol et voyage avec le plan partagé.',
+        ],
+      },
+      en: {
+        title: 'Notes on the plan',
+        items: [
+          'Leave a note on a cell from the right-click menu. It reads on hover and travels with a shared plan.',
+        ],
+      },
+      de: {
+        title: 'Notizen im Plan',
+        items: [
+          'Hinterlasse über das Rechtsklickmenü eine Notiz auf einem Feld. Sie erscheint beim Darüberfahren und reist mit einem geteilten Plan mit.',
+        ],
+      },
+    },
+  },
+  {
+    date: '2026-07-28',
+    text: {
+      fr: {
+        title: 'Thème clair et import du tableur',
+        items: [
+          'Un thème clair, à changer depuis la barre du haut.',
+          'Importe le tableur de plan de la communauté (.xlsx).',
+          'Vise un collage avant de le poser, et tourne-le avec R. V et H retournent la sélection, D supprime ce qui est sous le pointeur.',
+          'Les plans partagés s\'ouvrent sur un téléphone.',
+        ],
+      },
+      en: {
+        title: 'Light theme and spreadsheet import',
+        items: [
+          'A light theme, switched from the top bar.',
+          'Import the community\'s layout spreadsheet (.xlsx).',
+          'Aim a paste before dropping it, and turn it with R. V and H flip the selection, D removes what the pointer is over.',
+          'Shared plans open on a phone.',
+        ],
+      },
+      de: {
+        title: 'Helles Design und Tabellen-Import',
+        items: [
+          'Ein helles Design, umschaltbar in der oberen Leiste.',
+          'Importiere die Layout-Tabelle der Community (.xlsx).',
+          'Richte eine Einfügung aus, bevor du sie ablegst, und drehe sie mit R. V und H spiegeln die Auswahl, D löscht, was unter dem Mauszeiger liegt.',
+          'Geteilte Pläne lassen sich auf dem Handy öffnen.',
+        ],
+      },
+    },
+  },
+  {
+    date: '2026-07-27',
+    text: {
+      fr: {
+        title: 'Les bases de l\'éditeur',
+        items: [
+          'Les deux entrepôts du jeu, avec leurs portes, leurs escaliers et les extensions que tu possèdes.',
+          'Le coût du plan, au niveau 1 et entièrement amélioré.',
+          'Des liens de partage courts, avec un aperçu du plan.',
+          'Une palette de couleurs pour peindre les convoyeurs et les étagères.',
+        ],
+      },
+      en: {
+        title: 'The editor\'s basics',
+        items: [
+          'Both of the game\'s warehouses, with their doors, staircases and the expansions you own.',
+          'What the plan costs, at tier 1 and fully upgraded.',
+          'Short share links, with a preview of the plan.',
+          'A palette of colours to paint belts and racks.',
+        ],
+      },
+      de: {
+        title: 'Die Grundlagen des Editors',
+        items: [
+          'Die beiden Lagerhallen des Spiels, mit ihren Toren, Treppen und den Erweiterungen, die du besitzt.',
+          'Was der Plan kostet, auf Stufe 1 und voll ausgebaut.',
+          'Kurze Teilen-Links mit einer Vorschau des Plans.',
+          'Eine Farbpalette, um Förderbänder und Regale einzufärben.',
+        ],
+      },
+    },
+  },
+  {
+    // The repository's first commit, for the fun of it.
+    date: '2026-07-25',
+    code: 'git commit -m "first commit"',
+    text: {
+      fr: { title: 'Au commencement', items: [] },
+      en: { title: 'In the beginning', items: [] },
+      de: { title: 'Am Anfang', items: [] },
+    },
+  },
+];
+
+const MONTHS: Record<Locale, string[]> = {
+  fr: ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'],
+  de: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
+  en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+};
+
+/**
+ * "8 décembre 2026", "December 8, 2026" or "8. Dezember 2026". Written out rather than through
+ * Intl, whose output differs between server and browser (see formatMoney).
+ */
+export function formatDay(date: string, locale: Locale): string {
+  const [year, month, day] = date.split('-').map(Number) as [number, number, number];
+  const name = MONTHS[locale][month - 1];
+  if (locale === 'fr') return `${day} ${name} ${year}`;
+  if (locale === 'de') return `${day}. ${name} ${year}`;
+  return `${name} ${day}, ${year}`;
+}
