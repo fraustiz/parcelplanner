@@ -32,6 +32,8 @@ export const RELEASES: Release[] = [
           'Une page d\'accueil avec les plans les mieux notés. L\'éditeur est maintenant sur /editor, et les anciens liens de partage s\'ouvrent toujours.',
           'Le site est maintenant aussi en allemand, et le guide des plans en français et en allemand : choisis la langue depuis le drapeau.',
           'Les pages s\'affichent directement dans ta langue, sans montrer l\'anglais une fraction de seconde.',
+          'Le texte des boutons est centré.',
+          'Sur l\'accueil, une pièce de convoyeur posée dans le trou d\'une autre ligne y transporte les colis.',
         ],
       },
       en: {
@@ -41,6 +43,8 @@ export const RELEASES: Release[] = [
           'A home page with the best-rated plans. The editor now lives at /editor, and old share links still open.',
           'The site now speaks German too, and the layout guide is in French and German as well: pick the language from the flag.',
           'Pages open straight in your language, without flashing English first.',
+          'Button labels are centred.',
+          'On the home page, a belt piece dropped into a gap in another belt carries its parcels.',
         ],
       },
       de: {
@@ -50,6 +54,8 @@ export const RELEASES: Release[] = [
           'Eine Startseite mit den bestbewerteten Plänen. Der Editor liegt jetzt unter /editor, und alte Teilen-Links funktionieren weiterhin.',
           'Die Seite gibt es jetzt auch auf Deutsch, den Layout-Guide auch auf Französisch und Deutsch: Wähle die Sprache über die Flagge.',
           'Die Seiten öffnen sich direkt in deiner Sprache, ohne kurz Englisch zu zeigen.',
+          'Die Beschriftungen der Buttons sind zentriert.',
+          'Auf der Startseite transportiert ein Bandstück, das in die Lücke eines anderen Bands gesetzt wird, dessen Pakete.',
         ],
       },
     },
