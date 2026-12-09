@@ -4,8 +4,13 @@ import { createSuggestionBook } from './suggestion-store';
 import { createRateLimiter } from './rate-limit';
 import { createGalleryStore } from './gallery-store';
 import { createBlocklist } from './blocklist';
+import { processShared } from './process-shared';
 
-/** The store and limiters shared by the route handlers, module-level so they live as long as the process. */
+/**
+ * The store and limiters shared by the route handlers and pages. Each is made once per
+ * process through processShared: Next gives every route and page its own copy of this
+ * module, and separate copies would each keep their own cache and their own counts.
+ */
 
 /**
  * Where shared layouts live. In production this must be a persistent volume: a store inside
@@ -14,29 +19,29 @@ import { createBlocklist } from './blocklist';
 export const DATA_ROOT = process.env.PARCELPLANNER_DATA_DIR ?? join(process.cwd(), '.data');
 const dataRoot = DATA_ROOT;
 
-export const linkStore = createLinkStore({
+export const linkStore = processShared('linkStore', () => createLinkStore({
   directory: process.env.PARCELPLANNER_LINK_DIR ?? join(dataRoot, 'links'),
-});
+}));
 
 /** Sixty link reads a minute per address: far above a person, far below a script walking the id space. */
-export const linkReadLimiter = createRateLimiter({ limit: 60, windowMs: 60_000 });
+export const linkReadLimiter = processShared('linkReadLimiter', () => createRateLimiter({ limit: 60, windowMs: 60_000 }));
 
 /** Thirty preview cards drawn a minute per address: an unfurler asks once, a loop asks forever. */
-export const cardLimiter = createRateLimiter({ limit: 30, windowMs: 60_000 });
+export const cardLimiter = processShared('cardLimiter', () => createRateLimiter({ limit: 30, windowMs: 60_000 }));
 
 /** Twenty admin attempts a minute per address, successes included. */
-export const adminLimiter = createRateLimiter({ limit: 20, windowMs: 60_000 });
+export const adminLimiter = processShared('adminLimiter', () => createRateLimiter({ limit: 20, windowMs: 60_000 }));
 
 /** Thirty shares a minute per address: far above ordinary use, far below filling a disk. */
-export const linkLimiter = createRateLimiter({ limit: 30, windowMs: 60_000 });
+export const linkLimiter = processShared('linkLimiter', () => createRateLimiter({ limit: 30, windowMs: 60_000 }));
 
 /** Suggestions live beside the shared plans, under the same volume. */
-export const suggestionBook = createSuggestionBook({
+export const suggestionBook = processShared('suggestionBook', () => createSuggestionBook({
   directory: process.env.PARCELPLANNER_SUGGESTION_DIR ?? join(dataRoot, 'suggestions'),
-});
+}));
 
 /** Five suggestions a minute per address. */
-export const suggestionLimiter = createRateLimiter({ limit: 5, windowMs: 60_000 });
+export const suggestionLimiter = processShared('suggestionLimiter', () => createRateLimiter({ limit: 5, windowMs: 60_000 }));
 
 /**
  * Optional Discord webhook that announces suggestions; without it notes still land on disk.
@@ -51,20 +56,20 @@ export const SUGGESTION_WEBHOOK = process.env.PARCELPLANNER_DISCORD_WEBHOOK;
 export const SUGGESTION_ADMIN_KEY = process.env.PARCELPLANNER_ADMIN_KEY;
 
 /** The gallery of published layouts, beside the links it points to. See docs/gallery.md. */
-export const galleryStore = createGalleryStore({
+export const galleryStore = processShared('galleryStore', () => createGalleryStore({
   directory: process.env.PARCELPLANNER_GALLERY_DIR ?? join(dataRoot, 'gallery'),
-});
+}));
 
 /**
  * VPN and datacenter ranges kept out of votes, copies and reports. Optional:
  * without the file nothing is blocked. See docs/gallery.md.
  */
-export const galleryBlocklist = createBlocklist({
+export const galleryBlocklist = processShared('galleryBlocklist', () => createBlocklist({
   file: process.env.PARCELPLANNER_VOTE_BLOCKLIST ?? join(dataRoot, 'gallery', 'blocklist.txt'),
-});
+}));
 
 /** Three publications a minute per address: a person publishes one at a time. */
-export const publishLimiter = createRateLimiter({ limit: 3, windowMs: 60_000 });
+export const publishLimiter = processShared('publishLimiter', () => createRateLimiter({ limit: 3, windowMs: 60_000 }));
 
 /** Votes, copies, reports and withdrawals: sixty a minute per address. */
-export const galleryActionLimiter = createRateLimiter({ limit: 60, windowMs: 60_000 });
+export const galleryActionLimiter = processShared('galleryActionLimiter', () => createRateLimiter({ limit: 60, windowMs: 60_000 }));
