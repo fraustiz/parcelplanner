@@ -1,11 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
 import { displayColumn, displayRow } from '@/core/grid';
 import type { Side, WorkshopDoor } from '@/core/types';
 import {
-  clampWorkshopSize, WORKSHOP_MAX_SIZE, WORKSHOP_MIN_SIZE, WORKSHOP_SIZE_STEP, WORKSHOP_WALLS, wallLength,
+  clampWorkshopSize, WORKSHOP_MAX_IMPORTS, WORKSHOP_MAX_SIZE, WORKSHOP_MIN_SIZE, WORKSHOP_SIZE_STEP, wallLength,
   workshopDoorCell, workshopDoorId, workshopSize, workshopSlots, type WorkshopDoorRefusal,
 } from '@/core/workshop';
 import { t } from '@/i18n';
@@ -14,10 +13,19 @@ import { useEditor } from '@/store/editor';
 /** Whether `side`'s wall runs left to right, so a place along it reads as a column. */
 const horizontal = (side: Side): boolean => side === 'S' || side === 'N';
 
+const KINDS = ['delivery', 'country-export', 'reject'] as const satisfies readonly WorkshopDoor['kind'][];
+
 const KIND_LABEL = {
   'delivery': 'workshop.kind.delivery',
   'country-export': 'workshop.kind.export',
   'reject': 'workshop.kind.reject',
+} as const;
+
+/** The colours the map draws each kind of door in (src/render/renderer.ts). */
+const KIND_COLOUR = {
+  'delivery': '#e08c3c',
+  'country-export': '#3fa96a',
+  'reject': '#d94f3d',
 } as const;
 
 const REFUSAL_LABEL = {
@@ -30,8 +38,10 @@ const REFUSAL_LABEL = {
  * The workshop's size and doors, like the game's sandbox custom warehouse: 10 x 10 to 80 x 80
  * in steps of 5, and doors in the wall's slots, one every 5 cells (see src/core/workshop.ts).
  *
- * A slot reads as the rulers do: the column of its door on the top and bottom walls, its row,
- * counted from the bottom, on the side walls.
+ * The doors are set on a small plan of the workshop, drawn as the map shows it (the S wall on
+ * top, y growing downwards): pick a kind, then click a free slot to put a door there, or a door
+ * to take it away. A slot reads as the rulers do: its column on the top and bottom walls, its
+ * row on the side walls.
  */
 export default function WorkshopSettings() {
   const plan = useEditor((s) => s.plan);
@@ -62,33 +72,52 @@ export default function WorkshopSettings() {
     setH(String(clampWorkshopSize(nextH)));
   };
 
-  const [wall, setWall] = useState<Side>('N');
   const [kind, setKind] = useState<WorkshopDoor['kind']>('delivery');
   const [refusal, setRefusal] = useState<WorkshopDoorRefusal | null>(null);
 
-  /** The place shown for a door at `at` on `side`: its column, or its row from the bottom. */
-  const shownPlace = (side: Side, at: number): number => {
+  /** Where a slot is, in words: its wall, then its column or its row as the rulers number them. */
+  const placeName = (side: Side, at: number): string => {
     const cell = workshopDoorCell(size, side, at);
-    return horizontal(side) ? displayColumn(cell.x) : displayRow(cell.y, size);
+    const place = horizontal(side) ? displayColumn(cell.x) : displayRow(cell.y, size);
+    return `${t(locale, `workshop.wall.${side}`)}, ${t(locale, horizontal(side) ? 'cursor.column' : 'cursor.row')} ${place}`;
   };
 
-  // The free slots of the chosen wall, in the order the ruler reads them.
-  const free = workshopSlots(wallLength(size, wall))
-    .filter((at) => !doors.some((door) => door.side === wall && door.at === at))
-    .sort((a, b) => shownPlace(wall, a) - shownPlace(wall, b));
-  const [slot, setSlot] = useState<number | null>(null);
-  const chosen = slot !== null && free.includes(slot) ? slot : free[0];
+  const toggle = (side: Side, at: number) => {
+    const door = doors.find((d) => d.side === side && d.at === at);
+    if (door) {
+      removeWorkshopDoor(workshopDoorId(door));
+      setRefusal(null);
+      return;
+    }
+    setRefusal(addWorkshopDoor({ side, at, kind }));
+  };
 
-  const add = () => {
-    if (chosen === undefined) return;
-    const why = addWorkshopDoor({ side: wall, at: chosen, kind });
-    setRefusal(why);
-    if (why === null) setSlot(null);
+  // The plan: one grid cell per slot, the walls around, the floor in the middle.
+  const columns = workshopSlots(wallLength(size, 'S'));
+  const rows = workshopSlots(wallLength(size, 'W'));
+  const slot = (side: Side, at: number, column: number, row: number) => {
+    const door = doors.find((d) => d.side === side && d.at === at);
+    const where = placeName(side, at);
+    const label = door
+      ? `${t(locale, 'workshop.remove')} (${t(locale, KIND_LABEL[door.kind])}, ${where})`
+      : `${t(locale, KIND_LABEL[kind])}, ${where}`;
+    return (
+      <button
+        key={`${side}-${at}`}
+        type="button"
+        onClick={() => toggle(side, at)}
+        title={label}
+        aria-label={label}
+        style={{ gridColumn: column, gridRow: row, ...(door ? { background: KIND_COLOUR[door.kind] } : {}) }}
+        className={door
+          ? 'aspect-square rounded-sm hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]'
+          : 'aspect-square rounded-sm border border-dashed border-[var(--line-field)] hover:border-solid hover:bg-[var(--raised)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]'}
+      />
+    );
   };
 
   const field = 'w-16 rounded border border-[var(--line-field)] bg-[var(--panel)] px-2 py-1 text-sm outline-none focus-visible:border-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)]';
-  const select = 'rounded bg-[var(--panel)] px-2 py-1 text-sm';
-  const placeLabel = t(locale, horizontal(wall) ? 'cursor.column' : 'cursor.row');
+  const imports = doors.filter((d) => d.kind === 'delivery').length;
 
   return (
     <details open className="mb-4 border-b border-[var(--line)] pb-3">
@@ -122,61 +151,42 @@ export default function WorkshopSettings() {
       <p className="mt-1 text-xs text-[var(--text-faint)]">{t(locale, 'workshop.sizeRange')}</p>
 
       <h3 className="mt-3 text-xs text-[var(--text-muted)]">{t(locale, 'workshop.doors')}</h3>
-      {doors.length === 0 ? (
-        <p className="mt-1 text-xs text-[var(--text-faint)]">{t(locale, 'workshop.noDoors')}</p>
-      ) : (
-        <ul className="mt-1 space-y-0.5 text-sm">
-          {doors.map((door) => {
-            const id = workshopDoorId(door);
-            const where = `${t(locale, horizontal(door.side) ? 'cursor.column' : 'cursor.row')} ${shownPlace(door.side, door.at)}`;
-            const label = t(locale, KIND_LABEL[door.kind]);
-            return (
-              <li key={id} className="flex items-center gap-2 rounded px-1 py-0.5 hover:bg-[var(--panel)]">
-                <span>{label}</span>
-                <span className="text-[var(--text-faint)]">
-                  {t(locale, `workshop.wall.${door.side}`)}, {where}
-                </span>
-                <button
-                  onClick={() => removeWorkshopDoor(id)}
-                  aria-label={`${t(locale, 'workshop.remove')}: ${label}, ${t(locale, `workshop.wall.${door.side}`)}, ${where}`}
-                  className="ml-auto inline-flex rounded p-0.5 text-[var(--text-faint)] hover:bg-[var(--raised)] hover:text-[var(--text)]"
-                >
-                  <X size={14} aria-hidden />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
-      <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
-        <select translate="no" aria-label={t(locale, 'workshop.kind')} value={kind}
-          onChange={(e) => { setKind(e.target.value as WorkshopDoor['kind']); setRefusal(null); }} className={select}>
-          {(Object.keys(KIND_LABEL) as WorkshopDoor['kind'][]).map((k) => (
-            <option key={k} value={k}>{t(locale, KIND_LABEL[k])}</option>
-          ))}
-        </select>
-        <select translate="no" aria-label={t(locale, 'workshop.wall')} value={wall}
-          onChange={(e) => { setWall(e.target.value as Side); setSlot(null); setRefusal(null); }} className={select}>
-          {WORKSHOP_WALLS.map((side) => (
-            <option key={side} value={side}>{t(locale, `workshop.wall.${side}`)}</option>
-          ))}
-        </select>
-        <select translate="no" aria-label={t(locale, 'workshop.slot')} value={chosen ?? ''} disabled={chosen === undefined}
-          onChange={(e) => { setSlot(Number(e.target.value)); setRefusal(null); }} className={select}>
-          {chosen === undefined
-            ? <option value="">{t(locale, 'workshop.noSlot')}</option>
-            : free.map((at) => (
-              <option key={at} value={at}>{placeLabel} {shownPlace(wall, at)}</option>
-            ))}
-        </select>
-        <button
-          onClick={add} disabled={chosen === undefined}
-          className="rounded bg-[var(--panel)] px-2 py-1 hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)] disabled:opacity-50"
-        >
-          {t(locale, 'workshop.add')}
-        </button>
+      <div role="group" aria-label={t(locale, 'workshop.kind')} className="mt-1 flex gap-1 text-sm">
+        {KINDS.map((k) => (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={kind === k}
+            onClick={() => { setKind(k); setRefusal(null); }}
+            className={`flex flex-1 items-center justify-center gap-1.5 rounded px-2 py-1 ${kind === k
+              ? 'bg-[var(--raised)] text-[var(--text)] ring-1 ring-[var(--accent)]'
+              : 'bg-[var(--panel)] text-[var(--text-muted)] hover:bg-[var(--raised)]'}`}
+          >
+            <span aria-hidden className="size-2.5 rounded-sm" style={{ background: KIND_COLOUR[k] }} />
+            {t(locale, KIND_LABEL[k])}
+            {k === 'delivery' && <span className="text-xs text-[var(--text-faint)]">{imports}/{WORKSHOP_MAX_IMPORTS}</span>}
+          </button>
+        ))}
       </div>
+      <p className="mt-1.5 text-xs text-[var(--text-faint)]">{t(locale, 'workshop.pick')}</p>
+
+      <div
+        className="mt-2 grid gap-px"
+        style={{ gridTemplateColumns: `repeat(${columns.length + 2}, minmax(0, 1fr))` }}
+      >
+        {columns.map((at, i) => slot('S', at, i + 2, 1))}
+        {rows.map((at, i) => slot('W', at, 1, i + 2))}
+        <div
+          aria-hidden
+          className="flex items-center justify-center rounded-sm bg-[var(--panel)] text-xs text-[var(--text-faint)]"
+          style={{ gridColumn: `2 / ${columns.length + 2}`, gridRow: `2 / ${rows.length + 2}` }}
+        >
+          {size.w} × {size.h}
+        </div>
+        {rows.map((at, i) => slot('E', at, columns.length + 2, i + 2))}
+        {columns.map((at, i) => slot('N', at, i + 2, rows.length + 2))}
+      </div>
+
       <p role="status" className="mt-1 text-xs text-[var(--warning)]">
         {refusal === null ? '' : t(locale, REFUSAL_LABEL[refusal])}
       </p>
