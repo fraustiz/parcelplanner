@@ -3,6 +3,7 @@ import {
 } from '@/core/gallery';
 import { decodePlan, MAX_FRAGMENT_LENGTH } from '@/core/serialize';
 import { isFragmentPayload } from '@/core/short-link';
+import { SITE_URL } from '@/site';
 import { isAdminKey } from './admin';
 import type { Blocklist } from './blocklist';
 import { callerOf } from './caller';
@@ -51,13 +52,19 @@ async function announce(webhook: string | undefined, send: typeof fetch, content
 }
 
 /**
+ * A page of the public site. Not built from `request.url`: behind the proxy the
+ * server sees itself as localhost:3000, and that is what Discord would get.
+ */
+const siteLink = (path: string) => new URL(path, SITE_URL);
+
+/**
  * The admin page opened on one entry, key included, so a Discord message reviews in one click
  * (Jules's choice: the channel is hidden). Angle brackets stop Discord unfolding a preview of it.
  * Nothing without a key.
  */
-function reviewLink(request: Request, adminKey: string | undefined, entryId: string): string {
+function reviewLink(adminKey: string | undefined, entryId: string): string {
   if (!adminKey) return '';
-  const url = new URL('/gallery/admin', request.url);
+  const url = siteLink('/gallery/admin');
   url.searchParams.set('key', adminKey);
   url.hash = `entry-${entryId}`;
   return `\nReview: <${url}>`;
@@ -128,7 +135,7 @@ export async function handlePublish(
   await announce(
     webhook,
     send,
-    `**Layout waiting for review**\n${quoted(title)}\n${new URL(`/s/${created.entry.linkId}`, request.url)}${reviewLink(request, adminKey, created.entry.id)}`,
+    `**Layout waiting for review**\n${quoted(title)}\n${siteLink(`/s/${created.entry.linkId}`)}${reviewLink(adminKey, created.entry.id)}`,
   );
 
   return Response.json({ id: created.entry.id, token: created.token, status: created.entry.status });
@@ -220,7 +227,7 @@ export async function handleReport(
     await announce(
       webhook,
       send,
-      `**Layout taken out of the gallery after reports**\n${quoted(result.entry.title)}\n${new URL(`/s/${result.entry.linkId}`, request.url)}${reviewLink(request, adminKey, result.entry.id)}`,
+      `**Layout taken out of the gallery after reports**\n${quoted(result.entry.title)}\n${siteLink(`/s/${result.entry.linkId}`)}${reviewLink(adminKey, result.entry.id)}`,
     );
   }
   return new Response(null, { status: 204 });
