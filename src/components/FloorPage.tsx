@@ -12,7 +12,7 @@ const KOFI_URL = 'https://ko-fi.com/fraustiz';
 
 export const QUIET = 'inline-flex min-h-12 items-center justify-center rounded px-2 py-1 text-[var(--text-muted)] hover:bg-[var(--raised)] hover:text-[var(--text-strong)] active:translate-y-px md:min-h-8';
 /** The page's main action. */
-export const PRIMARY = 'inline-flex min-h-12 items-center rounded border border-transparent bg-[var(--tint-accent)] px-4 py-2 font-medium text-[var(--accent)] hover:border-[var(--accent)] active:translate-y-px';
+export const PRIMARY = 'inline-flex min-h-12 items-center justify-center rounded border border-transparent bg-[var(--tint-accent)] px-4 py-2 font-medium text-[var(--accent)] hover:border-[var(--accent)] active:translate-y-px';
 export const LINK = 'underline decoration-dotted underline-offset-2 hover:text-[var(--text-strong)]';
 
 /** The editor's floor grid, its lines on the container's centre so the content sits on them. */

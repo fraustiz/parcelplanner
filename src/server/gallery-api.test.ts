@@ -121,7 +121,22 @@ describe('publishing', () => {
     );
     const { id } = await response.json();
     const body = JSON.parse((send.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
-    expect(body.content).toContain(`<http://localhost/gallery/admin?key=a-very-long-admin-key#entry-${id}>`);
+    expect(body.content).toContain(`<https://parcelplanner.app/gallery/admin?key=a-very-long-admin-key#entry-${id}>`);
+  });
+
+  it('links the public site, not the host the request reached behind the proxy', async () => {
+    const send = vi.fn(async () => new Response(null));
+    const request = new Request('http://localhost:3000/api/gallery', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': '1.1.1.1' },
+      body: JSON.stringify({ payload: await encodePlan(plan), title: 'Mon plan' }),
+    });
+    await handlePublish(request, {
+      gallery, links, limiter: open(), webhook: 'https://discord.test/hook', adminKey: 'a-very-long-admin-key', fetch: send,
+    });
+    const body = JSON.parse((send.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+    expect(body.content).not.toContain('localhost');
+    expect(body.content).toMatch(/\nhttps:\/\/parcelplanner\.app\/s\/\w+\n/);
   });
 });
 

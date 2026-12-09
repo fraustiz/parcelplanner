@@ -133,19 +133,28 @@ function tileImage(id: string, locale: Locale, turn: number): string | undefined
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
-type LineName = 'main' | 'branch';
+/** The belt under the hero (with the splitter), the branch it feeds, and the belt lower down. */
+type LineName = 'main' | 'branch' | 'lower';
 
-/** A run of pieces as a line reports it: how many, the splitter's place, and the pieces moved by hand. */
-interface LineShape { count: number; splitAt: number; moved: Readonly<Record<number, Cell>> }
+/**
+ * A run of pieces as a line reports it: how many, the splitter's place, the
+ * pieces moved by hand, and where its first piece is on the page, in pixels.
+ */
+interface LineShape { count: number; splitAt: number; moved: Readonly<Record<number, Cell>>; at: { x: number; y: number } }
+
+/** Two places on the page as the same spot, give or take rounding. */
+const samePlace = (a: LineShape['at'], b: LineShape['at']) => Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1;
 
 const STILL: Cell = { x: 0, y: 0 };
 
 /**
- * The belts one delivery door feeds, run on the editor's own preview engine
- * (see homeSimContext): the main belt, from the left edge of the window to
- * the right, and the branch its smart splitter feeds. In cells, the main
- * belt's first piece is (0, 0) and the branch climbs from the splitter
- * (negative y is up). Each line reports its pieces here and is told when
+ * Every belt of the page as one layout, run on the editor's own preview
+ * engine (see homeSimContext): each straight belt has its delivery door at
+ * the left edge of the window and its export door at the right, and the
+ * branch climbs from the main belt's smart splitter to an export door at the
+ * top. Pieces are on the page's own grid, in cells from the main belt's first
+ * piece, so a piece carried from one belt into a gap in another joins it, as
+ * it would in the editor. Each line reports its pieces here and is told when
  * parcels move.
  */
 export class BeltFloor {
@@ -158,16 +167,12 @@ export class BeltFloor {
   /** Game seconds the drawing is ahead of the last step, so parcels slide between steps. */
   lead = 0;
 
-  /** The splitter's column, or -1 without one. */
-  get splitAt(): number {
-    return this.lines.main?.splitAt ?? -1;
-  }
-
   setLine(name: LineName, shape: LineShape | undefined): void {
     // A resized window lays a different belt, not an edit: parcels left on the
     // old cells would float off it, so the floor starts again, warmed up.
+    // A line coming or going, or moved by the page's layout, does the same.
     const before = this.lines[name];
-    if (before && shape && (before.count !== shape.count || before.splitAt !== shape.splitAt)) {
+    if (!before || !shape || before.count !== shape.count || before.splitAt !== shape.splitAt || !samePlace(before.at, shape.at)) {
       this.state = EMPTY_SIM;
       this.warmed = false;
     }
@@ -181,7 +186,7 @@ export class BeltFloor {
     // are busy edge to edge when the page opens, whatever the window's width.
     if (this.context && !this.warmed && this.context.sources.length > 0) {
       this.warmed = true;
-      const cells = (this.lines.main?.count ?? 0) + (this.lines.branch?.count ?? 0);
+      const cells = Object.values(this.lines).reduce((sum, line) => sum + line.count, 0);
       const seconds = cells * secondsPerCell(STRAIGHT, 1) + 20;
       for (let t = 0; t < seconds; t += TICK_SECONDS) this.state = stepSim(this.state, this.context, TICK_SECONDS);
     }
@@ -198,28 +203,43 @@ export class BeltFloor {
     };
   }
 
+  /** The cell of a line's first piece. */
+  origin(name: LineName): Cell {
+    const line = this.lines[name];
+    const anchor = (this.lines.main ?? line)?.at;
+    if (!line || !anchor) return STILL;
+    // Measured from another line, so both round the same way whatever the grid's phase.
+    return { x: Math.round((line.at.x - anchor.x) / CELL), y: Math.round((line.at.y - anchor.y) / CELL) };
+  }
+
   private build(): SimContext | null {
-    const main = this.lines.main;
-    if (!main) return null;
-    const pieces: HomePiece[] = Array.from({ length: main.count }, (_, k) => {
-      const by = main.moved[k] ?? STILL;
-      // Turned with the run, the splitter takes parcels in from the left; its
-      // upper arm feeds the branch (see smartSplitter in src/data/ports.ts).
-      return { id: `main:${k}`, objectId: k === main.splitAt ? SPLITTER : STRAIGHT, cell: { x: k + by.x, y: by.y }, rotation: 90 };
-    });
-    const doors: HomeDoor[] = [
-      { id: 'main-in', cell: { x: 0, y: 0 }, side: 'W', kind: 'delivery' },
-      { id: 'main-out', cell: { x: main.count - 1, y: 0 }, side: 'E', kind: 'export' },
-    ];
+    const pieces: HomePiece[] = [];
+    const doors: HomeDoor[] = [];
+    for (const name of ['main', 'lower'] as const) {
+      const line = this.lines[name];
+      if (!line) continue;
+      const o = this.origin(name);
+      for (let k = 0; k < line.count; k++) {
+        const by = line.moved[k] ?? STILL;
+        // Turned with the run, the splitter takes parcels in from the left; its
+        // upper arm feeds the branch (see smartSplitter in src/data/ports.ts).
+        pieces.push({ id: `${name}:${k}`, objectId: k === line.splitAt ? SPLITTER : STRAIGHT, cell: { x: o.x + k + by.x, y: o.y + by.y }, rotation: 90 });
+      }
+      doors.push(
+        { id: `${name}-in`, cell: o, side: 'W', kind: 'delivery' },
+        { id: `${name}-out`, cell: { x: o.x + line.count - 1, y: o.y }, side: 'E', kind: 'export' },
+      );
+    }
     const branch = this.lines.branch;
-    if (branch && main.splitAt >= 0) {
+    if (branch && (this.lines.main?.splitAt ?? -1) >= 0) {
+      const o = this.origin('branch');
       for (let j = 0; j < branch.count; j++) {
         const by = branch.moved[j] ?? STILL;
-        pieces.push({ id: `branch:${j}`, objectId: STRAIGHT, cell: { x: main.splitAt + by.x, y: -1 - j + by.y }, rotation: 0 });
+        pieces.push({ id: `branch:${j}`, objectId: STRAIGHT, cell: { x: o.x + by.x, y: o.y - j + by.y }, rotation: 0 });
       }
-      doors.push({ id: 'branch-out', cell: { x: main.splitAt, y: -branch.count }, side: 'S', kind: 'export' });
+      doors.push({ id: 'branch-out', cell: { x: o.x, y: o.y - branch.count + 1 }, side: 'S', kind: 'export' });
     }
-    return homeSimContext(pieces, doors, SETTINGS);
+    return doors.length > 0 ? homeSimContext(pieces, doors, SETTINGS) : null;
   }
 
   private notify(): void {
@@ -290,14 +310,14 @@ function useSize(ref: RefObject<HTMLElement | null>) {
 
 /**
  * A straight run of belt pieces filling its box, east along the width (the
- * main belt) or north up the height (the branch), and the parcels on it.
+ * belts) or north up the height (the branch), and the parcels on it.
  */
 function Line(
   { name, locale, floor, split = false }: { name: LineName; locale: Locale; floor: BeltFloor; split?: boolean },
 ) {
   const box = useRef<HTMLDivElement>(null);
   const { w, h } = useSize(box);
-  const across = name === 'main';
+  const across = name !== 'branch';
   const length = across ? w : h;
 
   const start = across ? firstCell(length) : 0;
@@ -307,25 +327,46 @@ function Line(
   const [moved, setMoved] = useState<Record<number, Cell>>({});
   const [onMove] = useState(() => (index: number, at: Cell) => setMoved((m) => ({ ...m, [index]: at })));
 
+  /** Where the box is on the page: the content above it can still grow (fonts, snapping). */
+  const [page, setPage] = useState<LineShape['at'] | null>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      const next = { x: r.left + window.scrollX, y: r.top + window.scrollY };
+      setPage((was) => (was && samePlace(was, next) ? was : next));
+    };
+    measure();
+    const watcher = new ResizeObserver(measure);
+    watcher.observe(document.body);
+    return () => watcher.disconnect();
+  }, []);
+
+  /** The first piece in this box's pixels. */
+  const first = across ? { left: start, top: 0 } : { left: 0, top: length - CELL };
+
   useEffect(() => {
-    floor.setLine(name, count === 0 ? undefined : { count, splitAt, moved });
-  }, [floor, name, count, splitAt, moved]);
+    floor.setLine(name, count === 0 || !page ? undefined : {
+      count, splitAt, moved, at: { x: page.x + first.left, y: page.y + first.top },
+    });
+  }, [floor, name, count, splitAt, moved, page, first.left, first.top]);
   useEffect(() => () => floor.setLine(name, undefined), [floor, name]);
 
   const [view, setView] = useState({ state: floor.state, lead: floor.lead });
   useEffect(() => floor.subscribe(() => setView({ state: floor.state, lead: floor.lead })), [floor]);
 
   /** A cell of the floor in this box's pixels. */
-  const place = (c: Cell) => (across
-    ? { left: start + c.x * CELL, top: c.y * CELL }
-    : { left: (c.x - floor.splitAt) * CELL, top: length + c.y * CELL });
+  const origin = floor.origin(name);
+  const place = (c: Cell) => ({ left: first.left + (c.x - origin.x) * CELL, top: first.top + (c.y - origin.y) * CELL });
 
   // Each line draws the parcels standing on its own pieces and doors; a parcel
   // slides from where it was, as in the editor (see parcelsNow in GridCanvas).
   const { state, lead } = view;
   const parcels = state.parcels.flatMap((p) => {
     const to = p.cells[p.index]!;
-    if (to.node.includes('branch') !== (name === 'branch')) return [];
+    // Its own pieces wherever they were carried, and its own doors.
+    if (!to.node.startsWith(`${name}:`) && !to.node.startsWith(`door:${name}-`)) return [];
     const from = p.cells[p.from] ?? to;
     const into = p.from === p.index || p.moveFor <= 0
       ? 1
@@ -391,14 +432,14 @@ function Line(
 
 /**
  * A belt from one edge of the window to the other, parcels riding east from a
- * delivery door. With a `floor` shared with a Branch, a smart splitter under
- * the branch feeds it; without, the belt runs on its own.
+ * delivery door. The `main` belt has the smart splitter that feeds the Branch;
+ * a `lower` one runs straight. Belts sharing a `floor` are one layout.
  */
-export function Belt({ locale, floor }: { locale: Locale; floor?: BeltFloor }) {
+export function Belt({ locale, floor, name = 'main' }: { locale: Locale; floor?: BeltFloor; name?: 'main' | 'lower' }) {
   const [own] = useState(() => new BeltFloor());
   return (
     <div className="relative left-1/2 my-8 h-4 w-screen -translate-x-1/2">
-      <Line name="main" locale={locale} floor={floor ?? own} split={!!floor} />
+      <Line name={name} locale={locale} floor={floor ?? own} split={!!floor && name === 'main'} />
     </div>
   );
 }

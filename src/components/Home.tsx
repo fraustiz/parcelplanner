@@ -20,7 +20,7 @@ const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1
 
 /** The editor button: the page's one filled action. */
 /** A solid secondary button (the grid must not show through it), for the game's store page. */
-const SECONDARY = 'inline-flex min-h-12 items-center rounded border border-[var(--line-strong)] bg-[var(--raised)] px-4 py-2 text-[var(--text-strong)] hover:border-[var(--accent)] hover:bg-[var(--raised-hover)] active:translate-y-px';
+const SECONDARY = 'inline-flex min-h-12 items-center justify-center rounded border border-[var(--line-strong)] bg-[var(--raised)] px-4 py-2 text-[var(--text-strong)] hover:border-[var(--accent)] hover:bg-[var(--raised-hover)] active:translate-y-px';
 /** Counts an opening from the home page, as the gallery does. */
 const countOpen = (entry: GalleryEntry) => navigator.sendBeacon?.(`/api/gallery/${entry.id}/copy`);
 
@@ -76,7 +76,7 @@ export default function Home({ entries }: { entries: GalleryEntry[] }) {
   const locale = useEditor((s) => s.locale);
   /** A plan saved in this browser turns the action into "Resume my plan". */
   const [saved, setSaved] = useState(false);
-  /** The first belt and the branch its splitter feeds, up the hero. */
+  /** The page's belts: the first, the branch its splitter feeds up the hero, and the lower one. */
   const [belts] = useState(() => new BeltFloor());
 
   useEffect(() => {
@@ -97,7 +97,7 @@ export default function Home({ entries }: { entries: GalleryEntry[] }) {
   ];
 
   const action = (
-    <div data-snap="h" className="flex flex-wrap items-start gap-4">
+    <div data-snap="h" className="flex flex-wrap items-center gap-4">
       <a href="/editor" data-snap="w" className={PRIMARY}>
         {t(locale, saved ? 'home.resume' : 'home.start')}
       </a>
@@ -201,7 +201,7 @@ export default function Home({ entries }: { entries: GalleryEntry[] }) {
           )}
         </section>
 
-        <Belt locale={locale} />
+        <Belt locale={locale} floor={belts} name="lower" />
 
         <div className="grid gap-12 md:[grid-template-columns:var(--split)]" style={SPLIT}>
           <section aria-labelledby="legend">

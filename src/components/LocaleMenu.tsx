@@ -50,7 +50,7 @@ export default function LocaleMenu({ className }: { className: string }) {
         aria-label={t(locale, 'locale.switch')}
         title={t(locale, 'locale.switch')}
         onClick={() => setOpen((was) => !was)}
-        className={className}
+        className={`flex-1 ${className}`}
       >
         <LocaleFlag locale={locale} />
       </button>
