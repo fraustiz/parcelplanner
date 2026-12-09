@@ -2,7 +2,8 @@
 
 import { displayColumn, displayRow, rotatedFootprint, warehouseDimensions } from '@/core/grid';
 import type { CatalogEntry, Placement } from '@/core/types';
-import { WAREHOUSES } from '@/data/warehouses';
+import { planGeometry } from '@/data/plan-geometry';
+import { useEditor } from '@/store/editor';
 import { formatMoney, t, type Locale } from '@/i18n';
 
 /** A zone's size as it lies on the grid, turned or not (`W×H`). */
@@ -39,11 +40,13 @@ export default function HoverCard({
   at: { x: number; y: number };
   locale: Locale;
 }) {
+  // The workshop's height is the player's (see src/core/workshop.ts).
+  const workshop = useEditor((s) => s.plan.workshop);
   const ins = entry?.ports.filter((p) => p.dir === 'in').length ?? 0;
   const outs = entry?.ports.filter((p) => p.dir === 'out').length ?? 0;
   // Counted up from the bottom-left, like the rulers, not the raw `cell.y`.
   const row = placement
-    ? displayRow(placement.cell.y, warehouseDimensions(placement.warehouse, WAREHOUSES))
+    ? displayRow(placement.cell.y, warehouseDimensions(placement.warehouse, planGeometry({ workshop })))
     : 0;
 
   const left = Math.min(at.x + GAP, Math.max(0, window.innerWidth - CARD_W));

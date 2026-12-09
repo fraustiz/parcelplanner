@@ -23,6 +23,32 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    date: '2026-12-09',
+    text: {
+      fr: {
+        title: 'L\'entrepôt personnalisé du mode sandbox',
+        items: [
+          'L\'atelier devient l\'entrepôt personnalisé du mode sandbox : choisis sa taille, de 10 à 80 cases de chaque côté par pas de 5, comme dans le jeu.',
+          'Place des portes d\'import, de sortie et de rebut dans les emplacements de ses murs, un toutes les 5 cases. Les sorties trient les colis par pays, et le jeu limite les imports à 10.',
+        ],
+      },
+      en: {
+        title: 'The sandbox custom warehouse',
+        items: [
+          'The workshop becomes the sandbox custom warehouse: pick its size, from 10 to 80 cells each way in steps of 5, as in the game.',
+          'Put import, export and reject doors in its wall slots, one every 5 cells. Exports sort parcels by country, and the game allows 10 imports at most.',
+        ],
+      },
+      de: {
+        title: 'Das eigene Lager aus dem Sandbox-Modus',
+        items: [
+          'Die Werkstatt wird zum eigenen Lager aus dem Sandbox-Modus: Wähle seine Größe, von 10 bis 80 Zellen in jede Richtung in 5er-Schritten, wie im Spiel.',
+          'Setze Import-, Export- und Ausschusstore in die Torplätze seiner Wände, alle 5 Zellen einer. Exporte sortieren Pakete nach Land, und das Spiel erlaubt höchstens 10 Importe.',
+        ],
+      },
+    },
+  },
+  {
     date: '2026-12-08',
     text: {
       fr: {

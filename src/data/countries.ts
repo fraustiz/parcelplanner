@@ -92,9 +92,11 @@ export const isCountryDoor = (id: unknown): id is string =>
  * of it (DOOR_BAY_SPAN and DOOR_BAY_DEPTH in src/render/renderer.ts), so clicking the
  * door's flag opens its country. Country doors stand 5 cells apart, so bays never overlap.
  */
-export function countryDoorAt(warehouse: WarehouseId, floor: number, cell: Cell): Door | undefined {
-  return COUNTRY_DOORS.find((door) => {
-    if (door.warehouse !== warehouse || door.floor !== floor) return false;
+export function countryDoorAt(
+  warehouse: WarehouseId, floor: number, cell: Cell, doors: readonly Door[] = COUNTRY_DOORS,
+): Door | undefined {
+  return doors.find((door) => {
+    if (door.kind !== 'country-export' || door.warehouse !== warehouse || door.floor !== floor) return false;
     const out = SIDE_STEP[door.side];
     const dx = cell.x - door.cell.x;
     const dy = cell.y - door.cell.y;
@@ -108,12 +110,20 @@ export function countryDoorAt(warehouse: WarehouseId, floor: number, cell: Cell)
  * The country door at `cell` for the right-click menu: its bay, as for a click, or the door's
  * own cell inside the wall, where the keyboard cursor can reach it.
  */
-export function countryDoorNear(warehouse: WarehouseId, floor: number, cell: Cell): Door | undefined {
-  return countryDoorAt(warehouse, floor, cell) ?? COUNTRY_DOORS.find((door) =>
-    door.warehouse === warehouse && door.floor === floor && door.cell.x === cell.x && door.cell.y === cell.y);
+export function countryDoorNear(
+  warehouse: WarehouseId, floor: number, cell: Cell, doors: readonly Door[] = COUNTRY_DOORS,
+): Door | undefined {
+  return countryDoorAt(warehouse, floor, cell, doors) ?? doors.find((door) =>
+    door.kind === 'country-export' && door.warehouse === warehouse && door.floor === floor && door.cell.x === cell.x && door.cell.y === cell.y);
 }
 
-/** A country door's number in the UI: its place among its floor's doors, from 1, left to right. */
-export function countryDoorNumber(door: Door): number {
-  return COUNTRY_DOORS.filter((d) => d.floor === door.floor).indexOf(door) + 1;
+/**
+ * A country door's number in the UI: its place among its building's floor's doors, from 1, left
+ * to right. `doors` must hold the workshop's doors for one of those (see `planDoors`).
+ */
+export function countryDoorNumber(door: Door, doors: readonly Door[] = COUNTRY_DOORS): number {
+  return doors
+    .filter((d) => d.kind === 'country-export' && d.warehouse === door.warehouse && d.floor === door.floor)
+    .sort((a, b) => a.cell.y - b.cell.y || a.cell.x - b.cell.x)
+    .findIndex((d) => d.id === door.id) + 1;
 }

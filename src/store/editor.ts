@@ -13,7 +13,11 @@ import { isCountry, isCountryDoor } from '@/data/countries';
 import { DOORS } from '@/data/doors';
 import { isCargoDoor, orderedCargo, sameCargo } from '@/core/door-cargo';
 import { CATALOGUE_GAME_VERSION } from '@/core/version';
-import type { CatalogEntry, Cell, Placement, Plan, Rotation, WarehouseId } from '@/core/types';
+import type { CatalogEntry, Cell, Placement, Plan, Rotation, WarehouseId, WorkshopDoor } from '@/core/types';
+import {
+  clampWorkshopSize, fittingDoors, isWorkshopDoorId, workshopDoorId, workshopDoorRefusal, workshopSize,
+  type WorkshopDoorRefusal,
+} from '@/core/workshop';
 import { isLocale } from '@/i18n';
 import type { Locale } from '@/i18n';
 import { applyCommand, invertCommand, type Command } from './commands';
@@ -218,6 +222,16 @@ interface EditorState {
   setDoorCountry: (doorId: string, country: string | null) => void;
   /** The cargo types an export door takes; null, or the game's own set, goes back to the game's. */
   setDoorCargo: (doorId: string, types: readonly string[] | null) => void;
+  /**
+   * Resizes the workshop (each side rounded to a multiple of 5 from 10 to 80, as in the
+   * game's sandbox custom warehouse). Doors left past the end of a wall go, with their countries; objects left
+   * outside stay and are flagged, as on unticked expansions. Not undoable, like owned tiers.
+   */
+  setWorkshopSize: (w: number, h: number) => void;
+  /** Puts a door in a workshop wall. Returns why it cannot go there, or null once it is in. */
+  addWorkshopDoor: (door: WorkshopDoor) => WorkshopDoorRefusal | null;
+  /** Takes a door out of the workshop, with the country it had. */
+  removeWorkshopDoor: (doorId: string) => void;
   /** Show the RealCountries mod's names and flags instead of the game's own. Saved per browser. */
   realCountries: boolean;
   setRealCountries: (on: boolean) => void;
@@ -269,11 +283,29 @@ const savedWork = (): Plan | null => {
   if (raw === null) return null;
   try {
     const plan = planFromJson(raw);
-    return plan.placements.length > 0 ? plan : null;
+    // A workshop the player shaped is work too, even before anything is built in it.
+    return plan.placements.length > 0 || plan.workshop !== undefined ? plan : null;
   } catch {
     return null;
   }
 };
+
+/**
+ * `plan` with the workshop's doors set to `doors`, and the countries of workshop doors that are
+ * gone dropped, so no country stays assigned to a door that no longer exists.
+ */
+function withBenchDoors(plan: Plan, doors: readonly WorkshopDoor[]): Plan {
+  const { w, h } = workshopSize(plan);
+  const live = new Set(doors.filter((d) => d.kind === 'country-export').map(workshopDoorId));
+  const countries = Object.entries(plan.doorCountries ?? {})
+    .filter(([id]) => !isWorkshopDoorId(id) || live.has(id));
+  const { doorCountries: _old, ...rest } = plan;
+  return {
+    ...rest,
+    workshop: { w, h, ...(doors.length > 0 ? { doors: [...doors] } : {}) },
+    ...(countries.length > 0 ? { doorCountries: Object.fromEntries(countries) } : {}),
+  };
+}
 
 const store = create<EditorState>((set, get) => {
   /**
@@ -580,8 +612,10 @@ const store = create<EditorState>((set, get) => {
   },
 
   setDoorCountry: (doorId, country) => {
-    if (!isCountryDoor(doorId) || (country !== null && !isCountry(country))) return;
     const { plan } = get();
+    const benchDoor = (plan.workshop?.doors ?? [])
+      .some((door) => door.kind === 'country-export' && workshopDoorId(door) === doorId);
+    if (!(isCountryDoor(doorId) || benchDoor) || (country !== null && !isCountry(country))) return;
     const assigned = { ...(plan.doorCountries ?? {}) };
     const previous = assigned[doorId];
     if (previous === (country ?? undefined)) return;
@@ -589,7 +623,8 @@ const store = create<EditorState>((set, get) => {
       delete assigned[doorId];
     } else {
       for (const [other, its] of Object.entries(assigned)) {
-        if (other === doorId || its !== country) continue;
+        // One door per country within a building: the workshop's doors and the game's are apart.
+        if (other === doorId || its !== country || isWorkshopDoorId(other) !== isWorkshopDoorId(doorId)) continue;
         if (previous === undefined) delete assigned[other];
         else assigned[other] = previous;
       }
@@ -621,6 +656,50 @@ const store = create<EditorState>((set, get) => {
     if ((before === undefined && after === undefined) || (before && after && sameCargo(before, after))) return;
     const { doorCargo: _old, ...rest } = plan;
     const next: Plan = Object.keys(chosen).length > 0 ? { ...rest, doorCargo: chosen } : rest;
+    const run = () => {
+      write(next);
+      set({ plan: next });
+    };
+    if (get().sharedOverWork) { set({ heldEdit: run }); return; }
+    run();
+  },
+
+  setWorkshopSize: (w, h) => {
+    const { plan } = get();
+    const size = { w: clampWorkshopSize(w), h: clampWorkshopSize(h) };
+    const before = workshopSize(plan);
+    if (plan.workshop && before.w === size.w && before.h === size.h) return;
+    const doors = fittingDoors(size, plan.workshop?.doors ?? []);
+    const next = withBenchDoors({ ...plan, workshop: { ...size } }, doors);
+    const run = () => {
+      write(next);
+      set({ plan: next });
+    };
+    if (get().sharedOverWork) { set({ heldEdit: run }); return; }
+    run();
+  },
+
+  addWorkshopDoor: (door) => {
+    const { plan } = get();
+    const shape = { ...workshopSize(plan), doors: plan.workshop?.doors ?? [] };
+    const refusal = workshopDoorRefusal(shape, door);
+    if (refusal !== null) return refusal;
+    const next = withBenchDoors({ ...plan, workshop: { ...shape } }, [...shape.doors, { ...door }]);
+    const run = () => {
+      write(next);
+      set({ plan: next });
+    };
+    if (get().sharedOverWork) { set({ heldEdit: run }); return null; }
+    run();
+    return null;
+  },
+
+  removeWorkshopDoor: (doorId) => {
+    const { plan } = get();
+    const doors = plan.workshop?.doors ?? [];
+    const kept = doors.filter((door) => workshopDoorId(door) !== doorId);
+    if (!plan.workshop || kept.length === doors.length) return;
+    const next = withBenchDoors(plan, kept);
     const run = () => {
       write(next);
       set({ plan: next });

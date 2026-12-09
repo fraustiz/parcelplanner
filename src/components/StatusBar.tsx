@@ -6,10 +6,9 @@ import { deadEnds } from '@/core/dead-ends';
 import { buildGraph } from '@/core/graph';
 import { validate } from '@/core/validate';
 import { getCatalogue } from '@/data/catalogue';
-import { DOORS } from '@/data/doors';
-import { doorsOf } from '@/core/door-cargo';
 import { storageCapacityOf } from '@/data/storage';
-import { ownedGeometry, ownedTiersOf } from '@/data/warehouse-tiers';
+import { planDoors, planUnlocked } from '@/data/plan-geometry';
+import { benchWithoutDoors } from '@/core/workshop';
 import { formatMoney, t, type TranslationKey } from '@/i18n';
 import { useEditor } from '@/store/editor';
 
@@ -33,13 +32,13 @@ export default function StatusBar() {
   // Validated against unlocked tiers, so an object on an unticked expansion is
   // out of bounds.
   const issues = useMemo(
-    () => validate(plan, catalogue, ownedGeometry(ownedTiersOf(plan))),
+    () => validate(plan, catalogue, planUnlocked(plan)),
     [plan, catalogue],
   );
   // Exits a parcel would fall from: a warning, not an issue, since the layout
   // may be unfinished. Never on the workshop bench (see GridCanvas).
   const looseExitList = useMemo(
-    () => (plan.warehouse === 'workshop' ? [] : deadEnds(buildGraph(plan, catalogue, doorsOf(DOORS, plan)))),
+    () => (benchWithoutDoors(plan) ? [] : deadEnds(buildGraph(plan, catalogue, planDoors(plan)))),
     [plan, catalogue],
   );
   const looseExits = looseExitList.length;

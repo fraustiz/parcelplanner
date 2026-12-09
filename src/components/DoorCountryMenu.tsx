@@ -5,6 +5,7 @@ import { Check } from 'lucide-react';
 import type { Door } from '@/core/types';
 import { displayColumn } from '@/core/grid';
 import { COUNTRIES, countryDoorNumber, countryFlag, countryName } from '@/data/countries';
+import { allDoors } from '@/data/plan-geometry';
 import { t } from '@/i18n';
 import { useEditor } from '@/store/editor';
 import { moveFocus } from './ContextMenu';
@@ -37,7 +38,9 @@ export default function DoorCountryMenu({
   const locale = useEditor((s) => s.locale);
   const current = useEditor((s) => s.plan.doorCountries?.[door.id]);
   const setDoorCountry = useEditor((s) => s.setDoorCountry);
-  const title = `${t(locale, 'countryDoors.door')} ${countryDoorNumber(door)}, ${t(locale, 'countryDoors.columnShort')} ${displayColumn(door.cell.x)}`;
+  // The workshop's doors are numbered among themselves (see countryDoorNumber).
+  const workshop = useEditor((s) => s.plan.workshop);
+  const title = `${t(locale, 'countryDoors.door')} ${countryDoorNumber(door, allDoors({ workshop }))}, ${t(locale, 'countryDoors.columnShort')} ${displayColumn(door.cell.x)}`;
   return (
     <CountryMenu
       title={title}
