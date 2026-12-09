@@ -14,7 +14,10 @@ import { DOORS } from '@/data/doors';
 import { isCargoDoor, orderedCargo, sameCargo } from '@/core/door-cargo';
 import { CATALOGUE_GAME_VERSION } from '@/core/version';
 import type { CatalogEntry, Cell, Placement, Plan, Rotation, WarehouseId, WorkshopDoor } from '@/core/types';
-import { clampWorkshopSize, fittingDoors, isWorkshopDoorId, workshopDoorId, workshopDoorRefusal, workshopSize } from '@/core/workshop';
+import {
+  clampWorkshopSize, fittingDoors, isWorkshopDoorId, workshopDoorId, workshopDoorRefusal, workshopSize,
+  type WorkshopDoorRefusal,
+} from '@/core/workshop';
 import { isLocale } from '@/i18n';
 import type { Locale } from '@/i18n';
 import { applyCommand, invertCommand, type Command } from './commands';
@@ -220,13 +223,13 @@ interface EditorState {
   /** The cargo types an export door takes; null, or the game's own set, goes back to the game's. */
   setDoorCargo: (doorId: string, types: readonly string[] | null) => void;
   /**
-   * Resizes the workshop (each side clamped to 10..80, as in the game's sandbox custom
-   * warehouse). Doors left past the end of a wall go, with their countries; objects left
+   * Resizes the workshop (each side rounded to a multiple of 5 from 10 to 80, as in the
+   * game's sandbox custom warehouse). Doors left past the end of a wall go, with their countries; objects left
    * outside stay and are flagged, as on unticked expansions. Not undoable, like owned tiers.
    */
   setWorkshopSize: (w: number, h: number) => void;
   /** Puts a door in a workshop wall. Returns why it cannot go there, or null once it is in. */
-  addWorkshopDoor: (door: WorkshopDoor) => 'outside' | 'crowded' | null;
+  addWorkshopDoor: (door: WorkshopDoor) => WorkshopDoorRefusal | null;
   /** Takes a door out of the workshop, with the country it had. */
   removeWorkshopDoor: (doorId: string) => void;
   /** Show the RealCountries mod's names and flags instead of the game's own. Saved per browser. */

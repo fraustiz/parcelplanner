@@ -209,6 +209,9 @@ const WAREHOUSES_BY_INDEX = ['main', 'second', 'workshop'] as const;
 /** A workshop door's wall by index, for the workshop block. Append only. */
 const WORKSHOP_SIDES: readonly Side[] = ['N', 'E', 'S', 'W'];
 
+/** A workshop door's kind by index, for the workshop block. Append only. */
+const WORKSHOP_KINDS: readonly WorkshopDoor['kind'][] = ['delivery', 'country-export', 'reject'];
+
 /**
  * First byte of the binary format. The older text formats start with `'2'`
  * (byte 50) or `'{'` (123), so the first byte tells them apart.
@@ -418,7 +421,7 @@ function packPlanBinary(plan: Plan): Uint8Array<ArrayBuffer> {
     }
   }
   // The workshop's shape, last: its size, then each door's wall (index in WORKSHOP_SIDES), place
-  // along it, kind (0 delivery, 1 country export) and country, 0 for none and otherwise 1 + the
+  // along it, kind (index in WORKSHOP_KINDS) and country, 0 for none and otherwise 1 + the
   // index in COUNTRIES. Its doors' countries travel here, not in the country door block, whose
   // frozen list holds the game's doors only. A link that ends before this block has the bench.
   if (plan.workshop) {
@@ -429,7 +432,7 @@ function packPlanBinary(plan: Plan): Uint8Array<ArrayBuffer> {
     for (const door of doors) {
       writeVarint(out, WORKSHOP_SIDES.indexOf(door.side));
       writeVarint(out, door.at);
-      writeVarint(out, door.kind === 'delivery' ? 0 : 1);
+      writeVarint(out, WORKSHOP_KINDS.indexOf(door.kind));
       writeVarint(out, COUNTRIES.indexOf(plan.doorCountries?.[workshopDoorId(door)] ?? '') + 1);
     }
   }
@@ -697,14 +700,14 @@ function unpackPlanBinary(bytes: Uint8Array): Plan {
     for (let i = 0; i < count; i++) {
       const side = WORKSHOP_SIDES[reader.varint()];
       const at = reader.varint();
-      const kind = reader.varint();
+      const kind = WORKSHOP_KINDS[reader.varint()];
       const country = reader.varint();
-      if (side === undefined || (kind !== 0 && kind !== 1) || country > COUNTRIES.length) {
+      if (side === undefined || kind === undefined || country > COUNTRIES.length) {
         throw new Error('not a ParcelPlanner plan');
       }
-      const door: WorkshopDoor = { side, at, kind: kind === 0 ? 'delivery' : 'country-export' };
+      const door: WorkshopDoor = { side, at, kind };
       doors.push(door);
-      if (country > 0 && kind === 1) countries.push([workshopDoorId(door), COUNTRIES[country - 1]!]);
+      if (country > 0 && kind === 'country-export') countries.push([workshopDoorId(door), COUNTRIES[country - 1]!]);
     }
     // A size out of range, or a door that does not fit, is a payload this app did not write.
     const workshop = cleanWorkshop({ w, h, doors });

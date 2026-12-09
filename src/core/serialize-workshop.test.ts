@@ -13,12 +13,13 @@ const shaped: Plan = {
   placements: [belt],
   workshop: {
     w: 80, h: 15, doors: [
-      { side: 'N', at: 40, kind: 'delivery' },
-      { side: 'S', at: 10, kind: 'country-export' },
+      { side: 'N', at: 42, kind: 'delivery' },
+      { side: 'S', at: 12, kind: 'country-export' },
       { side: 'E', at: 7, kind: 'country-export' },
+      { side: 'W', at: 2, kind: 'reject' },
     ],
   },
-  doorCountries: { 'second-country-0-a': 'Cristin', 'workshop-S-10': 'Yatdanica' },
+  doorCountries: { 'second-country-0-a': 'Cristin', 'workshop-S-12': 'Yatdanica' },
 };
 
 const withoutIds = (plan: Plan) => ({ ...plan, placements: plan.placements.map(({ id, ...rest }) => rest) });
@@ -29,7 +30,7 @@ describe('workshop shape through JSON', () => {
   });
 
   it('drops the country of a workshop door that does not exist', () => {
-    const json = JSON.stringify({ ...shaped, doorCountries: { 'workshop-S-11': 'Cristin', 'workshop-N-40': 'Cristin' } });
+    const json = JSON.stringify({ ...shaped, doorCountries: { 'workshop-S-11': 'Cristin', 'workshop-N-42': 'Cristin', 'workshop-W-2': 'Cristin' } });
     expect('doorCountries' in planFromJson(json)).toBe(false);
   });
 
@@ -37,6 +38,8 @@ describe('workshop shape through JSON', () => {
     const plan = planFromJson(JSON.stringify({ ...shaped, workshop: { w: 500, h: 15 } }));
     expect('workshop' in plan).toBe(false);
     expect(plan.placements).toHaveLength(1);
+    // The game's picker moves by 5: a size in between is not one it makes.
+    expect('workshop' in planFromJson(JSON.stringify({ ...shaped, workshop: { w: 33, h: 15 } }))).toBe(false);
   });
 });
 

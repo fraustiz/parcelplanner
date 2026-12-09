@@ -185,11 +185,12 @@ export interface WorkshopDoor {
   /** The wall, as `Door.side` labels it: 'S' the top wall (y = 0), 'N' the bottom one,
    * 'W' the left, 'E' the right (inverted compass, see src/data/ports.ts). */
   side: Side;
-  /** Cell index along the wall, from the top or the left, 0-based. */
+  /** Cell index along the wall, from the top or the left, 0-based: the middle of a door
+   * slot, 5k + 2 (see workshopSlots in src/core/workshop.ts). */
   at: number;
-  /** An import door where parcels arrive, or an export door sorted by country, as the
-   * sandbox custom warehouse requires regional sorting. */
-  kind: 'delivery' | 'country-export';
+  /** An import door where parcels arrive, an export door sorted by country (the sandbox
+   * custom warehouse requires regional sorting), or a reject door for refused parcels. */
+  kind: 'delivery' | 'country-export' | 'reject';
 }
 
 /**

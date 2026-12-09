@@ -2,9 +2,17 @@ import type { WarehouseGeometry } from './grid';
 import type { Door, Plan, Side, WorkshopDoor, WorkshopShape } from './types';
 
 /**
- * The workshop, shaped like the game's sandbox custom warehouse (December 2026 update): the
- * player picks its length and width, from 10 x 10 to 80 x 80, and where its import and export
- * doors go. Its exports are sorted by country, as in the Regional Sorting Centre.
+ * The workshop, shaped like the game's sandbox custom warehouse (December 2026 update). Read
+ * from the game files (build 27191887):
+ * - the size is picked from 10 to 80 cells each way, in steps of 5 (`WDG_CA_SandboxSelect`:
+ *   MinGridSize 10, MaxGridSize 80, GridIncrementSize 5); one floor, one grid of 1 m cells;
+ * - doors only go into the wall's door slots: 5 m pieces (`BP_InteriorWall5m`, tag
+ *   `SandboxDoorWall`) laid every 5 cells from the corner the grid starts at, so a door stands
+ *   on cell 5k + 2 of its wall, one door per slot. Neighbouring slots and corner slots are fine;
+ * - at most 10 import doors, express ones included (`AC_SandboxDoorHandler`,
+ *   MaxQuantityDeliveryDoors); no limit on exports;
+ * - exports are sorted by country (`BP_ExportManager_H_Country_ForSandbox`), as in the Regional
+ *   Sorting Centre, and an "Export Door (Invalid)" takes the rejected parcels.
  *
  * Without `Plan.workshop` it stays the original bench, 60 x 60 with no doors, so plans and
  * links made before this keep their meaning.
@@ -12,15 +20,17 @@ import type { Door, Plan, Side, WorkshopDoor, WorkshopShape } from './types';
 
 export const WORKSHOP_MIN_SIZE = 10;
 export const WORKSHOP_MAX_SIZE = 80;
+/** The game's size picker moves by this many cells. */
+export const WORKSHOP_SIZE_STEP = 5;
 /** The bench's size before it could be changed (see WAREHOUSES in src/data/warehouses.ts). */
 export const WORKSHOP_DEFAULT_SIZE = 60;
 
-/**
- * Doors on one wall stand at least this many cells apart, centre to centre. A door's bay is
- * 3 cells wide (DOOR_BAY_SPAN in src/render/renderer.ts), so closer doors would overlap and a
- * click on a bay could not tell them apart.
- */
-export const WORKSHOP_DOOR_SPACING = 3;
+/** A door slot is this many cells of wall; its door stands on the slot's middle cell. */
+export const WORKSHOP_DOOR_SLOT = 5;
+const SLOT_MIDDLE = 2;
+
+/** The game refuses an 11th import door. */
+export const WORKSHOP_MAX_IMPORTS = 10;
 
 /** The walls in the order the UI offers them: top, right, bottom, left. */
 export const WORKSHOP_WALLS: readonly Side[] = ['S', 'E', 'N', 'W'];
@@ -35,6 +45,11 @@ export function workshopSize(plan: Pick<Plan, 'workshop'>): { w: number; h: numb
 /** How many cells `side`'s wall has: the width for the top and bottom walls, else the height. */
 export function wallLength(size: { w: number; h: number }, side: Side): number {
   return side === 'S' || side === 'N' ? size.w : size.h;
+}
+
+/** Where along a wall of `length` cells the doors can go: the middle cell of each door slot. */
+export function workshopSlots(length: number): number[] {
+  return Array.from({ length: Math.floor(length / WORKSHOP_DOOR_SLOT) }, (_, k) => k * WORKSHOP_DOOR_SLOT + SLOT_MIDDLE);
 }
 
 /** The cell inside the workshop that a door at `at` on `side` stands in. */
@@ -65,7 +80,8 @@ export function workshopDoors(plan: Pick<Plan, 'workshop'>): Door[] {
     floor: 0,
     cell: workshopDoorCell(size, door.side, door.at),
     side: door.side,
-    kind: door.kind,
+    // A reject door is an export without cargo types, as the game's reject bins are.
+    kind: door.kind === 'reject' ? 'export' : door.kind,
   }));
 }
 
@@ -76,21 +92,24 @@ export function withWorkshop<G extends WarehouseGeometry>(geometry: G, plan: Pic
   return { ...geometry, workshop: [[{ x: 0, y: 0, w, h }]] };
 }
 
-/** Why `door` cannot go into `shape`, or null when it can. */
+/**
+ * Why `door` cannot go into `shape`, or null when it can: 'outside' off the wall's door slots,
+ * 'taken' when its slot already has a door, 'imports' for an import door past the game's ten.
+ */
 export function workshopDoorRefusal(
   shape: { w: number; h: number; doors?: readonly WorkshopDoor[] },
-  door: Pick<WorkshopDoor, 'side' | 'at'>,
-): 'outside' | 'crowded' | null {
-  if (!Number.isInteger(door.at) || door.at < 0 || door.at >= wallLength(shape, door.side)) return 'outside';
-  const crowded = (shape.doors ?? []).some((other) => {
-    if (other.side === door.side) return Math.abs(other.at - door.at) < WORKSHOP_DOOR_SPACING;
-    // A door on the next wall shares the corner cell.
-    const a = workshopDoorCell(shape, door.side, door.at);
-    const b = workshopDoorCell(shape, other.side, other.at);
-    return a.x === b.x && a.y === b.y;
-  });
-  return crowded ? 'crowded' : null;
+  door: Pick<WorkshopDoor, 'side' | 'at' | 'kind'>,
+): WorkshopDoorRefusal | null {
+  if (!workshopSlots(wallLength(shape, door.side)).includes(door.at)) return 'outside';
+  const doors = shape.doors ?? [];
+  if (doors.some((other) => other.side === door.side && other.at === door.at)) return 'taken';
+  if (door.kind === 'delivery' && doors.filter((other) => other.kind === 'delivery').length >= WORKSHOP_MAX_IMPORTS) {
+    return 'imports';
+  }
+  return null;
 }
+
+export type WorkshopDoorRefusal = 'outside' | 'taken' | 'imports';
 
 /** The doors of `doors` that still fit a workshop of `size`, the first kept where two clash. */
 export function fittingDoors(size: { w: number; h: number }, doors: readonly WorkshopDoor[]): WorkshopDoor[] {
@@ -101,13 +120,16 @@ export function fittingDoors(size: { w: number; h: number }, doors: readonly Wor
   return kept;
 }
 
-/** `value` clamped to a size the workshop can have. */
+/** `value` as the nearest size the game's picker offers: a multiple of 5 from 10 to 80. */
 export const clampWorkshopSize = (value: number): number =>
-  Math.min(WORKSHOP_MAX_SIZE, Math.max(WORKSHOP_MIN_SIZE, Math.round(value)));
+  Math.min(WORKSHOP_MAX_SIZE, Math.max(WORKSHOP_MIN_SIZE, Math.round(value / WORKSHOP_SIZE_STEP) * WORKSHOP_SIZE_STEP));
 
 const isSide = (v: unknown): v is Side => v === 'N' || v === 'E' || v === 'S' || v === 'W';
 const isSize = (v: unknown): v is number =>
-  Number.isInteger(v) && (v as number) >= WORKSHOP_MIN_SIZE && (v as number) <= WORKSHOP_MAX_SIZE;
+  Number.isInteger(v) && (v as number) >= WORKSHOP_MIN_SIZE && (v as number) <= WORKSHOP_MAX_SIZE
+  && (v as number) % WORKSHOP_SIZE_STEP === 0;
+const isKind = (v: unknown): v is WorkshopDoor['kind'] =>
+  v === 'delivery' || v === 'country-export' || v === 'reject';
 
 /**
  * The workshop shape worth keeping from a file or a link, which strangers send: a size in range
@@ -123,7 +145,7 @@ export function cleanWorkshop(value: unknown): WorkshopShape | undefined {
     if (typeof d !== 'object' || d === null) return [];
     const door = d as Record<string, unknown>;
     if (!isSide(door.side) || !Number.isInteger(door.at)) return [];
-    if (door.kind !== 'delivery' && door.kind !== 'country-export') return [];
+    if (!isKind(door.kind)) return [];
     return [{ side: door.side, at: door.at as number, kind: door.kind }];
   }));
   return { w: v.w, h: v.h, ...(doors.length > 0 ? { doors } : {}) };
