@@ -10,6 +10,13 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /**
+ * Shared plans all render the editor shell from the server (the plan itself
+ * loads in the browser), so each one is a copy of `/editor`, not of the home
+ * page that the layout's canonical points to.
+ */
+const CANONICAL = { canonical: '/editor' };
+
+/**
  * A shared plan at its own address. `#s=<id>` still works, but a fragment
  * never reaches the server, so only a path lets it describe the plan in the
  * link preview. The page renders the same editor as `/editor`; the client loads the
@@ -27,7 +34,7 @@ export async function generateMetadata(
   // A malformed, unknown or undecodable id gets the generic card: the page
   // still works, so the preview must not show an error.
   const plan = isShortLinkId(id) ? await planForShortLink(id) : null;
-  if (!plan || plan.placements.length === 0) return {};
+  if (!plan || plan.placements.length === 0) return { alternates: CANONICAL };
 
   const { objects, cost, warehouses, busiest } = summarise(plan);
   const named = t('en', busiest === 'second' ? 'warehouse.second' : 'warehouse.main').toLowerCase();
@@ -39,6 +46,7 @@ export async function generateMetadata(
   return {
     title,
     description,
+    alternates: CANONICAL,
     openGraph: { ...OPEN_GRAPH_BASE, title, description, url: `/s/${id}` },
     twitter: { title, description },
   };
