@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { GalleryEntry } from '@/core/gallery';
 import Gallery from './Gallery';
 
@@ -33,5 +33,36 @@ describe('the gallery page', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('link', { name: 'Open the editor' }).getAttribute('href')).toBe('/editor');
     expect(screen.getByRole('link', { name: "What's new" }).getAttribute('href')).toBe('/changelog');
+  });
+
+  it('offers Google Translate for the title and description, opened only on demand', () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+    render(<Gallery initial={[entry]} now={0} />);
+    const link = screen.getByRole('link', { name: 'Translate' });
+    expect(link.getAttribute('target')).toBe('_blank');
+    const url = new URL(link.getAttribute('href')!);
+    expect(url.searchParams.get('tl')).toBe('en');
+    expect(url.searchParams.get('text')).toBe('Tri compact\n\nDeux lignes');
+    // Nothing is translated until asked.
+    expect(screen.getByRole('heading', { level: 2, name: 'Tri compact' })).toBeTruthy();
+  });
+
+  it('translates in place with the browser\'s own translator, and goes back to the original', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+    vi.stubGlobal('LanguageDetector', {
+      create: async () => ({ detect: async () => [{ detectedLanguage: 'fr', confidence: 0.95 }] }),
+    });
+    vi.stubGlobal('Translator', {
+      availability: async () => 'available',
+      create: async () => ({ translate: async (text: string) => `EN ${text}` }),
+    });
+    render(<Gallery initial={[entry]} now={0} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Translate' }));
+    expect(await screen.findByRole('heading', { level: 2, name: 'EN Tri compact' })).toBeTruthy();
+    expect(screen.getByText('EN Deux lignes').getAttribute('lang')).toBe('en');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show the original' }));
+    expect(screen.getByRole('heading', { level: 2, name: 'Tri compact' })).toBeTruthy();
   });
 });
