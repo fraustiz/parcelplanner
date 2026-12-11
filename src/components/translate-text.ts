@@ -52,12 +52,32 @@ export function canTranslateInBrowser(scope: TranslationScope = globalThis as Tr
   return typeof scope.Translator?.create === 'function' && typeof scope.LanguageDetector?.create === 'function';
 }
 
+/**
+ * Long enough for a model the browser already has, or one it downloads
+ * quickly. Some builds never answer at all (an embedded Chromium waited
+ * forever on `availability()`), and the visitor should not wait with them.
+ */
+export const BROWSER_TIMEOUT_MS = 15_000;
+
 export async function translateInBrowser(
   text: GalleryText,
   target: Locale,
   scope: TranslationScope = globalThis as TranslationScope,
+  timeoutMs = BROWSER_TIMEOUT_MS,
 ): Promise<TranslationResult> {
   if (!canTranslateInBrowser(scope)) return { kind: 'unavailable' };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<TranslationResult>((resolve) => {
+    timer = setTimeout(() => resolve({ kind: 'unavailable' }), timeoutMs);
+  });
+  try {
+    return await Promise.race([translate(text, target, scope), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function translate(text: GalleryText, target: Locale, scope: TranslationScope): Promise<TranslationResult> {
   try {
     const detector = await scope.LanguageDetector!.create();
     const [best] = await detector.detect(`${text.title}\n${text.description}`);

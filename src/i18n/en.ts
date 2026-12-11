@@ -370,6 +370,7 @@ const en = {
   "gallery.openLayout": "Open in the editor",
   "gallery.translate": "Translate",
   "gallery.translateExternal": "Opens Google Translate in a new tab",
+  "gallery.translateWithGoogle": "Translate with Google",
   "gallery.translating": "Translating…",
   "gallery.showOriginal": "Show the original",
   "gallery.alreadyInLanguage": "Already in English",

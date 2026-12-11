@@ -60,6 +60,14 @@ describe('translating gallery text in the browser', () => {
     refused.create.mockRejectedValueOnce(new Error('NotAllowedError'));
     expect(await translateInBrowser(text, 'fr', refused.s)).toEqual({ kind: 'unavailable' });
   });
+
+  it('gives up on a browser that never answers', async () => {
+    const silent: TranslationScope = {
+      Translator: { availability: () => new Promise(() => {}), create: () => new Promise(() => {}) },
+      LanguageDetector: { create: () => new Promise(() => {}) },
+    };
+    expect(await translateInBrowser(text, 'fr', silent, 10)).toEqual({ kind: 'unavailable' });
+  });
 });
 
 describe('the Google Translate link', () => {

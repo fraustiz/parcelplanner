@@ -117,6 +117,9 @@ function ReportDialog(
   );
 }
 
+/** How long after a click the browser still allows `window.open` (Chrome: 5 s of user activation). */
+const POPUP_GRACE_MS = 4000;
+
 const TRANSLATE_CONTROL = 'inline-flex min-h-11 items-center gap-1 self-start rounded px-1 py-0.5 text-xs text-[var(--text-faint)] hover:bg-[var(--raised)] hover:text-[var(--text-muted)] disabled:opacity-60 md:min-h-0';
 
 /**
@@ -129,7 +132,8 @@ function useTranslation(entry: GalleryEntry) {
   const locale = useEditor((s) => s.locale);
   const [inBrowser, setInBrowser] = useState(false);
   const [translated, setTranslated] = useState<GalleryText | null>(null);
-  const [state, setState] = useState<'idle' | 'busy' | 'same'>('idle');
+  // `external`: the browser could not do it, so the Google link takes the button's place.
+  const [state, setState] = useState<'idle' | 'busy' | 'same' | 'external'>('idle');
   const original: GalleryText = { title: entry.title, description: entry.description };
   const external = googleTranslateUrl(original, locale);
 
@@ -141,14 +145,17 @@ function useTranslation(entry: GalleryEntry) {
   const toggle = async () => {
     if (translated) { setTranslated(null); return; }
     setState('busy');
+    const started = Date.now();
     const result = await translateInBrowser(original, locale);
     if (result.kind === 'translated') { setTranslated(result.text); setState('idle'); return; }
     if (result.kind === 'same') { setState('same'); return; }
-    setState('idle');
-    window.open(external, '_blank', 'noopener,noreferrer');
+    setState('external');
+    // Soon after the click the browser still lets the page open a tab; later
+    // it would block it, so the link stays for a second click.
+    if (Date.now() - started < POPUP_GRACE_MS) window.open(external, '_blank', 'noopener,noreferrer');
   };
 
-  const control = !inBrowser ? (
+  const control = !inBrowser || state === 'external' ? (
     <a
       href={external}
       target="_blank"
@@ -157,7 +164,7 @@ function useTranslation(entry: GalleryEntry) {
       className={TRANSLATE_CONTROL}
     >
       <Languages size={12} aria-hidden />
-      {t(locale, 'gallery.translate')}
+      {t(locale, state === 'external' ? 'gallery.translateWithGoogle' : 'gallery.translate')}
     </a>
   ) : (
     <button

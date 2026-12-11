@@ -370,6 +370,7 @@ const fr: Record<keyof typeof en, string> = {
   "gallery.openLayout": "Ouvrir dans l'éditeur",
   "gallery.translate": "Traduire",
   "gallery.translateExternal": "Ouvre Google Traduction dans un nouvel onglet",
+  "gallery.translateWithGoogle": "Traduire avec Google",
   "gallery.translating": "Traduction…",
   "gallery.showOriginal": "Voir l'original",
   "gallery.alreadyInLanguage": "Déjà en français",
