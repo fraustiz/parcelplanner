@@ -4,6 +4,7 @@ import { createSuggestionBook } from './suggestion-store';
 import { createRateLimiter } from './rate-limit';
 import { createGalleryStore } from './gallery-store';
 import { createBlocklist } from './blocklist';
+import { createDeepL, createTranslationCache } from './gallery-translate';
 import { processShared } from './process-shared';
 
 /**
@@ -73,3 +74,14 @@ export const publishLimiter = processShared('publishLimiter', () => createRateLi
 
 /** Votes, copies, reports and withdrawals: sixty a minute per address. */
 export const galleryActionLimiter = processShared('galleryActionLimiter', () => createRateLimiter({ limit: 60, windowMs: 60_000 }));
+
+/**
+ * Gallery translations: DeepL when DEEPL_API_KEY is set, kept beside the
+ * entries. Without the key the page falls back to the browser or Google.
+ */
+export const galleryTranslator = process.env.DEEPL_API_KEY ? createDeepL({ key: process.env.DEEPL_API_KEY }) : null;
+export const galleryTranslations = processShared('galleryTranslations', () => createTranslationCache({
+  directory: join(process.env.PARCELPLANNER_GALLERY_DIR ?? join(dataRoot, 'gallery'), 'translations'),
+}));
+/** Thirty a minute per address: a visitor reads a page of cards, a loop drains the DeepL quota. */
+export const translateLimiter = processShared('translateLimiter', () => createRateLimiter({ limit: 30, windowMs: 60_000 }));

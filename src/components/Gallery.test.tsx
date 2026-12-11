@@ -35,20 +35,38 @@ describe('the gallery page', () => {
     expect(screen.getByRole('link', { name: "What's new" }).getAttribute('href')).toBe('/changelog');
   });
 
-  it('offers Google Translate for the title and description, opened only on demand', () => {
-    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+  /** The list never answers; the translate route answers `translate`, or 503. */
+  const routes = (translate?: unknown) => vi.fn((url: string) => {
+    if (url.includes('/translate?')) {
+      return Promise.resolve(translate ? Response.json(translate) : new Response('no translator', { status: 503 }));
+    }
+    return new Promise(() => {});
+  });
+
+  it('renders the Google Translate link until the script runs', async () => {
+    vi.stubGlobal('fetch', routes());
+    const { renderToString } = await import('react-dom/server');
+    const html = renderToString(<Gallery initial={[entry]} now={0} />);
+    expect(html).toContain('href="https://translate.google.com/?sl=auto&amp;tl=en&amp;text=Tri+compact%0A%0ADeux+lignes');
+  });
+
+  it('replaces the title and description with the server\'s translation, only on demand, and back', async () => {
+    const fetchMock = routes({ kind: 'translated', text: { title: 'Compact sorting', description: 'Two lines' } });
+    vi.stubGlobal('fetch', fetchMock);
     render(<Gallery initial={[entry]} now={0} />);
-    const link = screen.getByRole('link', { name: 'Translate' });
-    expect(link.getAttribute('target')).toBe('_blank');
-    const url = new URL(link.getAttribute('href')!);
-    expect(url.searchParams.get('tl')).toBe('en');
-    expect(url.searchParams.get('text')).toBe('Tri compact\n\nDeux lignes');
-    // Nothing is translated until asked.
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/translate?'))).toBe(false);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Translate' }));
+    expect(await screen.findByRole('heading', { level: 2, name: 'Compact sorting' })).toBeTruthy();
+    expect(screen.getByText('Two lines').getAttribute('lang')).toBe('en');
+    expect(fetchMock).toHaveBeenCalledWith('/api/gallery/e1/translate?to=en');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show the original' }));
     expect(screen.getByRole('heading', { level: 2, name: 'Tri compact' })).toBeTruthy();
   });
 
-  it('translates in place with the browser\'s own translator, and goes back to the original', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+  it('falls back to the browser\'s own translator when the server has none', async () => {
+    vi.stubGlobal('fetch', routes());
     vi.stubGlobal('LanguageDetector', {
       create: async () => ({ detect: async () => [{ detectedLanguage: 'fr', confidence: 0.95 }] }),
     });
@@ -57,12 +75,17 @@ describe('the gallery page', () => {
       create: async () => ({ translate: async (text: string) => `EN ${text}` }),
     });
     render(<Gallery initial={[entry]} now={0} />);
-
     fireEvent.click(await screen.findByRole('button', { name: 'Translate' }));
     expect(await screen.findByRole('heading', { level: 2, name: 'EN Tri compact' })).toBeTruthy();
-    expect(screen.getByText('EN Deux lignes').getAttribute('lang')).toBe('en');
+  });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show the original' }));
-    expect(screen.getByRole('heading', { level: 2, name: 'Tri compact' })).toBeTruthy();
+  it('opens Google when neither the server nor the browser can translate', async () => {
+    vi.stubGlobal('fetch', routes());
+    const opened = vi.fn();
+    vi.stubGlobal('open', opened);
+    render(<Gallery initial={[entry]} now={0} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Translate' }));
+    expect(await screen.findByRole('link', { name: 'Translate with Google' })).toBeTruthy();
+    expect(opened.mock.calls[0]?.[0]).toContain('https://translate.google.com/');
   });
 });

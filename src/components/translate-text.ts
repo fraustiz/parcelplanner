@@ -2,11 +2,12 @@ import type { Locale } from '@/i18n';
 
 /**
  * Translates what a stranger wrote in the gallery (a title and a description)
- * into the visitor's language.
+ * into the visitor's language, replacing it in the page.
  *
- * The browser's own translator comes first (Chrome and Edge ship one that
- * runs on the device, so the text goes nowhere). Where there is none, or it
- * lacks the language pair, Google Translate opens in a new tab instead.
+ * The site's own server comes first (DeepL, see src/server/gallery-translate.ts),
+ * since it works in every browser. Without it, the browser's own translator
+ * (Chrome and Edge ship one that runs on the device). Without either, Google
+ * Translate opens in a new tab.
  */
 
 /** The part of Chrome's Translator API this uses. */
@@ -109,4 +110,24 @@ export function googleTranslateUrl(text: GalleryText, target: Locale): string {
   const whole = text.description ? `${text.title}\n\n${text.description}` : text.title;
   const params = new URLSearchParams({ sl: 'auto', tl: target, text: whole, op: 'translate' });
   return `https://translate.google.com/?${params.toString()}`;
+}
+
+/** The site's server, through DeepL. `unavailable` when it has no key or DeepL fails. */
+export async function translateOnServer(
+  entryId: string,
+  target: Locale,
+  send: typeof fetch = fetch,
+): Promise<TranslationResult> {
+  try {
+    const response = await send(`/api/gallery/${encodeURIComponent(entryId)}/translate?to=${target}`);
+    if (!response.ok) return { kind: 'unavailable' };
+    const result = await response.json() as TranslationResult;
+    if (result.kind === 'same') return result;
+    if (result.kind === 'translated' && typeof result.text?.title === 'string') {
+      return { kind: 'translated', text: { title: result.text.title, description: result.text.description ?? '' } };
+    }
+    return { kind: 'unavailable' };
+  } catch {
+    return { kind: 'unavailable' };
+  }
 }

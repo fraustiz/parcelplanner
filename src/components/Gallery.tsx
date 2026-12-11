@@ -12,7 +12,7 @@ import { Button, Modal } from './ConfirmDialog';
 import FloorPage, { PRIMARY } from './FloorPage';
 import { forgetMine, readMine, type MyPublication } from './gallery-mine';
 import {
-  canTranslateInBrowser, googleTranslateUrl, translateInBrowser, type GalleryText,
+  canTranslateInBrowser, googleTranslateUrl, translateInBrowser, translateOnServer, type GalleryText,
 } from './translate-text';
 import { useDialog } from './use-dialog';
 
@@ -123,22 +123,23 @@ const POPUP_GRACE_MS = 4000;
 const TRANSLATE_CONTROL = 'inline-flex min-h-11 items-center gap-1 self-start rounded px-1 py-0.5 text-xs text-[var(--text-faint)] hover:bg-[var(--raised)] hover:text-[var(--text-muted)] disabled:opacity-60 md:min-h-0';
 
 /**
- * Translates the title and description only when the visitor asks. Rendered
- * first as a plain link to Google Translate, which needs no script; once the
- * page runs in a browser with its own translator, it becomes a button that
- * translates in place and can go back to the original.
+ * Translates the title and description only when the visitor asks, replacing
+ * them in the card, with a way back to the original. Rendered first as a plain
+ * link to Google Translate, which needs no script; once the page runs, a button
+ * that asks the server (DeepL), then the browser's own translator, and opens
+ * Google only when neither can.
  */
 function useTranslation(entry: GalleryEntry) {
   const locale = useEditor((s) => s.locale);
-  const [inBrowser, setInBrowser] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
   const [translated, setTranslated] = useState<GalleryText | null>(null);
-  // `external`: the browser could not do it, so the Google link takes the button's place.
+  // `external`: neither the server nor the browser could do it, so the Google link takes the button's place.
   const [state, setState] = useState<'idle' | 'busy' | 'same' | 'external'>('idle');
   const original: GalleryText = { title: entry.title, description: entry.description };
   const external = googleTranslateUrl(original, locale);
 
-  // After mount: the server cannot know the browser, and both renders must match.
-  useEffect(() => setInBrowser(canTranslateInBrowser()), []);
+  // Until the script runs, the Google link is what works; both renders must match.
+  useEffect(() => setHydrated(true), []);
   // The translation was into the old language; the original is the honest fallback.
   useEffect(() => { setTranslated(null); setState('idle'); }, [locale, entry.title, entry.description]);
 
@@ -146,7 +147,8 @@ function useTranslation(entry: GalleryEntry) {
     if (translated) { setTranslated(null); return; }
     setState('busy');
     const started = Date.now();
-    const result = await translateInBrowser(original, locale);
+    let result = await translateOnServer(entry.id, locale);
+    if (result.kind === 'unavailable' && canTranslateInBrowser()) result = await translateInBrowser(original, locale);
     if (result.kind === 'translated') { setTranslated(result.text); setState('idle'); return; }
     if (result.kind === 'same') { setState('same'); return; }
     setState('external');
@@ -155,7 +157,7 @@ function useTranslation(entry: GalleryEntry) {
     if (Date.now() - started < POPUP_GRACE_MS) window.open(external, '_blank', 'noopener,noreferrer');
   };
 
-  const control = !inBrowser || state === 'external' ? (
+  const control = !hydrated || state === 'external' ? (
     <a
       href={external}
       target="_blank"
