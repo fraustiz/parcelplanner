@@ -23,6 +23,32 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    date: '2026-12-11',
+    text: {
+      fr: {
+        title: 'Traduire un plan de la galerie',
+        items: [
+          'Un bouton « Traduire » sous chaque plan de la galerie met son titre et sa description dans ta langue, seulement si tu le demandes.',
+          'Sur Chrome et Edge, la traduction se fait dans la page par le navigateur, et « Voir l\'original » la retire. Ailleurs, le bouton ouvre Google Traduction dans un nouvel onglet.',
+        ],
+      },
+      en: {
+        title: 'Translate a gallery layout',
+        items: [
+          'A Translate button under each gallery layout puts its title and description in your language, only when you ask.',
+          'On Chrome and Edge, your browser translates it in the page, and Show the original takes it back. Elsewhere, the button opens Google Translate in a new tab.',
+        ],
+      },
+      de: {
+        title: 'Einen Plan der Galerie übersetzen',
+        items: [
+          'Ein Übersetzen-Knopf unter jedem Plan der Galerie bringt Titel und Beschreibung in deine Sprache, nur wenn du es willst.',
+          'In Chrome und Edge übersetzt dein Browser direkt auf der Seite, und Original anzeigen nimmt es zurück. Anderswo öffnet der Knopf Google Übersetzer in einem neuen Tab.',
+        ],
+      },
+    },
+  },
+  {
     date: '2026-12-09',
     text: {
       fr: {

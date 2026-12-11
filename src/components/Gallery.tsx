@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Flag, ThumbsUp } from 'lucide-react';
+import { Flag, Languages, ThumbsUp } from 'lucide-react';
 import {
   MAX_REPORT_NOTE_LENGTH, REPORT_REASONS, sortEntries, type GalleryEntry, type GallerySort,
   type GalleryWarehouse, type ReportReason,
@@ -11,6 +11,9 @@ import { useEditor } from '@/store/editor';
 import { Button, Modal } from './ConfirmDialog';
 import FloorPage, { PRIMARY } from './FloorPage';
 import { forgetMine, readMine, type MyPublication } from './gallery-mine';
+import {
+  canTranslateInBrowser, googleTranslateUrl, translateInBrowser, type GalleryText,
+} from './translate-text';
 import { useDialog } from './use-dialog';
 
 const SORTS: GallerySort[] = ['trending', 'top', 'new'];
@@ -114,6 +117,67 @@ function ReportDialog(
   );
 }
 
+const TRANSLATE_CONTROL = 'inline-flex min-h-11 items-center gap-1 self-start rounded px-1 py-0.5 text-xs text-[var(--text-faint)] hover:bg-[var(--raised)] hover:text-[var(--text-muted)] disabled:opacity-60 md:min-h-0';
+
+/**
+ * Translates the title and description only when the visitor asks. Rendered
+ * first as a plain link to Google Translate, which needs no script; once the
+ * page runs in a browser with its own translator, it becomes a button that
+ * translates in place and can go back to the original.
+ */
+function useTranslation(entry: GalleryEntry) {
+  const locale = useEditor((s) => s.locale);
+  const [inBrowser, setInBrowser] = useState(false);
+  const [translated, setTranslated] = useState<GalleryText | null>(null);
+  const [state, setState] = useState<'idle' | 'busy' | 'same'>('idle');
+  const original: GalleryText = { title: entry.title, description: entry.description };
+  const external = googleTranslateUrl(original, locale);
+
+  // After mount: the server cannot know the browser, and both renders must match.
+  useEffect(() => setInBrowser(canTranslateInBrowser()), []);
+  // The translation was into the old language; the original is the honest fallback.
+  useEffect(() => { setTranslated(null); setState('idle'); }, [locale, entry.title, entry.description]);
+
+  const toggle = async () => {
+    if (translated) { setTranslated(null); return; }
+    setState('busy');
+    const result = await translateInBrowser(original, locale);
+    if (result.kind === 'translated') { setTranslated(result.text); setState('idle'); return; }
+    if (result.kind === 'same') { setState('same'); return; }
+    setState('idle');
+    window.open(external, '_blank', 'noopener,noreferrer');
+  };
+
+  const control = !inBrowser ? (
+    <a
+      href={external}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={t(locale, 'gallery.translateExternal')}
+      className={TRANSLATE_CONTROL}
+    >
+      <Languages size={12} aria-hidden />
+      {t(locale, 'gallery.translate')}
+    </a>
+  ) : (
+    <button
+      type="button"
+      onClick={() => void toggle()}
+      disabled={state === 'busy' || state === 'same'}
+      aria-pressed={translated !== null}
+      className={TRANSLATE_CONTROL}
+    >
+      <Languages size={12} aria-hidden />
+      {t(locale, translated ? 'gallery.showOriginal'
+        : state === 'busy' ? 'gallery.translating'
+        : state === 'same' ? 'gallery.alreadyInLanguage'
+        : 'gallery.translate')}
+    </button>
+  );
+
+  return { shown: translated ?? original, lang: translated ? locale : undefined, control };
+}
+
 function Card(
   { entry, voted, onVote, onReport }: {
     entry: GalleryEntry;
@@ -124,6 +188,7 @@ function Card(
 ) {
   const locale = useEditor((s) => s.locale);
   const voteLabel = t(locale, voted ? 'gallery.unvote' : 'gallery.vote');
+  const { shown, lang, control: translateControl } = useTranslation(entry);
 
   return (
     <li className="flex flex-col overflow-hidden rounded-lg border border-[var(--line-strong)] bg-[var(--panel)]">
@@ -144,16 +209,17 @@ function Card(
         />
       </a>
       <div className="flex flex-1 flex-col gap-2 p-3">
-        <h2 className="break-words font-semibold text-[var(--text-strong)]">{entry.title}</h2>
+        <h2 lang={lang} className="break-words font-semibold text-[var(--text-strong)]">{shown.title}</h2>
         <p className="text-xs text-[var(--text-faint)]">
           {t(locale, entry.warehouse === 'second' ? 'warehouse.second' : 'warehouse.main')}
           {' · '}{entry.objects} {t(locale, 'gallery.objects')}
           {' · '}${formatMoney(entry.cost, locale)}
           {' · '}{entry.copies} {t(locale, entry.copies === 1 ? 'gallery.copiesOne' : 'gallery.copies')}
         </p>
-        {entry.description && (
-          <p className="line-clamp-4 whitespace-pre-wrap break-words text-[var(--text-muted)]">{entry.description}</p>
+        {shown.description && (
+          <p lang={lang} className="line-clamp-4 whitespace-pre-wrap break-words text-[var(--text-muted)]">{shown.description}</p>
         )}
+        {translateControl}
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
           <button
             type="button"

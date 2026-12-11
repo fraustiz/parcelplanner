@@ -1,0 +1,92 @@
+import type { Locale } from '@/i18n';
+
+/**
+ * Translates what a stranger wrote in the gallery (a title and a description)
+ * into the visitor's language.
+ *
+ * The browser's own translator comes first (Chrome and Edge ship one that
+ * runs on the device, so the text goes nowhere). Where there is none, or it
+ * lacks the language pair, Google Translate opens in a new tab instead.
+ */
+
+/** The part of Chrome's Translator API this uses. */
+interface BrowserTranslator {
+  translate(text: string): Promise<string>;
+  destroy?(): void;
+}
+
+interface TranslatorConstructor {
+  availability(options: { sourceLanguage: string; targetLanguage: string }): Promise<string>;
+  create(options: { sourceLanguage: string; targetLanguage: string }): Promise<BrowserTranslator>;
+}
+
+interface LanguageDetectorConstructor {
+  create(): Promise<{
+    detect(text: string): Promise<{ detectedLanguage: string; confidence: number }[]>;
+    destroy?(): void;
+  }>;
+}
+
+/** Where the two constructors live: `globalThis` in the page, a stand-in in tests. */
+export interface TranslationScope {
+  Translator?: TranslatorConstructor;
+  LanguageDetector?: LanguageDetectorConstructor;
+}
+
+export interface GalleryText {
+  title: string;
+  description: string;
+}
+
+export type TranslationResult =
+  | { kind: 'translated'; text: GalleryText }
+  /** The text is already in the visitor's language. */
+  | { kind: 'same' }
+  /** No translator in this browser, or not for this language: use Google instead. */
+  | { kind: 'unavailable' };
+
+/** Below this, the detector is guessing; Google, which detects on its own, does better. */
+const MIN_CONFIDENCE = 0.5;
+
+export function canTranslateInBrowser(scope: TranslationScope = globalThis as TranslationScope): boolean {
+  return typeof scope.Translator?.create === 'function' && typeof scope.LanguageDetector?.create === 'function';
+}
+
+export async function translateInBrowser(
+  text: GalleryText,
+  target: Locale,
+  scope: TranslationScope = globalThis as TranslationScope,
+): Promise<TranslationResult> {
+  if (!canTranslateInBrowser(scope)) return { kind: 'unavailable' };
+  try {
+    const detector = await scope.LanguageDetector!.create();
+    const [best] = await detector.detect(`${text.title}\n${text.description}`);
+    detector.destroy?.();
+    if (!best || best.detectedLanguage === 'und' || best.confidence < MIN_CONFIDENCE) return { kind: 'unavailable' };
+
+    // "de-AT" is German too.
+    const source = best.detectedLanguage.toLowerCase();
+    if (source === target || source.startsWith(`${target}-`)) return { kind: 'same' };
+
+    const pair = { sourceLanguage: source, targetLanguage: target };
+    if (await scope.Translator!.availability(pair) === 'unavailable') return { kind: 'unavailable' };
+    const translator = await scope.Translator!.create(pair);
+    const [title, description] = await Promise.all([
+      translator.translate(text.title),
+      text.description ? translator.translate(text.description) : Promise.resolve(''),
+    ]);
+    translator.destroy?.();
+    return { kind: 'translated', text: { title, description } };
+  } catch {
+    // A refused model download, a closed tab, a language the detector names
+    // but the translator rejects: Google still works.
+    return { kind: 'unavailable' };
+  }
+}
+
+/** Google Translate with the text filled in, the source left for it to detect. */
+export function googleTranslateUrl(text: GalleryText, target: Locale): string {
+  const whole = text.description ? `${text.title}\n\n${text.description}` : text.title;
+  const params = new URLSearchParams({ sl: 'auto', tl: target, text: whole, op: 'translate' });
+  return `https://translate.google.com/?${params.toString()}`;
+}
