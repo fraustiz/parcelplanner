@@ -46,7 +46,7 @@ interface Copy {
     none: string;
   };
   tips: { title: string; items: (f: GuideFacts) => [string, string][] };
-  planner: { title: string; text: string; link: string };
+  planner: { title: string; text: string; link: string; sandbox: string };
   disclaimer: string;
 }
 
@@ -134,6 +134,7 @@ const COPY: Record<Locale, Copy> = {
       title: 'Plan your layout in ParcelPlanner',
       text: 'ParcelPlanner is a free top-down editor for Parcel Simulator warehouses. Place conveyors, scanners, diverters and racks on the real floor plan of both warehouses, see the cost as you build, and share your layout with a link. You can also import the community\'s floor plan spreadsheet.',
       link: 'Start planning your warehouse',
+      sandbox: 'Planning a sandbox mode build? Read the sandbox guide',
     },
     disclaimer: 'Community project, not affiliated with the developers of Parcel Simulator. Prices and sizes come from the game\'s files and may change with an update.',
   },
@@ -214,6 +215,7 @@ const COPY: Record<Locale, Copy> = {
       title: 'Prépare ton plan dans ParcelPlanner',
       text: 'ParcelPlanner est un éditeur gratuit, vu de dessus, pour les entrepôts de Parcel Simulator. Pose convoyeurs, scanners, déviateurs et étagères sur le vrai plan des deux entrepôts, vois le coût pendant que tu construis, et partage ton plan avec un lien. Tu peux aussi importer le tableur de plan de la communauté.',
       link: 'Commencer ton plan',
+      sandbox: 'Tu prépares un entrepôt du mode sandbox ? Lis le guide du mode sandbox',
     },
     disclaimer: 'Projet communautaire, sans lien avec les développeurs de Parcel Simulator. Les prix et les tailles viennent des fichiers du jeu et peuvent changer avec une mise à jour.',
   },
@@ -294,6 +296,7 @@ const COPY: Record<Locale, Copy> = {
       title: 'Plane dein Layout mit ParcelPlanner',
       text: 'ParcelPlanner ist ein kostenloser Editor in Draufsicht für Lager in Parcel Simulator. Setz Förderbänder, Scanner, Diverter und Regale auf den echten Grundriss beider Lager, sieh die Kosten beim Bauen und teile dein Layout per Link. Du kannst auch die Layout-Tabelle der Community importieren.',
       link: 'Plane dein Lager',
+      sandbox: 'Du planst einen Bau im Sandbox-Modus? Lies den Sandbox-Guide',
     },
     disclaimer: 'Community-Projekt, nicht verbunden mit den Entwicklern von Parcel Simulator. Preise und Größen stammen aus den Spieldateien und können sich mit einem Update ändern.',
   },
@@ -426,6 +429,7 @@ export default function Guide({ facts: f }: { facts: GuideFacts }) {
           <Section id="planner" title={c.planner.title}>
             <p>{c.planner.text}</p>
             <p><a href="/editor" className={LINK}>{c.planner.link}</a></p>
+            <p><a href="/sandbox" className={LINK}>{c.planner.sandbox}</a></p>
           </Section>
 
           <p data-snap="h" className="mt-16 text-xs text-[var(--text-faint)]">{c.disclaimer}</p>

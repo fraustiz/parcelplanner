@@ -23,6 +23,29 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    date: '2026-12-14',
+    text: {
+      fr: {
+        title: 'Un guide pour le mode sandbox',
+        items: [
+          'Une nouvelle page explique l\'entrepôt personnalisé du mode sandbox (taille, emplacements des portes, limite d\'imports) et comment le préparer dans l\'atelier.',
+        ],
+      },
+      en: {
+        title: 'A guide to the sandbox mode',
+        items: [
+          'A new page explains the sandbox custom warehouse (size, door slots, import limit) and how to lay one out in the workshop.',
+        ],
+      },
+      de: {
+        title: 'Ein Guide zum Sandbox-Modus',
+        items: [
+          'Eine neue Seite erklärt das eigene Lager aus dem Sandbox-Modus (Größe, Torplätze, Importlimit) und wie du es in der Werkstatt planst.',
+        ],
+      },
+    },
+  },
+  {
     date: '2026-12-11',
     text: {
       fr: {
