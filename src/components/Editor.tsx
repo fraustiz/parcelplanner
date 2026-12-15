@@ -8,8 +8,6 @@ import { t } from '@/i18n';
 import { savedPanels, savedRealCountries, STORAGE_KEY, useEditor } from '@/store/editor';
 import GridCanvas from './GridCanvas';
 import Inspector from './Inspector';
-import MobileEmptyState from './MobileEmptyState';
-import MobileNotice from './MobileNotice';
 import OpenSourceNotice from './OpenSourceNotice';
 import Palette from './Palette';
 import { panelVisibility } from './panel-visibility';
@@ -17,6 +15,7 @@ import { useIsPhone } from './use-is-phone';
 import SharedPlanPrompt from './SharedPlanPrompt';
 import StatusBar from './StatusBar';
 import TopBar from './TopBar';
+import { isTextField } from './typing-target';
 import ActionBar from './ActionBar';
 
 export default function Editor() {
@@ -24,7 +23,6 @@ export default function Editor() {
   const loadPlan = useEditor((s) => s.loadPlan);
   const loadSharedPlan = useEditor((s) => s.loadSharedPlan);
   // Nothing placed in either warehouse.
-  const empty = useEditor((s) => s.plan.placements.length === 0);
   const undo = useEditor((s) => s.undo);
   const redo = useEditor((s) => s.redo);
   const locale = useEditor((s) => s.locale);
@@ -101,6 +99,8 @@ export default function Editor() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return;
+      // A text field undoes its own typing; the plan's history stays out of it.
+      if (e.defaultPrevented || isTextField(e.target)) return;
       // Lowercased, because Caps Lock sends an uppercase letter without
       // shiftKey. Undo and redo are told apart by the Shift flag, not the case.
       const key = e.key.toLowerCase();
@@ -114,7 +114,6 @@ export default function Editor() {
   return (
     <div className="flex h-dvh flex-col">
       <TopBar />
-      {!empty && <MobileNotice />}
       {/* Relative: on a phone the panels lie over the plan. Isolated, so its
           layers stay under the top bar's menus and dialogs. A panel closed in
           both layouts is not rendered, so it does no work. */}
@@ -128,17 +127,8 @@ export default function Editor() {
               layout has its own tabs, bound to its own panel state. */}
           <PanelToggle layout="desktop" side="left" open={panels.palette} onToggle={() => setPanelOpen('palette', !panels.palette)} />
           <PanelToggle layout="desktop" side="right" open={panels.inspector} onToggle={() => setPanelOpen('inspector', !panels.inspector)} />
-          {/* None on an empty phone plan: the empty state covers the canvas,
-              and nothing can be placed from a phone yet. */}
-          {!empty && (
-            <>
-              <PanelToggle layout="phone" side="left" open={phonePanels.palette} onToggle={() => setPhonePanelOpen('palette', !phonePanels.palette)} />
-              <PanelToggle layout="phone" side="right" open={phonePanels.inspector} onToggle={() => setPhonePanelOpen('inspector', !phonePanels.inspector)} />
-            </>
-          )}
-          {/* Covers the blank grid on a phone; held back while a shared plan
-              is loading. */}
-          {empty && link !== 'loading' && <MobileEmptyState />}
+          <PanelToggle layout="phone" side="left" open={phonePanels.palette} onToggle={() => setPhonePanelOpen('palette', !phonePanels.palette)} />
+          <PanelToggle layout="phone" side="right" open={phonePanels.inspector} onToggle={() => setPhonePanelOpen('inspector', !phonePanels.inspector)} />
           <div role="status" className="pointer-events-none absolute left-1/2 top-14 z-40 -translate-x-1/2">
             {link === 'loading' && (
               <p className="rounded border border-[var(--line-strong)] bg-[var(--panel)] px-3 py-1.5 text-sm shadow-lg">

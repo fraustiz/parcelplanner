@@ -139,3 +139,14 @@ html[data-locale-pending] body { visibility: hidden; }
     animation: none;
   }
 }
+
+/* unlayered: beats utilities */
+/* On a phone, a field under 16px makes iOS zoom the page when it takes focus.
+   Outside any @layer, so it wins over text-xs and text-sm. Selects keep their
+   size: they open a picker, not the keyboard. */
+@media (width < 48rem) or ((height <= 500px) and (pointer: coarse)) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea {
+    font-size: 16px;
+  }
+}

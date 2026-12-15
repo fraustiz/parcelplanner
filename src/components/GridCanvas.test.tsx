@@ -2424,12 +2424,14 @@ describe('GridCanvas following parcels', () => {
   const play = () => fireEvent.click(screen.getByRole('button', { name: /play/i }));
 
   it('offers the controls at the foot of the canvas', () => {
+    useEditor.setState((s) => ({ plan: { ...s.plan, placements: fedLine(1) } }));
     render(<GridCanvas />);
     expect(screen.getByRole('button', { name: /play/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /speed/i })).toBeTruthy();
   });
 
   it('shows small controls on a phone too, each with a 44px touch area', () => {
+    useEditor.setState((s) => ({ plan: { ...s.plan, placements: fedLine(1) } }));
     render(<GridCanvas />);
     const play = screen.getByRole('button', { name: /play/i });
     const bar = play.parentElement!;
@@ -2492,13 +2494,27 @@ describe('GridCanvas following parcels', () => {
     expect(simStats()).toBeNull();
   });
 
-  it('does nothing at all on an empty plan', () => {
+  it('no simulation controls on an empty plan', () => {
+    render(<GridCanvas />);
+    expect(screen.queryByRole('button', { name: /play/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /speed/i })).toBeNull();
+    expect(simStats()).toBeNull();
+  });
+
+  it('emptying the plan while it plays stops the simulation', () => {
+    useEditor.setState((s) => ({ plan: { ...s.plan, placements: fedLine(4) } }));
     render(<GridCanvas />);
     play();
+    expect(screen.getByRole('button', { name: /pause/i })).toBeTruthy();
+    act(() => { useEditor.setState((s) => ({ plan: { ...s.plan, placements: [] } })); });
+    expect(screen.queryByRole('button', { name: /pause|play/i })).toBeNull();
+    act(() => { useEditor.setState((s) => ({ plan: { ...s.plan, placements: fedLine(4) } })); });
+    expect(screen.getByRole('button', { name: /play/i })).toBeTruthy();
     expect(simStats()).toBeNull();
   });
 
   it('cycles the speed, and says which one it is on', () => {
+    useEditor.setState((s) => ({ plan: { ...s.plan, placements: fedLine(1) } }));
     render(<GridCanvas />);
     const speed = screen.getByRole('button', { name: /speed/i });
     expect(speed.textContent).toContain('1');

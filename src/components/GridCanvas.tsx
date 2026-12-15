@@ -1011,6 +1011,14 @@ export default function GridCanvas() {
     setPlaying(false);
   };
 
+  // With nothing left on the plan, the controls go; so does the run, or it
+  // would keep going where no one can stop it.
+  const emptyPlan = plan.placements.length === 0;
+  useEffect(() => {
+    if (emptyPlan) stopParcels();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- stopParcels only sets state.
+  }, [emptyPlan]);
+
   // A plan loaded whole replaces the layout the parcels were on: they would
   // keep running where belts no longer are and pile up as fallen. Edits keep
   // the preview going (see contextRef above); a new plan stops it.
@@ -1939,7 +1947,8 @@ export default function GridCanvas() {
       {/* Play, pause and speed, at the foot of the canvas. Small on a phone,
           where every pixel of plan counts; each button still has a 44px touch
           area, growing up and down only so it takes no taps meant for the plan. */}
-      {LIVE_PREVIEW && (
+      {/* Nothing to send parcels through on an empty plan. */}
+      {LIVE_PREVIEW && plan.placements.length > 0 && (
       <div className="absolute bottom-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded border border-[var(--line-strong)] bg-[var(--panel)]/95 px-1.5 py-1 shadow-lg phone:bottom-2 phone:gap-1 phone:px-0.5 phone:py-0.5">
         <button
           onClick={() => (playing ? setPlaying(false) : parcels.length > 0 ? setPlaying(true) : sendParcels())}
@@ -1984,9 +1993,11 @@ export default function GridCanvas() {
           aria-label={t(locale, 'note.label')}
           placeholder={t(locale, 'note.placeholder')}
           className="absolute z-40 h-24 w-48 resize-none rounded border border-[var(--line-strong)] bg-[var(--panel)] p-2 text-xs shadow-lg outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+          // Kept inside the canvas (the box is w-48 h-24), so a note by an
+          // edge, or on a small screen, is never cut off.
           style={{
-            left: worldToScreen(camera, noteAt).px,
-            top: worldToScreen(camera, noteAt).py,
+            left: Math.max(0, Math.min(worldToScreen(camera, noteAt).px, sizeRef.current.width - 192)),
+            top: Math.max(0, Math.min(worldToScreen(camera, noteAt).py, sizeRef.current.height - 96)),
           }}
         />
       )}

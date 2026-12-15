@@ -30,6 +30,7 @@ export const RELEASES: Release[] = [
         items: [
           'En paysage, un téléphone affiche maintenant le plan en plein écran, comme en portrait, au lieu de la mise en page d\'ordinateur.',
           'Sur téléphone, la barre du haut tient sur une ligne : le reste passe dans un menu, la palette et l\'inspecteur s\'ouvrent depuis les bords, et le coût passe dans l\'inspecteur.',
+          'Sur téléphone, tu construis comme sur PC : un tap pose ou sélectionne, un doigt qui glisse déplace le plan, un appui long puis glisser trace une ligne ou un cadre, un appui long ouvre le menu. Une barre remplace le clavier. Les PC à écran tactile suivent les mêmes gestes.',
         ],
       },
       en: {
@@ -37,6 +38,7 @@ export const RELEASES: Release[] = [
         items: [
           'In landscape, a phone now shows the plan full screen, as in portrait, instead of the desktop layout.',
           'On phones, the top bar fits on one line: everything else moves into a menu, the palette and inspector open from the edges, and the cost moves into the inspector.',
+          'On a phone you build as on a PC: a tap places or selects, one finger moves the plan, hold then drag lays a line or draws a box, a long press opens the menu. A bar replaces the keyboard. Touch-screen PCs follow the same gestures.',
         ],
       },
       de: {
@@ -44,6 +46,7 @@ export const RELEASES: Release[] = [
         items: [
           'Im Querformat zeigt ein Handy den Plan jetzt im Vollbild wie im Hochformat, statt des Desktop-Layouts.',
           'Auf dem Handy passt die obere Leiste in eine Zeile: der Rest wandert in ein Menü, Palette und Inspektor öffnen sich vom Rand, und die Kosten stehen im Inspektor.',
+          'Auf dem Handy baust du wie am PC: Tippen platziert oder wählt aus, ein Finger verschiebt den Plan, Halten und Ziehen legt eine Linie oder zieht einen Rahmen, langes Drücken öffnet das Menü. Eine Leiste ersetzt die Tastatur. PCs mit Touchscreen folgen denselben Gesten.',
         ],
       },
     },

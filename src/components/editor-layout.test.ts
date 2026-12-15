@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
  */
 const EDITOR_COMPONENTS = [
   'Editor', 'TopBar', 'GridCanvas', 'StatusBar', 'Share', 'Publish', 'Palette', 'Inspector',
-  'MobileNotice', 'MobileEmptyState', 'ClearPlan', 'OpenSourceNotice', 'ActionBar', 'PaletteIcon',
+  'ClearPlan', 'OpenSourceNotice', 'ActionBar', 'PaletteIcon',
 ];
 
 const withoutComments = (source: string) =>
@@ -18,5 +18,23 @@ describe('the editor layout', () => {
   it.each(EDITOR_COMPONENTS)('%s decides phone or desktop with phone: and desktop:, not md:', (name) => {
     const source = withoutComments(readFileSync(new URL(`./${name}.tsx`, import.meta.url), 'utf8'));
     expect(source).not.toMatch(/(^|[\s"'`{])(max-)?md:/m);
+  });
+});
+
+describe('fields on a phone', () => {
+  it('phone fields are 16 px, outside any layer', () => {
+    const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+    const marker = css.indexOf('/* unlayered: beats utilities */');
+    expect(marker).toBeGreaterThan(-1);
+    // Every @layer block opened before the rule is closed before it.
+    const before = css.slice(0, marker);
+    let depth = 0;
+    for (const ch of before) {
+      if (ch === '{') depth += 1;
+      if (ch === '}') depth -= 1;
+    }
+    expect(depth).toBe(0);
+    const rule = css.slice(marker);
+    expect(rule).toMatch(/@media \(width < 48rem\) or \(\(height <= 500px\) and \(pointer: coarse\)\) \{\s*input:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\):not\(\[type="range"\]\),\s*textarea \{\s*font-size: 16px;/);
   });
 });

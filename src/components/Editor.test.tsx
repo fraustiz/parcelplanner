@@ -134,13 +134,6 @@ describe('the side panels', () => {
 });
 
 describe('side panels on a phone', () => {
-  it('offers no phone tabs on an empty plan, where the empty state covers the canvas', () => {
-    render(<Editor />);
-    const phoneTabs = screen.queryAllByRole('button', { name: /object list|side panel/i })
-      .filter((b) => b.className.includes('phone:flex'));
-    expect(phoneTabs).toHaveLength(0);
-  });
-
   it('opens a phone panel without saving it or touching the desktop panels', () => {
     useEditor.setState({ panels: { palette: true, inspector: true }, phonePanels: { palette: false, inspector: false } });
     useEditor.getState().setPhonePanelOpen('palette', true);
@@ -182,18 +175,6 @@ describe('side panels on a phone', () => {
   });
 });
 
-describe('the view-only notice on a phone', () => {
-  it('says it in one 24px line', () => {
-    useEditor.setState((s) => ({ plan: { ...s.plan, placements: [belt] } }));
-    render(<Editor />);
-    const note = screen.getByRole('note');
-    expect(note.className).toContain('h-6');
-    // A block, so a long text ends in an ellipsis instead of being cut.
-    expect(note.className.split(' ')).toEqual(expect.arrayContaining(['block', 'truncate']));
-    expect(note.textContent).toBe('Viewing only: editing needs a mouse and keyboard');
-  });
-});
-
 describe('the action bar', () => {
   it('the portrait bar sits under the plan and the landscape one in the top bar', () => {
     render(<Editor />);
@@ -206,5 +187,57 @@ describe('the action bar', () => {
     expect(main.contains(portrait)).toBe(false);
     const landscape = bars.find((b) => b.className.includes('phone-landscape:flex'));
     expect(landscape?.closest('header')).not.toBeNull();
+  });
+});
+
+describe('editing on a phone', () => {
+  it('a phone gets no view-only line and no "open it on a computer" cover', () => {
+    const { unmount } = render(<Editor />);
+    expect(document.body.textContent).not.toMatch(/Viewing only|Plan your Parcel Simulator warehouse/);
+    unmount();
+    useEditor.setState((s) => ({ plan: { ...s.plan, placements: [belt] } }));
+    render(<Editor />);
+    expect(document.body.textContent).not.toMatch(/Viewing only|Plan your Parcel Simulator warehouse/);
+  });
+
+  it('the phone tabs are there on an empty plan', () => {
+    render(<Editor />);
+    const phoneTabs = screen.queryAllByRole('button', { name: /object list|side panel/i })
+      .filter((b) => b.className.includes('phone:flex'));
+    expect(phoneTabs).toHaveLength(2);
+  });
+
+  const withOneEdit = () => {
+    useEditor.getState().dispatch({ kind: 'add', placement: belt });
+    expect(useEditor.getState().plan.placements).toHaveLength(1);
+  };
+
+  it('Ctrl+Z on a focused checkbox still undoes the plan', () => {
+    render(<Editor />);
+    withOneEdit();
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    document.body.appendChild(box);
+    try {
+      box.focus();
+      fireEvent.keyDown(box, { key: 'z', ctrlKey: true });
+      expect(useEditor.getState().plan.placements).toHaveLength(0);
+    } finally {
+      box.remove();
+    }
+  });
+
+  it('Ctrl+Z in a text field leaves the plan alone', () => {
+    render(<Editor />);
+    withOneEdit();
+    const field = document.createElement('textarea');
+    document.body.appendChild(field);
+    try {
+      field.focus();
+      fireEvent.keyDown(field, { key: 'z', ctrlKey: true });
+      expect(useEditor.getState().plan.placements).toHaveLength(1);
+    } finally {
+      field.remove();
+    }
   });
 });
