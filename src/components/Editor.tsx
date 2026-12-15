@@ -112,9 +112,13 @@ export default function Editor() {
     <div className="flex h-dvh flex-col">
       <TopBar />
       {!empty && <MobileNotice />}
-      {/* Relative: on a phone the panels lie over the plan. */}
-      <div className="relative flex min-h-0 flex-1">
-        <Palette className={panelVisibility(panels.palette, phonePanels.palette)} />
+      {/* Relative: on a phone the panels lie over the plan. Isolated, so its
+          layers stay under the top bar's menus and dialogs. A panel closed in
+          both layouts is not rendered, so it does no work. */}
+      <div className="relative isolate flex min-h-0 flex-1">
+        {(panels.palette || phonePanels.palette) && (
+          <Palette className={panelVisibility(panels.palette, phonePanels.palette)} />
+        )}
         <main className="relative min-w-0 flex-1">
           <GridCanvas />
           {/* Close or open each side panel, from the edge it sits on. Each
@@ -151,7 +155,9 @@ export default function Editor() {
             </div>
           )}
         </main>
-        <Inspector className={panelVisibility(panels.inspector, phonePanels.inspector)} />
+        {(panels.inspector || phonePanels.inspector) && (
+          <Inspector className={panelVisibility(panels.inspector, phonePanels.inspector)} />
+        )}
       </div>
       <StatusBar />
       <SharedPlanPrompt />

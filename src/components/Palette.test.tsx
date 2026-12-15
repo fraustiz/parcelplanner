@@ -47,6 +47,14 @@ describe('Palette', () => {
     expect(within(row).getByText('?')).toBeTruthy();
   });
 
+  it('stays open while an object is dragged out of it, so the drag is not cancelled', () => {
+    useEditor.setState({ phonePanels: { palette: true, inspector: false } });
+    render(<Palette />);
+    const row = screen.getByText('Straight Conveyor').closest('button')!;
+    fireEvent.dragStart(row, { dataTransfer: { setData: () => {} } });
+    expect(useEditor.getState().phonePanels.palette).toBe(true);
+  });
+
   it('gets out of the way of the plan on a phone once an object is picked', () => {
     useEditor.setState({ phonePanels: { palette: true, inspector: false } });
     render(<Palette />);

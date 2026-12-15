@@ -52,7 +52,8 @@ export default function Palette({ className = 'flex' }: { className?: string }) 
   const warehouse = useEditor((s) => s.plan.warehouse);
   const startDrag = useEditor((s) => s.startDrag);
   const setPhonePanelOpen = useEditor((s) => s.setPhonePanelOpen);
-  /** Picks an object; on a phone the list then gets out of the way of the plan. */
+  /** Picks an object by a click; on a phone the list then gets out of the way
+   * of the plan. Not on a drag start: hiding a drag's source cancels the drag. */
   const pick = (id: string) => { startDrag(id); setPhonePanelOpen('palette', false); };
   // The armed object's id, if any. The tool stays armed after a drop, so its
   // palette row is highlighted to show what a click will place.
@@ -76,7 +77,7 @@ export default function Palette({ className = 'flex' }: { className?: string }) 
 
   return (
     // The inner block keeps the desktop layout of the former block-level aside.
-    <aside data-panel="palette" className={`${className} w-72 shrink-0 flex-col overflow-y-auto border-r border-[var(--line)] p-3 phone:absolute phone:inset-y-0 phone:left-0 phone:z-40 phone:w-[min(18rem,85vw)] phone:bg-[var(--panel)] phone:shadow-lg`}>
+    <aside data-panel="palette" className={`${className} w-72 shrink-0 flex-col overflow-y-auto border-r border-[var(--line)] p-3 phone:absolute phone:inset-y-0 phone:left-0 phone:z-[45] phone:w-[min(18rem,85vw)] phone:bg-[var(--panel)] phone:shadow-lg`}>
       <div>
       {/* Above the objects, since what you own decides where you may build.
           Collapsed by default: it is set once. */}
@@ -123,7 +124,7 @@ export default function Palette({ className = 'flex' }: { className?: string }) 
                     // Firefox will not start a drag without data. Unused: the
                     // drop reads the store's `drag` state (set by startDrag).
                     event.dataTransfer.setData('text/plain', entry.id);
-                    pick(entry.id);
+                    startDrag(entry.id);
                   }}
                   onClick={() => pick(entry.id)}
                   aria-pressed={armedObjectId === entry.id}

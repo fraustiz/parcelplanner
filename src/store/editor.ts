@@ -722,7 +722,11 @@ const store = create<EditorState>((set, get) => {
     }
   },
   phonePanels: { palette: false, inspector: false },
-  setPhonePanelOpen: (panel, open) => set({ phonePanels: { ...get().phonePanels, [panel]: open } }),
+  setPhonePanelOpen: (panel, open) => {
+    // Every palette pick calls this: no new object, so no re-render, when nothing changes.
+    if (get().phonePanels[panel] === open) return;
+    set({ phonePanels: { ...get().phonePanels, [panel]: open } });
+  },
 
   realCountries: false,
   setRealCountries: (on) => {

@@ -264,7 +264,7 @@ export default function Inspector({ className = 'flex' }: { className?: string }
     const scope = plan.placements.filter((p) => (p.warehouse === 'workshop') === onBench);
     const inventory = countByObject(scope, catalogue, locale);
     return (
-      <aside data-panel="inspector" className={`${className} w-64 shrink-0 flex-col overflow-y-auto border-l border-[var(--line)] p-3 text-sm phone:absolute phone:inset-y-0 phone:right-0 phone:z-40 phone:w-[min(18rem,85vw)] phone:bg-[var(--panel)] phone:shadow-lg`}>
+      <aside data-panel="inspector" className={`${className} w-64 shrink-0 flex-col overflow-y-auto border-l border-[var(--line)] p-3 text-sm phone:absolute phone:inset-y-0 phone:right-0 phone:z-[45] phone:w-[min(18rem,85vw)] phone:bg-[var(--panel)] phone:shadow-lg`}>
         <SimStatsPanel locale={locale} />
       {LIVE_PREVIEW && <SimSettingsPanel locale={locale} />}
         {scope.length === 0 ? (
@@ -300,7 +300,7 @@ export default function Inspector({ className = 'flex' }: { className?: string }
   };
 
   return (
-    <aside data-panel="inspector" className={`${className} w-64 shrink-0 flex-col overflow-y-auto border-l border-[var(--line)] p-3 text-sm phone:absolute phone:inset-y-0 phone:right-0 phone:z-40 phone:w-[min(18rem,85vw)] phone:bg-[var(--panel)] phone:shadow-lg`}>
+    <aside data-panel="inspector" className={`${className} w-64 shrink-0 flex-col overflow-y-auto border-l border-[var(--line)] p-3 text-sm phone:absolute phone:inset-y-0 phone:right-0 phone:z-[45] phone:w-[min(18rem,85vw)] phone:bg-[var(--panel)] phone:shadow-lg`}>
       <SimStatsPanel locale={locale} />
       {LIVE_PREVIEW && <SimSettingsPanel locale={locale} />}
       {only && onlyEntry?.category === 'zone' ? (

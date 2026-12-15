@@ -98,10 +98,10 @@ describe('following a short link', () => {
 });
 
 describe('the side panels', () => {
-  /** Whether a panel shows in the desktop layout. Both are always rendered:
-   * classes decide which layout shows them (see panel-visibility.ts). */
+  /** Whether a panel shows in the desktop layout: rendered, and its classes
+   * show it there (see panel-visibility.ts). */
   const onDesktop = (panel: 'palette' | 'inspector') => {
-    const cls = document.querySelector(`aside[data-panel="${panel}"]`)!.className;
+    const cls = document.querySelector(`aside[data-panel="${panel}"]`)?.className ?? 'hidden';
     return cls.includes('desktop:flex') || /(^| )flex( |$)/.test(cls);
   };
   const desktopTab = (name: RegExp) =>
@@ -140,6 +140,25 @@ describe('side panels on a phone', () => {
     expect(useEditor.getState().phonePanels).toEqual({ palette: true, inspector: false });
     expect(useEditor.getState().panels).toEqual({ palette: true, inspector: true });
     expect(window.localStorage.getItem(PANELS_KEY)).toBeNull();
+  });
+
+  it('leaves the state alone when a phone panel is already as asked', () => {
+    const before = { palette: false, inspector: false };
+    useEditor.setState({ phonePanels: before });
+    useEditor.getState().setPhonePanelOpen('palette', false);
+    expect(useEditor.getState().phonePanels).toBe(before);
+  });
+
+  it('does not render a panel closed in both layouts', () => {
+    window.localStorage.setItem(PANELS_KEY, JSON.stringify({ palette: true, inspector: false }));
+    render(<Editor />);
+    expect(document.querySelector('aside[data-panel="inspector"]')).toBeNull();
+  });
+
+  it('keeps the phone panels and tabs under the top bar menus and dialogs', () => {
+    render(<Editor />);
+    const row = document.querySelector('aside[data-panel="palette"]')!.parentElement!;
+    expect(row.className).toContain('isolate');
   });
 
   it('shows each panel per layout: desktop by the saved state, phone by its own', () => {
