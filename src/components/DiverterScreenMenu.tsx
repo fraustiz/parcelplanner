@@ -85,10 +85,10 @@ export function ScreenMenu({
       if (ref.current?.contains(e.target as Node)) return;
       onClose();
     };
-    window.addEventListener('mousedown', onPointerDown, true);
+    window.addEventListener('pointerdown', onPointerDown, true);
     window.addEventListener('resize', onClose);
     return () => {
-      window.removeEventListener('mousedown', onPointerDown, true);
+      window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('resize', onClose);
     };
   }, [onClose]);

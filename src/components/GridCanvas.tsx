@@ -1644,34 +1644,34 @@ export default function GridCanvas() {
         </div>
       )}
 
-      {/* Play, pause and speed, at the foot of the canvas. */}
-      {/* Not on a phone: the site only shows a plan there, and the counts
-          live in the inspector, which a phone does not get either. */}
+      {/* Play, pause and speed, at the foot of the canvas. Small on a phone,
+          where every pixel of plan counts; each button still has a 44px touch
+          area, growing up and down only so it takes no taps meant for the plan. */}
       {LIVE_PREVIEW && (
-      <div className="absolute bottom-3 left-1/2 z-30 hidden -translate-x-1/2 desktop:flex items-center gap-1 rounded border border-[var(--line-strong)] bg-[var(--panel)]/95 px-1.5 py-1 shadow-lg">
+      <div className="absolute bottom-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded border border-[var(--line-strong)] bg-[var(--panel)]/95 px-1.5 py-1 shadow-lg phone:bottom-2 phone:gap-0 phone:px-0.5 phone:py-0.5">
         <button
           onClick={() => (playing ? setPlaying(false) : parcels.length > 0 ? setPlaying(true) : sendParcels())}
           aria-label={t(locale, playing ? 'sim.pause' : 'sim.play')}
           title={t(locale, playing ? 'sim.pause' : 'sim.play')}
-          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded px-2 py-1 leading-none text-[var(--text-faint)] hover:bg-[var(--raised)] hover:text-[var(--text-strong)] active:bg-[var(--raised-hover)] desktop:min-h-0 desktop:min-w-0"
+          className="inline-flex items-center justify-center rounded px-2 py-1 leading-none text-[var(--text-faint)] hover:bg-[var(--raised)] hover:text-[var(--text-strong)] active:bg-[var(--raised-hover)] relative phone:h-7 phone:min-w-6 phone:px-1 phone:before:absolute phone:before:inset-x-0 phone:before:-inset-y-2 phone:before:content-['']"
         >
-          {playing ? <Pause size={16} aria-hidden /> : <Play size={16} aria-hidden />}
+          {playing ? <Pause size={16} className="size-[13px] desktop:size-4" aria-hidden /> : <Play size={16} className="size-[13px] desktop:size-4" aria-hidden />}
         </button>
         <button
           onClick={stopParcels}
           aria-label={t(locale, 'sim.stop')}
           title={t(locale, 'sim.stop')}
-          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded px-2 py-1 leading-none text-[var(--text-faint)] hover:bg-[var(--raised)] hover:text-[var(--text-strong)] active:bg-[var(--raised-hover)] desktop:min-h-0 desktop:min-w-0"
+          className="inline-flex items-center justify-center rounded px-2 py-1 leading-none text-[var(--text-faint)] hover:bg-[var(--raised)] hover:text-[var(--text-strong)] active:bg-[var(--raised-hover)] relative phone:h-7 phone:min-w-6 phone:px-1 phone:before:absolute phone:before:inset-x-0 phone:before:-inset-y-2 phone:before:content-['']"
         >
-          <Square size={16} aria-hidden />
+          <Square size={16} className="size-[13px] desktop:size-4" aria-hidden />
         </button>
         <button
           onClick={() => setSpeed((s) => SPEEDS[(SPEEDS.indexOf(s as typeof SPEEDS[number]) + 1) % SPEEDS.length]!)}
           aria-label={t(locale, 'sim.speed')}
           title={t(locale, 'sim.speed')}
-          className="flex min-h-11 items-center gap-1 rounded px-2 py-1 font-mono text-xs leading-none text-[var(--text-faint)] hover:bg-[var(--raised)] hover:text-[var(--text-strong)] active:bg-[var(--raised-hover)] desktop:min-h-0"
+          className="flex items-center gap-1 rounded px-2 py-1 font-mono text-xs leading-none text-[var(--text-faint)] hover:bg-[var(--raised)] hover:text-[var(--text-strong)] active:bg-[var(--raised-hover)] phone:text-[10px] relative phone:h-7 phone:min-w-6 phone:px-1 phone:before:absolute phone:before:inset-x-0 phone:before:-inset-y-2 phone:before:content-['']"
         >
-          <FastForward size={16} aria-hidden />{speed}×
+          <FastForward size={16} className="size-[13px] desktop:size-4" aria-hidden />{speed}×
         </button>
       </div>
       )}

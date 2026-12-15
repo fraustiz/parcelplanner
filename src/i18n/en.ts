@@ -316,7 +316,6 @@ const en = {
   "import.saveExportsByHand": "sent by hand",
   "import.saveUnreadableWhy": "It is not a Parcel Simulator save, or it is damaged. Saves are in %LOCALAPPDATA%\\parcel\\Saved\\SaveGames, named Save1.sav, Save2.sav and so on.",
   "mobile.viewOnly": "Viewing only: editing needs a mouse and keyboard",
-  "mobile.hint": "Drag to move, pinch to zoom. Open on a computer to build.",
   "mobile.emptyTitle": "Plan your Parcel Simulator warehouse",
   "mobile.emptyBody": "Lay out conveyors, sorters and storage across both warehouses, and see what it costs before you spend a thing. Building needs a mouse and keyboard. Open ParcelPlanner on a computer to start.",
   "mobile.emptyShared": "A layout someone shares with you does open here: follow their link and you can look around it on your phone.",

@@ -174,3 +174,13 @@ describe('side panels on a phone', () => {
     expect(palette.className).not.toMatch(/(^| )hidden( |$)/);
   });
 });
+
+describe('the view-only notice on a phone', () => {
+  it('says it in one 24px line', () => {
+    useEditor.setState((s) => ({ plan: { ...s.plan, placements: [belt] } }));
+    render(<Editor />);
+    const note = screen.getByRole('note');
+    expect(note.className).toContain('h-6');
+    expect(note.textContent).toBe('Viewing only: editing needs a mouse and keyboard');
+  });
+});

@@ -316,7 +316,6 @@ const de: Record<keyof typeof en, string> = {
   "import.saveExportsByHand": "von Hand gesendet",
   "import.saveUnreadableWhy": "Es ist kein Parcel Simulator Spielstand oder er ist beschädigt. Spielstände liegen in %LOCALAPPDATA%\\parcel\\Saved\\SaveGames und heißen Save1.sav, Save2.sav und so weiter.",
   "mobile.viewOnly": "Nur ansehen: Bearbeiten braucht Maus und Tastatur",
-  "mobile.hint": "Ziehen zum Bewegen, mit zwei Fingern zoomen. Zum Bauen am Computer öffnen.",
   "mobile.emptyTitle": "Plane dein Parcel Simulator Lager",
   "mobile.emptyBody": "Leg Förderbänder, Sortierer und Lagerplatz in beiden Lagern an und sieh, was es kostet, bevor du etwas ausgibst. Bauen braucht Maus und Tastatur. Öffne ParcelPlanner am Computer, um loszulegen.",
   "mobile.emptyShared": "Ein Layout, das jemand mit dir teilt, öffnet sich hier trotzdem: Folge dem Link und schau es dir auf dem Handy an.",

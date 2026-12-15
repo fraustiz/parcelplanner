@@ -58,3 +58,14 @@ describe('the screen picker on a diverter', () => {
     expect(document.activeElement?.textContent).toBe('Road');
   });
 });
+
+describe('closing the screen menu on a phone', () => {
+  beforeEach(() => start(diverter(CARGO_DIVERTER, { diverterCargo: { left: 'Road' } })));
+
+  it('closes on a tap elsewhere', () => {
+    const onClose = vi.fn();
+    render(<DiverterScreenMenu placementId="d" screen={{ cell: 0, way: 'left' }} at={{ x: 10, y: 10 }} onClose={onClose} />);
+    fireEvent.pointerDown(document.body);
+    expect(onClose).toHaveBeenCalled();
+  });
+});

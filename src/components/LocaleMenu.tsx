@@ -33,8 +33,8 @@ export default function LocaleMenu({ className, inMenu = false }: { className: s
     const onPointerDown = (e: MouseEvent) => {
       if (!root.current?.contains(e.target as Node)) setOpen(false);
     };
-    window.addEventListener('mousedown', onPointerDown, true);
-    return () => window.removeEventListener('mousedown', onPointerDown, true);
+    window.addEventListener('pointerdown', onPointerDown, true);
+    return () => window.removeEventListener('pointerdown', onPointerDown, true);
   }, [open]);
 
   const onKey = (event: KeyboardEvent) => {

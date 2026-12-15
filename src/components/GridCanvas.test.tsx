@@ -2428,12 +2428,17 @@ describe('GridCanvas following parcels', () => {
     expect(screen.getByRole('button', { name: /speed/i })).toBeTruthy();
   });
 
-  it('keeps the controls off a phone, which only shows a plan', () => {
+  it('shows small controls on a phone too, each with a 44px touch area', () => {
     render(<GridCanvas />);
-    const bar = screen.getByRole('button', { name: /play/i }).parentElement!;
-    // Hidden in the phone layout, shown in the desktop one.
-    expect(bar.className.split(' ')).toEqual(expect.arrayContaining(['hidden', 'desktop:flex']));
-    expect(bar.className.split(' ')).not.toContain('flex');
+    const play = screen.getByRole('button', { name: /play/i });
+    const bar = play.parentElement!;
+    expect(bar.className.split(' ')).toContain('flex');
+    expect(bar.className.split(' ')).not.toContain('hidden');
+    expect(play.className).toContain('phone:h-7');
+    // 28px tall plus 8px above and below: 44px to tap, growing only up and down.
+    expect(play.className).toContain('phone:before:-inset-y-2');
+    expect(play.className).toContain('phone:before:inset-x-0');
+    expect(play.className).not.toMatch(/(^| )min-h-11( |$)/);
   });
 
   it('changes nothing in the plan, it only looks', () => {

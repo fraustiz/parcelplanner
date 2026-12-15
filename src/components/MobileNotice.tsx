@@ -13,12 +13,12 @@ export default function MobileNotice() {
   const locale = useEditor((s) => s.locale);
 
   return (
+    // One 24px line, to leave the plan as much room as it can get.
     <div
-      className="flex shrink-0 flex-col gap-0.5 border-b border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-xs desktop:hidden"
+      className="flex h-6 shrink-0 items-center truncate border-b border-[var(--line)] bg-[var(--panel)] px-3 text-[11px] text-[var(--text-strong)] desktop:hidden"
       role="note"
     >
-      <span className="font-medium text-[var(--text-strong)]">{t(locale, 'mobile.viewOnly')}</span>
-      <span className="text-[var(--text-faint)]">{t(locale, 'mobile.hint')}</span>
+      {t(locale, 'mobile.viewOnly')}
     </div>
   );
 }

@@ -134,3 +134,11 @@ describe('the context menu on a country door', () => {
     expect(screen.queryByRole('menuitem', { name: "This door's country…" })).toBeNull();
   });
 });
+
+describe('closing the menu on a phone', () => {
+  it('closes on a tap elsewhere, which sends a pointerdown and no mousedown', () => {
+    const onClose = menu();
+    fireEvent.pointerDown(document.body);
+    expect(onClose).toHaveBeenCalled();
+  });
+});
