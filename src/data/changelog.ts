@@ -26,21 +26,24 @@ export const RELEASES: Release[] = [
     date: '2026-12-15',
     text: {
       fr: {
-        title: 'Téléphone en paysage',
+        title: 'L\'éditeur sur téléphone',
         items: [
           'En paysage, un téléphone affiche maintenant le plan en plein écran, comme en portrait, au lieu de la mise en page d\'ordinateur.',
+          'Sur téléphone, la barre du haut tient sur une ligne : le reste passe dans un menu, la palette et l\'inspecteur s\'ouvrent depuis les bords, et le coût passe dans l\'inspecteur.',
         ],
       },
       en: {
-        title: 'Phones in landscape',
+        title: 'The editor on phones',
         items: [
           'In landscape, a phone now shows the plan full screen, as in portrait, instead of the desktop layout.',
+          'On phones, the top bar fits on one line: everything else moves into a menu, the palette and inspector open from the edges, and the cost moves into the inspector.',
         ],
       },
       de: {
-        title: 'Handy im Querformat',
+        title: 'Der Editor auf dem Handy',
         items: [
           'Im Querformat zeigt ein Handy den Plan jetzt im Vollbild wie im Hochformat, statt des Desktop-Layouts.',
+          'Auf dem Handy passt die obere Leiste in eine Zeile: der Rest wandert in ein Menü, Palette und Inspektor öffnen sich vom Rand, und die Kosten stehen im Inspektor.',
         ],
       },
     },
