@@ -15,7 +15,7 @@ export default function MobileNotice() {
   return (
     // One 24px line, to leave the plan as much room as it can get.
     <div
-      className="flex h-6 shrink-0 items-center truncate border-b border-[var(--line)] bg-[var(--panel)] px-3 text-[11px] text-[var(--text-strong)] desktop:hidden"
+      className="block h-6 shrink-0 truncate border-b border-[var(--line)] bg-[var(--panel)] px-3 text-[11px] leading-6 text-[var(--text-strong)] desktop:hidden"
       role="note"
     >
       {t(locale, 'mobile.viewOnly')}

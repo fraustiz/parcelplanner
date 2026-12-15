@@ -181,6 +181,8 @@ describe('the view-only notice on a phone', () => {
     render(<Editor />);
     const note = screen.getByRole('note');
     expect(note.className).toContain('h-6');
+    // A block, so a long text ends in an ellipsis instead of being cut.
+    expect(note.className.split(' ')).toEqual(expect.arrayContaining(['block', 'truncate']));
     expect(note.textContent).toBe('Viewing only: editing needs a mouse and keyboard');
   });
 });

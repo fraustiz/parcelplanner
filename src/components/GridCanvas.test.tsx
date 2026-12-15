@@ -2439,6 +2439,9 @@ describe('GridCanvas following parcels', () => {
     expect(play.className).toContain('phone:before:-inset-y-2');
     expect(play.className).toContain('phone:before:inset-x-0');
     expect(play.className).not.toMatch(/(^| )min-h-11( |$)/);
+    // Wide enough, and apart, so a thumb aimed at play does not stop the run.
+    expect(play.className).toContain('phone:min-w-8');
+    expect(bar.className).toContain('phone:gap-1');
   });
 
   it('changes nothing in the plan, it only looks', () => {
