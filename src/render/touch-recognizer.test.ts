@@ -174,4 +174,40 @@ describe('the touch recogniser', () => {
     expect(r.move([q(3, 0)])).toEqual([]);
     expect(r.up([])).toEqual([]);
   });
+
+  it('the drag threshold after a hold is measured from where the finger was held', () => {
+    const r = createTouchRecognizer();
+    r.down([p]);
+    r.elapse();
+    expect(r.move([q(6, 0)])).toEqual([]);
+    expect(r.move([q(5, 0)])).toEqual([]);
+    expect(r.move([q(6, 6)])).toEqual([
+      { kind: 'dragStart', at: p },
+      { kind: 'dragMove', at: q(6, 6) },
+    ]);
+  });
+
+  it('a touchcancel during a pinch, or on the finger left after it, starts afresh', () => {
+    const r = createTouchRecognizer();
+    r.down([p]);
+    r.down([p, q(50, 0)]);
+    expect(r.abort()).toEqual([]);
+    r.down([p]);
+    expect(r.up([])).toEqual([{ kind: 'tap', at: p }]);
+    r.down([p]);
+    r.down([p, q(50, 0)]);
+    r.up([p]);
+    expect(r.abort()).toEqual([]);
+    r.down([p]);
+    expect(r.up([])).toEqual([{ kind: 'tap', at: p }]);
+  });
+
+  it('a pinch move with the wrong number of fingers emits nothing, then the pinch resumes', () => {
+    const r = createTouchRecognizer();
+    r.down([p]);
+    r.down([p, q(50, 0)]);
+    expect(r.move([p])).toEqual([]);
+    expect(r.move([p, q(60, 0)])).toEqual([]);
+    expect(r.move([p, q(70, 0)])).toEqual([{ kind: 'pan', from: [p, q(60, 0)], to: [p, q(70, 0)] }]);
+  });
 });
