@@ -1,7 +1,8 @@
 /**
  * Which layout the editor uses: the phone one (no side panels, touch first) or the desktop one.
  * The single source for the `phone:` and `desktop:` Tailwind variants in src/app/globals.css
- * (layout-queries.test.ts keeps the two in step) and for `matchMedia` in code.
+ * (layout-queries.test.ts keeps the two in step), for the phone's 16 px field rule there
+ * (editor-layout.test.ts) and for `matchMedia` in code.
  *
  * A phone is a narrow screen, or a short one with a coarse pointer: landscape phones are
  * 667 to 932 px wide, so width alone gives them the desktop layout. The pointer test keeps a

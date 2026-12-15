@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { PHONE_QUERY } from '../layout-queries';
 
 /**
  * The editor decides phone or desktop layout with the `phone:` and `desktop:` variants
@@ -35,6 +36,8 @@ describe('fields on a phone', () => {
     }
     expect(depth).toBe(0);
     const rule = css.slice(marker);
-    expect(rule).toMatch(/@media \(width < 48rem\) or \(\(height <= 500px\) and \(pointer: coarse\)\) \{\s*input:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\):not\(\[type="range"\]\),\s*textarea \{\s*font-size: 16px;/);
+    // The same query as the phone variant, so the two never drift apart.
+    expect(rule).toContain(`@media ${PHONE_QUERY} {`);
+    expect(rule).toMatch(/\{\s*input:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\):not\(\[type="range"\]\),\s*textarea \{\s*font-size: 16px;/);
   });
 });

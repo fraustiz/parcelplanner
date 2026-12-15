@@ -1,7 +1,7 @@
 import sharp from 'sharp';
 
 /**
- * Builds the social card and the mobile preview from the contributed screenshot.
+ * Builds the social card and the structured-data screenshot from the contributed screenshot.
  *
  *   assets/social/og-card-source.png  (the clean source, kept untouched)
  *     -> public/og-card.png    1200x630, with the credit written on it
