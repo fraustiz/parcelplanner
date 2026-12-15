@@ -69,7 +69,7 @@ export function createTouchRecognizer(): TouchRecognizer {
         return [];
       }
       const abandoned = state.phase === 'held' || state.phase === 'dragging';
-      state = { phase: 'pinching', last: points };
+      state = { phase: 'pinching', last: points.slice(0, 2) };
       return abandoned ? [{ kind: 'cancel' }] : [];
     },
 
@@ -85,9 +85,12 @@ export function createTouchRecognizer(): TouchRecognizer {
         }
         case 'panning':
         case 'pinching': {
+          // A pinch follows its first two fingers: the camera maths knows one or two,
+          // so a resting palm or third finger must not stall it.
+          const to = state.phase === 'pinching' ? points.slice(0, 2) : points;
           const from = state.last;
-          state = { ...state, last: points };
-          return from.length === points.length ? [{ kind: 'pan', from, to: points }] : [];
+          state = { ...state, last: to };
+          return from.length === to.length ? [{ kind: 'pan', from, to }] : [];
         }
         case 'held': {
           const now = points[0]!;
@@ -112,7 +115,7 @@ export function createTouchRecognizer(): TouchRecognizer {
         // A pinch down to one finger leaves it inert; with two or more it goes on
         // from where they are now, so a lifted middle finger causes no jump.
         if (before.phase === 'pinching') {
-          state = points.length >= 2 ? { phase: 'pinching', last: points } : { phase: 'inert' };
+          state = points.length >= 2 ? { phase: 'pinching', last: points.slice(0, 2) } : { phase: 'inert' };
         }
         return [];
       }

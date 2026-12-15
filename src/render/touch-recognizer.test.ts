@@ -156,4 +156,22 @@ describe('the touch recogniser', () => {
     r.down([p, q(50, 0)]);
     expect(r.elapse()).toEqual([]);
   });
+
+  it('a pinch with three fingers follows the first two', () => {
+    const r = createTouchRecognizer();
+    r.down([p]);
+    r.down([p, q(50, 0)]);
+    r.down([p, q(50, 0), q(0, 50)]);
+    expect(r.move([p, q(60, 0), q(0, 60)])).toEqual([{ kind: 'pan', from: [p, q(50, 0)], to: [p, q(60, 0)] }]);
+  });
+
+  it('a hold called off by a second finger never becomes a press, lifted one finger at a time', () => {
+    const r = createTouchRecognizer();
+    r.down([p]);
+    r.elapse();
+    expect(r.down([p, q(50, 0)])).toEqual([{ kind: 'cancel' }]);
+    expect(r.up([p])).toEqual([]);
+    expect(r.move([q(3, 0)])).toEqual([]);
+    expect(r.up([])).toEqual([]);
+  });
 });
