@@ -338,6 +338,13 @@ describe('StatusBar and the workshop', () => {
 });
 
 describe('StatusBar on a phone', () => {
+  it('is not shown in the phone layout, where the inspector and the menu carry its content', () => {
+    const { container } = render(<StatusBar />);
+    const footer = container.querySelector('footer')!;
+    expect(footer.className).toMatch(/(^| )hidden( |$)/);
+    expect(footer.className).toContain('desktop:flex');
+  });
+
   it('wraps, keeps the issue total and leaves the per-problem breakdown to wider screens', () => {
     useEditor.setState((s) => ({
       locale: 'fr',

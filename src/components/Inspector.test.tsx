@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { render, cleanup, fireEvent, screen } from '@testing-library/react';
+import { render, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import Inspector from './Inspector';
 import { useEditor } from '@/store/editor';
 import { DEFAULT_SIM_SETTINGS, useSimStats } from '@/store/sim-stats';
@@ -283,6 +283,8 @@ describe('the inspector on a reserved zone', () => {
   it('has no price to show', () => {
     withPlacements([zone('z')], ['z']);
     const { container } = render(<Inspector />);
+    // The phone's plan status (cost of the whole warehouse) is not the zone's card.
+    container.querySelector('section[aria-label="Plan status"]')!.remove();
 
     expect(container.textContent).not.toContain('$');
   });
@@ -422,5 +424,22 @@ describe('the preview settings', () => {
     expect(settings.unlocked.has('serial')).toBe(false);
     expect(settings.unlocked.has('stamp')).toBe(true);
     expect(JSON.stringify(useEditor.getState().plan)).toBe(before);
+  });
+});
+
+describe('the inspector on a phone', () => {
+  it('carries the cost and the issues, in the phone layout only', () => {
+    withPlacements([belt('a', 0), belt('b', 0)]);
+    render(<Inspector className="flex" />);
+    const status = screen.getByRole('region', { name: 'Plan status' });
+    expect(status.className).toContain('desktop:hidden');
+    expect(within(status).getByText(/This warehouse: \$200/)).toBeTruthy();
+    expect(within(status).getByRole('button', { name: /issues found/ })).toBeTruthy();
+  });
+
+  it('carries it with an object selected too', () => {
+    withPlacements([belt('a', 0)], ['a']);
+    render(<Inspector className="flex" />);
+    expect(within(screen.getByRole('region', { name: 'Plan status' })).getByText(/This warehouse: \$100/)).toBeTruthy();
   });
 });

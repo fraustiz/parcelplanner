@@ -166,6 +166,8 @@ const en = {
   'issue.needs-headroom': 'Needs open space above: ground floor only, and not under the mezzanine',
 
   'status.issues': 'issues found',
+
+  'status.region': 'Plan status',
   'status.issuesHint': 'Click to show each object at fault on the plan, one at a time.',
 
   'share.copy': 'Copy share link',

@@ -10,6 +10,7 @@ import { planGeometry } from '@/data/plan-geometry';
 import { isZone, ZONE_PREFIX } from '@/core/zone';
 import { formatMoney, t, type Locale, type TranslationKey } from '@/i18n';
 import { useEditor } from '@/store/editor';
+import PlanStatus from './PlanStatus';
 import { UNLOCKABLE_CRITERIA, type Criterion } from '@/core/parcel-labels';
 import { DOOR_TIMER_SECONDS, EXPORT_TRUCK_PARCELS, PARCELS_PER_TRUCK } from '@/data/deliveries';
 import { isPauserOpen, LIVE_PREVIEW, PAUSERS, useSimStats } from '@/store/sim-stats';
@@ -265,6 +266,10 @@ export default function Inspector({ className = 'flex' }: { className?: string }
     const inventory = countByObject(scope, catalogue, locale);
     return (
       <aside data-panel="inspector" className={`${className} w-64 shrink-0 flex-col overflow-y-auto border-l border-[var(--line)] p-3 text-sm phone:absolute phone:inset-y-0 phone:right-0 phone:z-[45] phone:w-[min(18rem,85vw)] phone:bg-[var(--panel)] phone:shadow-lg`}>
+        {/* What the desktop's status bar shows; a phone has no status bar. */}
+        <section aria-label={t(locale, 'status.region')} className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-[var(--line)] pb-3 text-xs desktop:hidden [&>*]:ml-0">
+          <PlanStatus />
+        </section>
         <SimStatsPanel locale={locale} />
       {LIVE_PREVIEW && <SimSettingsPanel locale={locale} />}
         {scope.length === 0 ? (
@@ -301,6 +306,10 @@ export default function Inspector({ className = 'flex' }: { className?: string }
 
   return (
     <aside data-panel="inspector" className={`${className} w-64 shrink-0 flex-col overflow-y-auto border-l border-[var(--line)] p-3 text-sm phone:absolute phone:inset-y-0 phone:right-0 phone:z-[45] phone:w-[min(18rem,85vw)] phone:bg-[var(--panel)] phone:shadow-lg`}>
+      {/* What the desktop's status bar shows; a phone has no status bar. */}
+      <section aria-label={t(locale, 'status.region')} className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-[var(--line)] pb-3 text-xs desktop:hidden [&>*]:ml-0">
+        <PlanStatus />
+      </section>
       <SimStatsPanel locale={locale} />
       {LIVE_PREVIEW && <SimSettingsPanel locale={locale} />}
       {only && onlyEntry?.category === 'zone' ? (

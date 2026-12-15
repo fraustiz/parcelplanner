@@ -166,6 +166,8 @@ const de: Record<keyof typeof en, string> = {
   'issue.needs-headroom': 'Braucht freien Raum darüber: nur im Erdgeschoss und nicht unter dem Zwischengeschoss',
 
   'status.issues': 'Probleme gefunden',
+
+  'status.region': 'Planstatus',
   'status.issuesHint': 'Klicke, um die betroffenen Objekte nacheinander auf dem Plan zu zeigen.',
 
   'share.copy': 'Link zum Teilen kopieren',
