@@ -124,4 +124,36 @@ describe('the touch recogniser', () => {
     expect(r.waiting).toBe(false);
     expect(r.elapse()).toEqual([]);
   });
+
+  it('abort during a hold cancels it', () => {
+    const r = createTouchRecognizer();
+    r.down([p]);
+    r.elapse();
+    expect(r.abort()).toEqual([{ kind: 'cancel' }]);
+  });
+
+  it('a finger put back after a pinch pinches from the new points', () => {
+    const r = createTouchRecognizer();
+    r.down([p]);
+    r.down([p, q(50, 0)]);
+    r.up([p]);
+    expect(r.down([p, q(80, 0)])).toEqual([]);
+    expect(r.move([p, q(90, 0)])).toEqual([{ kind: 'pan', from: [p, q(80, 0)], to: [p, q(90, 0)] }]);
+  });
+
+  it('lifting a third finger leaves the pinch working', () => {
+    const r = createTouchRecognizer();
+    r.down([p]);
+    r.down([p, q(50, 0)]);
+    r.down([p, q(50, 0), q(0, 50)]);
+    expect(r.up([p, q(50, 0)])).toEqual([]);
+    expect(r.move([p, q(60, 0)])).toEqual([{ kind: 'pan', from: [p, q(50, 0)], to: [p, q(60, 0)] }]);
+  });
+
+  it('a second finger while deciding means no hold later', () => {
+    const r = createTouchRecognizer();
+    r.down([p]);
+    r.down([p, q(50, 0)]);
+    expect(r.elapse()).toEqual([]);
+  });
 });

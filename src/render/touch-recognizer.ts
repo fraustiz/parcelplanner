@@ -109,8 +109,11 @@ export function createTouchRecognizer(): TouchRecognizer {
     up(points) {
       const before = state;
       if (points.length > 0) {
-        // A pinch losing a finger leaves the other inert; anything else keeps going.
-        if (before.phase === 'pinching') state = { phase: 'inert' };
+        // A pinch down to one finger leaves it inert; with two or more it goes on
+        // from where they are now, so a lifted middle finger causes no jump.
+        if (before.phase === 'pinching') {
+          state = points.length >= 2 ? { phase: 'pinching', last: points } : { phase: 'inert' };
+        }
         return [];
       }
       state = { phase: 'idle' };

@@ -26,4 +26,9 @@ describe('edge scrolling', () => {
   it('does nothing on a canvas with no size', () => {
     expect(edgeScroll({ x: 0, y: 0 }, { width: 0, height: 0 })).toEqual({ dx: 0, dy: 0 });
   });
+
+  it('goes as far per second whatever the frame rate, without jumping after a stall', () => {
+    expect(edgeScroll({ x: 0, y: 150 }, size, 1000 / 120).dx).toBeCloseTo(-6, 1);
+    expect(edgeScroll({ x: 0, y: 150 }, size, 1000).dx).toBeCloseTo(-36, 1);
+  });
 });
