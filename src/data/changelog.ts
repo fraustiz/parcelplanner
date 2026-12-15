@@ -23,6 +23,29 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    date: '2026-12-15',
+    text: {
+      fr: {
+        title: 'Téléphone en paysage',
+        items: [
+          'En paysage, un téléphone affiche maintenant le plan en plein écran, comme en portrait, au lieu de la mise en page d\'ordinateur.',
+        ],
+      },
+      en: {
+        title: 'Phones in landscape',
+        items: [
+          'In landscape, a phone now shows the plan full screen, as in portrait, instead of the desktop layout.',
+        ],
+      },
+      de: {
+        title: 'Handy im Querformat',
+        items: [
+          'Im Querformat zeigt ein Handy den Plan jetzt im Vollbild wie im Hochformat, statt des Desktop-Layouts.',
+        ],
+      },
+    },
+  },
+  {
     date: '2026-12-14',
     text: {
       fr: {
