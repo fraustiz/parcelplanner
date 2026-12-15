@@ -253,7 +253,7 @@ export default function Share() {
         </button>
       )}
 
-      {/* On a phone too: an imported plan can be viewed there. */}
+      {/* On a phone too, where an imported plan is edited as on a computer. */}
       <button
         onClick={() => fileRef.current?.click()}
         className={TEXT_BUTTON}
@@ -262,7 +262,7 @@ export default function Share() {
       </button>
 
       {/* Export: the same download used when a plan is too big for a link.
-          Shown on a phone too, since saving a plan is a read. */}
+          Shown on a phone too. */}
       <button
         onClick={() => { download(); }}
         className={TEXT_BUTTON}
