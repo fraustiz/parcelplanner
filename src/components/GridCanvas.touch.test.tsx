@@ -524,6 +524,30 @@ describe('GridCanvas touch: edge scrolling', () => {
     }
   });
 
+  it('keeps the run under the finger while it scrolls, before any lift', () => {
+    // A tall offset, so a point in the wrong coordinates lands cells away.
+    const rect = stubRect(0, 200);
+    try {
+      const { canvas } = setup();
+      arm();
+      const start = useEditor.getState().viewCentre!;
+      fire(canvas, 'touchstart', [{ clientX: 160, clientY: 200 + 160 }]);
+      hold();
+      fire(canvas, 'touchmove', [{ clientX: 160, clientY: 200 + 315 }]);
+      frames(6);
+      // The finger is 155 px (4.8 cells) below the centre; the run trails it
+      // by at most the one frame the camera moves after it.
+      const centre = useEditor.getState().viewCentre!;
+      const deepest = Math.max(...placements().map((p) => p.cell.y));
+      expect(centre.y).toBeGreaterThan(start.y);
+      expect(deepest).toBeGreaterThanOrEqual(centre.y + 3);
+      expect(deepest).toBeLessThanOrEqual(centre.y + 5);
+      fire(canvas, 'touchend', []);
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
   it('scrolls toward the top edge of a canvas below a top bar', () => {
     const rect = stubRect(0, 44);
     try {
