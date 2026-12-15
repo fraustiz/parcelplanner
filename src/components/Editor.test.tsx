@@ -189,6 +189,11 @@ describe('the action bar', () => {
     expect(landscape?.closest('header')).not.toBeNull();
     // A tablet keeps the desktop layout but has no keys either: the top bar's one shows there.
     expect(landscape?.className).toContain('tablet:flex');
+    // It takes the room left on the line and scrolls, so a selection that
+    // adds buttons never wraps the top bar and moves the plan down.
+    const classes = landscape!.className.split(' ');
+    expect(classes).toEqual(expect.arrayContaining(['flex-1', 'min-w-0']));
+    expect(classes.some((c) => c.endsWith('flex-none'))).toBe(false);
   });
 });
 
