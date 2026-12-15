@@ -350,9 +350,9 @@ export default function GridCanvas() {
   const [hover, setHover] = useState<
     { placement?: Placement; note?: string; at: ClientPoint } | null
   >(null);
-  // Whether the card was opened by a tap rather than a mouse resting on it:
-  // such a card goes when its object leaves the selection or the plan.
-  const tapCardRef = useRef(false);
+  // The cell of a card opened by a tap rather than a mouse resting on it: such
+  // a card follows what is on that cell, and goes when the view moves.
+  const tapCardRef = useRef<Cell | null>(null);
 
   const catalogue = getCatalogue();
   // Exits that lead nowhere. Not on the bare workshop bench, where a module
@@ -1222,7 +1222,7 @@ export default function GridCanvas() {
       (note) => note.warehouse === plan.warehouse && note.floor === floor
         && note.cell.x === cell.x && note.cell.y === cell.y,
     );
-    tapCardRef.current = false;
+    tapCardRef.current = null;
     setHover(over || noted
       ? {
         placement: over,
@@ -1655,7 +1655,7 @@ export default function GridCanvas() {
         (note) => note.warehouse === plan.warehouse && note.floor === floor
           && note.cell.x === cell.x && note.cell.y === cell.y,
       );
-      tapCardRef.current = true;
+      tapCardRef.current = selected || noted ? cell : null;
       setHover(selected || noted ? { placement: selected, note: noted?.text, at } : null);
     },
     held: (at) => {
@@ -1726,18 +1726,33 @@ export default function GridCanvas() {
   const touchRef = useRef(touchHandlers);
   touchRef.current = touchHandlers;
 
-  // A tap-made card follows its object: it goes when Delete, Cut or Undo from
-  // the action bar takes it away, and shows it as it now is otherwise.
+  // A tap-made card follows its cell: Delete, Cut or Undo from the action bar
+  // takes its object or note away, an edit shows them as they now are.
+  useEffect(() => {
+    const cell = tapCardRef.current;
+    if (!cell) return;
+    setHover((card) => {
+      if (!card) return card;
+      const id = card.placement?.id;
+      const now = id === undefined ? undefined : plan.placements.find((p) => p.id === id);
+      const placement = now && selectedIds.includes(now.id) ? now : undefined;
+      const note = (plan.notes ?? []).find(
+        (n) => n.warehouse === plan.warehouse && n.floor === floor && n.cell.x === cell.x && n.cell.y === cell.y,
+      )?.text;
+      if (!placement && note === undefined) {
+        tapCardRef.current = null;
+        return null;
+      }
+      return placement === card.placement && note === card.note ? card : { ...card, placement, note };
+    });
+  }, [selectedIds, plan.placements, plan.notes, plan.warehouse, floor]);
+  // It is pinned to the point tapped, so it goes when the view moves under it
+  // (a jump to a dead end, a resize, a turned phone).
   useEffect(() => {
     if (!tapCardRef.current) return;
-    setHover((card) => {
-      const id = card?.placement?.id;
-      if (!card || id === undefined) return card;
-      const now = plan.placements.find((p) => p.id === id);
-      if (!now || !selectedIds.includes(id)) return null;
-      return now === card.placement ? card : { ...card, placement: now };
-    });
-  }, [selectedIds, plan.placements]);
+    tapCardRef.current = null;
+    setHover(null);
+  }, [camera, sizeTick]);
 
   // Touch, approach "1b": one finger pans, a tap clicks, a hold then a drag
   // lays a run, moves the selection or draws a box, a hold and lift opens the

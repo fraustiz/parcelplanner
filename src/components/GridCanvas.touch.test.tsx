@@ -448,6 +448,32 @@ describe('GridCanvas touch: paste, screens, card and notes', () => {
     expect(screen.getByRole('tooltip').textContent).toContain('90°');
   });
 
+  it('a card shown by a tap on a note goes when the note does', () => {
+    useEditor.setState((s) => ({
+      plan: { ...s.plan, notes: [{ id: 'n', warehouse: 'main', floor: 0, cell: { x: 3, y: 3 }, text: 'Hello' }] },
+    }));
+    const { canvas } = setup();
+    tap(canvas, pointFor({ x: 3, y: 3 }));
+    expect(screen.getByRole('tooltip').textContent).toContain('Hello');
+    act(() => { useEditor.setState((s) => ({ plan: { ...s.plan, notes: [] } })); });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('a card shown by a tap goes when the view jumps elsewhere', () => {
+    const rect = stubRect(0, 0);
+    try {
+      const { canvas } = setup([belt('a', 2, 3)]);
+      tap(canvas, pointFor({ x: 2, y: 3 }));
+      expect(screen.getByRole('tooltip')).toBeTruthy();
+      const before = useEditor.getState().viewCentre;
+      act(() => { useEditor.getState().showCell(0, { x: 60, y: 60 }); });
+      expect(useEditor.getState().viewCentre).not.toEqual(before);
+      expect(screen.queryByRole('tooltip')).toBeNull();
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
   it('touching the plan saves an open note', () => {
     const { canvas } = setup();
     longPress(canvas, pointFor({ x: 3, y: 3 }));
