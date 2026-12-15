@@ -69,7 +69,7 @@ export default function OpenSourceNotice() {
   return (
     <section
       aria-labelledby="open-source-title"
-      className="fixed bottom-10 left-3 z-50 w-[min(24rem,calc(100%-1.5rem))] rounded border border-[var(--line-strong)] bg-[var(--panel)] p-3 text-sm shadow-lg"
+      className="fixed bottom-10 phone:bottom-16 left-3 z-50 w-[min(24rem,calc(100%-1.5rem))] rounded border border-[var(--line-strong)] bg-[var(--panel)] p-3 text-sm shadow-lg"
     >
       <div className="mb-1.5 flex items-start justify-between gap-2">
         <h2 id="open-source-title" className="pt-0.5 font-semibold text-[var(--text-strong)]">

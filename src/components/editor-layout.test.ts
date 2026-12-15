@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
  */
 const EDITOR_COMPONENTS = [
   'Editor', 'TopBar', 'GridCanvas', 'StatusBar', 'Share', 'Publish', 'Palette', 'Inspector',
-  'MobileNotice', 'MobileEmptyState', 'ClearPlan', 'OpenSourceNotice',
+  'MobileNotice', 'MobileEmptyState', 'ClearPlan', 'OpenSourceNotice', 'ActionBar', 'PaletteIcon',
 ];
 
 const withoutComments = (source: string) =>

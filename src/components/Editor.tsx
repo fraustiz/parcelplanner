@@ -17,6 +17,7 @@ import { useIsPhone } from './use-is-phone';
 import SharedPlanPrompt from './SharedPlanPrompt';
 import StatusBar from './StatusBar';
 import TopBar from './TopBar';
+import ActionBar from './ActionBar';
 
 export default function Editor() {
   const setTheme = useEditor((s) => s.setTheme);
@@ -167,6 +168,8 @@ export default function Editor() {
           <Inspector className={panelVisibility(panels.inspector, phonePanels.inspector)} />
         )}
       </div>
+      {/* A phone held upright: the editing buttons under the plan, in thumb reach. */}
+      <ActionBar className="hidden phone-portrait:flex h-[52px] shrink-0 justify-center-safe border-t border-[var(--line)] bg-[var(--panel)]" />
       {/* Mounted on a desktop only: on a phone it is hidden, and the
           inspector works out the same figures. */}
       {!phone && <StatusBar />}

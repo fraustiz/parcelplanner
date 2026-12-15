@@ -16,6 +16,7 @@ import FooterLinks from './FooterLinks';
 import { useDialog } from './use-dialog';
 import { useIsPhone } from './use-is-phone';
 import { BURGER_ROW } from './burger-row';
+import ActionBar from './ActionBar';
 
 /**
  * Icons are drawn inline rather than set as emoji: an emoji looks different on
@@ -119,6 +120,10 @@ export default function TopBar() {
       {mismatch && (
         <span className="hidden text-[var(--warning)] desktop:inline">{t(locale, 'plan.versionMismatch')}</span>
       )}
+
+      {/* A phone held sideways: the editing buttons on the one line, where
+          the plan keeps its height. */}
+      <ActionBar className="hidden phone-landscape:flex min-w-0 flex-1 justify-end-safe" />
 
       <button
         ref={burgerRef}

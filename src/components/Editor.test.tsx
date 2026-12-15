@@ -193,3 +193,14 @@ describe('the view-only notice on a phone', () => {
     expect(note.textContent).toBe('Viewing only: editing needs a mouse and keyboard');
   });
 });
+
+describe('the action bar', () => {
+  it('the portrait bar sits under the plan and the landscape one in the top bar', () => {
+    render(<Editor />);
+    const bars = screen.getAllByRole('toolbar', { name: 'Editing tools' });
+    expect(bars).toHaveLength(2);
+    expect(bars.some((b) => b.className.includes('phone-portrait:flex'))).toBe(true);
+    const landscape = bars.find((b) => b.className.includes('phone-landscape:flex'));
+    expect(landscape?.closest('header')).not.toBeNull();
+  });
+});

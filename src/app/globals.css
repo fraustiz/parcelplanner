@@ -4,6 +4,8 @@
  * `or`, never a comma: Tailwind reads a comma here as a selector list and emits broken CSS. */
 @custom-variant phone (@media (width < 48rem) or ((height <= 500px) and (pointer: coarse)));
 @custom-variant desktop (@media (width >= 48rem) and ((height > 500px) or (not (pointer: coarse))));
+@custom-variant phone-portrait (@media ((width < 48rem) or ((height <= 500px) and (pointer: coarse))) and (orientation: portrait));
+@custom-variant phone-landscape (@media ((width < 48rem) or ((height <= 500px) and (pointer: coarse))) and (orientation: landscape));
 
 /*
  * One palette per theme, named by role rather than by shade, so components

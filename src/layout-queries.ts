@@ -11,3 +11,9 @@ export const PHONE_QUERY = '(width < 48rem) or ((height <= 500px) and (pointer: 
 
 /** Everything that is not a phone: PHONE_QUERY negated, written out. */
 export const DESKTOP_QUERY = '(width >= 48rem) and ((height > 500px) or (not (pointer: coarse)))';
+
+/** The phone layout held upright: the action bar sits under the plan. */
+export const PHONE_PORTRAIT_QUERY = `(${PHONE_QUERY}) and (orientation: portrait)`;
+
+/** The phone layout held sideways: the action bar sits in the top bar, where the height is. */
+export const PHONE_LANDSCAPE_QUERY = `(${PHONE_QUERY}) and (orientation: landscape)`;

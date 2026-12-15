@@ -2,15 +2,13 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { getCatalogue } from '@/data/catalogue';
-import { OBJECT_ICONS, PALETTE_ICON_OVERRIDES } from '@/data/icons';
-import { shapesFor, SHAPE_DIVISOR } from '@/data/shapes';
 import type { Category } from '@/core/types';
 import { t } from '@/i18n';
 import { useEditor } from '@/store/editor';
 import Expansions from './Expansions';
+import PaletteIcon from './PaletteIcon';
 import { useIsPhone } from './use-is-phone';
 import WorkshopSettings from './WorkshopSettings';
-import ObjectIcon from './ObjectIcon';
 import ScrollingLabel from './ScrollingLabel';
 
 /**
@@ -144,28 +142,7 @@ export default function Palette({ className = 'flex' }: { className?: string }) 
                   }`}
                 >
                   <span className="flex min-w-0 items-center gap-2">
-                    {/* A hand-drawn override in public/objects/, else the
-                        object's grid artwork (the usual case), else nothing. */}
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center">
-                      {PALETTE_ICON_OVERRIDES[entry.id] ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={PALETTE_ICON_OVERRIDES[entry.id]}
-                          alt=""
-                          width={24}
-                          height={24}
-                          className="h-6 w-6"
-                        />
-                      ) : shapesFor(entry.id, { locale })?.length ? (
-                        <ObjectIcon
-                          shapes={shapesFor(entry.id, { locale })!}
-                          divisor={SHAPE_DIVISOR}
-                          footprint={entry.footprint}
-                          iconPath={OBJECT_ICONS[entry.id]}
-                          className="h-6 w-6"
-                        />
-                      ) : null}
-                    </span>
+                    <PaletteIcon entry={entry} locale={locale} />
                     <ScrollingLabel text={entry.displayName[locale]} />
                   </span>
                   <span className="text-[var(--text-faint)]">
