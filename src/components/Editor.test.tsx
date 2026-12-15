@@ -98,32 +98,60 @@ describe('following a short link', () => {
 });
 
 describe('the side panels', () => {
-  const searchBox = () => screen.queryByPlaceholderText(/search/i);
+  /** Whether a panel shows in the desktop layout. Both are always rendered:
+   * classes decide which layout shows them (see panel-visibility.ts). */
+  const onDesktop = (panel: 'palette' | 'inspector') => {
+    const cls = document.querySelector(`aside[data-panel="${panel}"]`)!.className;
+    return cls.includes('desktop:flex') || /(^| )flex( |$)/.test(cls);
+  };
+  const desktopTab = (name: RegExp) =>
+    screen.getAllByRole('button', { name }).find((b) => b.className.includes('desktop:flex'))!;
 
   it('close and open again from the canvas edge', () => {
     render(<Editor />);
-    expect(searchBox()).not.toBeNull();
+    expect(onDesktop('palette')).toBe(true);
 
-    fireEvent.click(screen.getByRole('button', { name: /hide the object list/i }));
-    expect(searchBox()).toBeNull();
+    fireEvent.click(desktopTab(/hide the object list/i));
+    expect(onDesktop('palette')).toBe(false);
 
-    fireEvent.click(screen.getByRole('button', { name: /show the object list/i }));
-    expect(searchBox()).not.toBeNull();
+    fireEvent.click(desktopTab(/show the object list/i));
+    expect(onDesktop('palette')).toBe(true);
   });
 
   it('close the inspector on the right the same way', () => {
-    const { container } = render(<Editor />);
-    const asides = () => container.querySelectorAll('aside').length;
-    const before = asides();
-    fireEvent.click(screen.getByRole('button', { name: /hide the side panel/i }));
-    expect(asides()).toBe(before - 1);
-    expect(screen.getByRole('button', { name: /show the side panel/i }).getAttribute('aria-expanded')).toBe('false');
+    render(<Editor />);
+    fireEvent.click(desktopTab(/hide the side panel/i));
+    expect(onDesktop('inspector')).toBe(false);
+    expect(desktopTab(/show the side panel/i).getAttribute('aria-expanded')).toBe('false');
   });
 
   it('come back as they were left, from this browser', () => {
     window.localStorage.setItem(PANELS_KEY, JSON.stringify({ palette: false, inspector: true }));
     render(<Editor />);
-    expect(searchBox()).toBeNull();
-    expect(screen.getByRole('button', { name: /show the object list/i })).toBeTruthy();
+    expect(onDesktop('palette')).toBe(false);
+    expect(desktopTab(/show the object list/i)).toBeTruthy();
+  });
+});
+
+describe('side panels on a phone', () => {
+  it('opens a phone panel without saving it or touching the desktop panels', () => {
+    useEditor.setState({ panels: { palette: true, inspector: true }, phonePanels: { palette: false, inspector: false } });
+    useEditor.getState().setPhonePanelOpen('palette', true);
+    expect(useEditor.getState().phonePanels).toEqual({ palette: true, inspector: false });
+    expect(useEditor.getState().panels).toEqual({ palette: true, inspector: true });
+    expect(window.localStorage.getItem(PANELS_KEY)).toBeNull();
+  });
+
+  it('shows each panel per layout: desktop by the saved state, phone by its own', () => {
+    useEditor.setState({ phonePanels: { palette: false, inspector: false } });
+    render(<Editor />);
+    const palette = document.querySelector('aside[data-panel="palette"]')!;
+    expect(palette.className).toContain('desktop:flex');
+    expect(palette.className).not.toContain('phone:flex');
+    const phoneTab = screen.getAllByRole('button', { name: 'Show the object list' })
+      .find((b) => b.className.includes('phone:flex'))!;
+    fireEvent.click(phoneTab);
+    expect(palette.className).toMatch(/(^| )flex( |$)/);
+    expect(palette.className).not.toMatch(/(^| )hidden( |$)/);
   });
 });

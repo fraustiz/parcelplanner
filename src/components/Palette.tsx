@@ -46,10 +46,14 @@ function rememberFolded(folded: ReadonlySet<string>): void {
   }
 }
 
-export default function Palette() {
+/** `className` shows or hides it per layout (see panel-visibility.ts). */
+export default function Palette({ className = 'flex' }: { className?: string }) {
   const locale = useEditor((s) => s.locale);
   const warehouse = useEditor((s) => s.plan.warehouse);
   const startDrag = useEditor((s) => s.startDrag);
+  const setPhonePanelOpen = useEditor((s) => s.setPhonePanelOpen);
+  /** Picks an object; on a phone the list then gets out of the way of the plan. */
+  const pick = (id: string) => { startDrag(id); setPhonePanelOpen('palette', false); };
   // The armed object's id, if any. The tool stays armed after a drop, so its
   // palette row is highlighted to show what a click will place.
   const armedObjectId = useEditor((s) => s.drag?.objectId);
@@ -71,7 +75,9 @@ export default function Palette() {
   }, [locale, query]);
 
   return (
-    <aside className="hidden w-72 shrink-0 overflow-y-auto border-r border-[var(--line)] p-3 desktop:block">
+    // The inner block keeps the desktop layout of the former block-level aside.
+    <aside data-panel="palette" className={`${className} w-72 shrink-0 flex-col overflow-y-auto border-r border-[var(--line)] p-3 phone:absolute phone:inset-y-0 phone:left-0 phone:z-40 phone:w-[min(18rem,85vw)] phone:bg-[var(--panel)] phone:shadow-lg`}>
+      <div>
       {/* Above the objects, since what you own decides where you may build.
           Collapsed by default: it is set once. */}
       <Expansions />
@@ -117,9 +123,9 @@ export default function Palette() {
                     // Firefox will not start a drag without data. Unused: the
                     // drop reads the store's `drag` state (set by startDrag).
                     event.dataTransfer.setData('text/plain', entry.id);
-                    startDrag(entry.id);
+                    pick(entry.id);
                   }}
-                  onClick={() => startDrag(entry.id)}
+                  onClick={() => pick(entry.id)}
                   aria-pressed={armedObjectId === entry.id}
                   className={`flex w-full cursor-grab items-center justify-between rounded px-2 py-1 text-left text-sm hover:bg-[var(--panel)] ${
                     armedObjectId === entry.id ? 'bg-[var(--tint-accent)] ring-1 ring-inset ring-[var(--accent)]' : ''
@@ -159,6 +165,7 @@ export default function Palette() {
           </ul>
         </details>
       ))}
+      </div>
     </aside>
   );
 }

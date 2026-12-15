@@ -12,6 +12,7 @@ import MobileEmptyState from './MobileEmptyState';
 import MobileNotice from './MobileNotice';
 import OpenSourceNotice from './OpenSourceNotice';
 import Palette from './Palette';
+import { panelVisibility } from './panel-visibility';
 import SharedPlanPrompt from './SharedPlanPrompt';
 import StatusBar from './StatusBar';
 import TopBar from './TopBar';
@@ -28,6 +29,8 @@ export default function Editor() {
   /** Where following a shared link stands: fetching it, or failed to open. */
   const panels = useEditor((s) => s.panels);
   const setPanelOpen = useEditor((s) => s.setPanelOpen);
+  const phonePanels = useEditor((s) => s.phonePanels);
+  const setPhonePanelOpen = useEditor((s) => s.setPhonePanelOpen);
   const [link, setLink] = useState<'none' | 'loading' | 'failed'>('none');
 
   useEffect(() => {
@@ -109,14 +112,17 @@ export default function Editor() {
     <div className="flex h-dvh flex-col">
       <TopBar />
       {!empty && <MobileNotice />}
-      <div className="flex min-h-0 flex-1">
-        {panels.palette && <Palette />}
+      {/* Relative: on a phone the panels lie over the plan. */}
+      <div className="relative flex min-h-0 flex-1">
+        <Palette className={panelVisibility(panels.palette, phonePanels.palette)} />
         <main className="relative min-w-0 flex-1">
           <GridCanvas />
-          {/* Close or open each side panel, from the edge it sits on. Desktop
-              only: a phone shows neither. */}
-          <PanelToggle side="left" open={panels.palette} onToggle={() => setPanelOpen('palette', !panels.palette)} />
-          <PanelToggle side="right" open={panels.inspector} onToggle={() => setPanelOpen('inspector', !panels.inspector)} />
+          {/* Close or open each side panel, from the edge it sits on. Each
+              layout has its own tabs, bound to its own panel state. */}
+          <PanelToggle layout="desktop" side="left" open={panels.palette} onToggle={() => setPanelOpen('palette', !panels.palette)} />
+          <PanelToggle layout="desktop" side="right" open={panels.inspector} onToggle={() => setPanelOpen('inspector', !panels.inspector)} />
+          <PanelToggle layout="phone" side="left" open={phonePanels.palette} onToggle={() => setPhonePanelOpen('palette', !phonePanels.palette)} />
+          <PanelToggle layout="phone" side="right" open={phonePanels.inspector} onToggle={() => setPhonePanelOpen('inspector', !phonePanels.inspector)} />
           {/* Covers the blank grid on a phone; held back while a shared plan
               is loading. */}
           {empty && link !== 'loading' && <MobileEmptyState />}
@@ -145,7 +151,7 @@ export default function Editor() {
             </div>
           )}
         </main>
-        {panels.inspector && <Inspector />}
+        <Inspector className={panelVisibility(panels.inspector, phonePanels.inspector)} />
       </div>
       <StatusBar />
       <SharedPlanPrompt />
@@ -154,8 +160,24 @@ export default function Editor() {
   );
 }
 
+/** Where each layout's tab sits. On a phone an open panel lies over the plan,
+ * so its tab moves to the panel's inner edge to stay reachable. */
+function tabPlace(layout: 'desktop' | 'phone', side: 'left' | 'right', open: boolean): string {
+  if (layout === 'desktop') {
+    return side === 'left'
+      ? 'hidden desktop:flex left-0 z-30 px-0.5 py-3 rounded-r border-l-0'
+      : 'hidden desktop:flex right-0 z-30 px-0.5 py-3 rounded-l border-r-0';
+  }
+  if (side === 'left') {
+    return `hidden phone:flex z-50 h-14 w-[22px] rounded-r border-l-0 ${open ? 'left-[min(18rem,85vw)]' : 'left-0'}`;
+  }
+  return `hidden phone:flex z-50 h-14 w-[22px] rounded-l border-r-0 ${open ? 'right-[min(18rem,85vw)]' : 'right-0'}`;
+}
+
 /** A tab on the canvas edge that closes or opens the panel beside it. */
-function PanelToggle({ side, open, onToggle }: { side: 'left' | 'right'; open: boolean; onToggle: () => void }) {
+function PanelToggle({ layout, side, open, onToggle }: {
+  layout: 'desktop' | 'phone'; side: 'left' | 'right'; open: boolean; onToggle: () => void;
+}) {
   const locale = useEditor((s) => s.locale);
   const label = t(locale, side === 'left'
     ? (open ? 'panel.hidePalette' : 'panel.showPalette')
@@ -170,7 +192,7 @@ function PanelToggle({ side, open, onToggle }: { side: 'left' | 'right'; open: b
       aria-label={label}
       aria-expanded={open}
       title={label}
-      className={`absolute top-1/2 z-30 hidden -translate-y-1/2 items-center justify-center border border-[var(--line-strong)] bg-[var(--panel)] px-0.5 py-3 text-[var(--text-faint)] shadow hover:bg-[var(--raised)] hover:text-[var(--text-strong)] active:bg-[var(--raised-hover)] desktop:flex ${side === 'left' ? 'left-0 rounded-r border-l-0' : 'right-0 rounded-l border-r-0'}`}
+      className={`absolute top-1/2 -translate-y-1/2 items-center justify-center border border-[var(--line-strong)] bg-[var(--panel)] text-[var(--text-faint)] shadow hover:bg-[var(--raised)] hover:text-[var(--text-strong)] active:bg-[var(--raised-hover)] ${tabPlace(layout, side, open)}`}
     >
       <Icon size={16} aria-hidden />
     </button>

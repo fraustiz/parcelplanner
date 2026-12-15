@@ -238,6 +238,9 @@ interface EditorState {
   /** The object list (left) and the inspector (right), each closable. Saved per browser. */
   panels: Panels;
   setPanelOpen: (panel: keyof Panels, open: boolean) => void;
+  /** The same panels in the phone layout: never saved, so they start closed on every load. */
+  phonePanels: Panels;
+  setPhonePanelOpen: (panel: keyof Panels, open: boolean) => void;
   loadPlan: (plan: Plan) => void;
   /**
    * Counts the plans loaded whole (an import, a shared link, a cleared plan),
@@ -718,6 +721,8 @@ const store = create<EditorState>((set, get) => {
       // Storage refused: the choice still applies for this visit.
     }
   },
+  phonePanels: { palette: false, inspector: false },
+  setPhonePanelOpen: (panel, open) => set({ phonePanels: { ...get().phonePanels, [panel]: open } }),
 
   realCountries: false,
   setRealCountries: (on) => {

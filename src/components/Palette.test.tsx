@@ -47,6 +47,13 @@ describe('Palette', () => {
     expect(within(row).getByText('?')).toBeTruthy();
   });
 
+  it('gets out of the way of the plan on a phone once an object is picked', () => {
+    useEditor.setState({ phonePanels: { palette: true, inspector: false } });
+    render(<Palette />);
+    fireEvent.click(screen.getByText('Straight Conveyor'));
+    expect(useEditor.getState().phonePanels.palette).toBe(false);
+  });
+
   it('starts a drag when an item is clicked', () => {
     render(<Palette />);
     screen.getByText('Straight Conveyor').click();
