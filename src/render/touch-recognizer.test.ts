@@ -5,6 +5,20 @@ const p = { x: 100, y: 100 };
 const q = (dx: number, dy: number) => ({ x: 100 + dx, y: 100 + dy });
 
 describe('the touch recogniser', () => {
+  it('a finger landing on a hold-drag whose end was lost calls it off first', () => {
+    const r = createTouchRecognizer();
+    r.down([p]);
+    r.elapse();
+    r.move([q(20, 0)]);
+    // No up(): the browser dropped the touchend.
+    expect(r.down([q(50, 50)])).toEqual([{ kind: 'cancel' }]);
+    expect(r.waiting).toBe(true);
+    const held = createTouchRecognizer();
+    held.down([p]);
+    held.elapse();
+    expect(held.down([q(50, 50)])).toEqual([{ kind: 'cancel' }]);
+  });
+
   it('a still finger lifted before the hold is a tap', () => {
     const r = createTouchRecognizer();
     expect(r.down([p])).toEqual([]);

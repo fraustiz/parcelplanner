@@ -1846,12 +1846,19 @@ export default function GridCanvas() {
       play(recognizer.abort());
       setHoldRing(null);
     };
+    // A page sent to the background mid-gesture may never get its touchend:
+    // the gesture is called off rather than left running.
+    const onHidden = () => {
+      if (document.hidden) onCancel();
+    };
 
     canvas.addEventListener('touchstart', onStart, { passive: false });
     canvas.addEventListener('touchmove', onMove, { passive: false });
     canvas.addEventListener('touchend', onEnd);
     canvas.addEventListener('touchcancel', onCancel);
+    document.addEventListener('visibilitychange', onHidden);
     return () => {
+      document.removeEventListener('visibilitychange', onHidden);
       if (timer !== null) clearTimeout(timer);
       canvas.removeEventListener('touchstart', onStart);
       canvas.removeEventListener('touchmove', onMove);

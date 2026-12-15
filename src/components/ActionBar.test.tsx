@@ -72,6 +72,16 @@ describe('the action bar', () => {
     expect(placement('a')!.rotation).toBe(0);
   });
 
+  it('rotate keeps a pending paste centred where it was aimed', () => {
+    const row = [0, 1, 2, 3].map((x) => ({ objectId: BELT, cell: { x, y: 0 }, rotation: 0 as const, tier: 1 }));
+    // Centred on (4,4): the corner is (2,4).
+    useEditor.setState({ clipboard: row, pasteAt: { x: 2, y: 4 } });
+    bar();
+    fireEvent.click(button('Rotate'));
+    // Now a column of four, still centred on (4,4).
+    expect(useEditor.getState().pasteAt).toEqual({ x: 4, y: 2 });
+  });
+
   it('rotate turns the armed object', () => {
     useEditor.getState().startDrag(BELT);
     bar();

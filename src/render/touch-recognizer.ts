@@ -63,12 +63,13 @@ export function createTouchRecognizer(): TouchRecognizer {
 
     down(points) {
       if (points.length === 0) return [];
-      if (points.length === 1) {
-        // A first finger: anything else (an inert finger) cannot be here with one point.
-        state = { phase: 'pending', start: points[0]! };
-        return [];
-      }
       const abandoned = state.phase === 'held' || state.phase === 'dragging';
+      if (points.length === 1) {
+        // A first finger. A hold or drag still running means the browser lost
+        // its end (no touchend or touchcancel): it is called off first.
+        state = { phase: 'pending', start: points[0]! };
+        return abandoned ? [{ kind: 'cancel' }] : [];
+      }
       state = { phase: 'pinching', last: points.slice(0, 2) };
       return abandoned ? [{ kind: 'cancel' }] : [];
     },

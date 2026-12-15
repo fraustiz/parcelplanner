@@ -300,6 +300,34 @@ describe('GridCanvas touch: a second finger and other interruptions', () => {
     expect(placements()).toEqual([]);
   });
 
+  it('a run whose touchend was lost is undone when the next finger lands', () => {
+    const { canvas } = setup();
+    arm();
+    fire(canvas, 'touchstart', [pointFor({ x: 2, y: 3 })]);
+    hold();
+    fire(canvas, 'touchmove', [pointFor({ x: 5, y: 3 })]);
+    expect(placements().length).toBeGreaterThan(0);
+    fire(canvas, 'touchstart', [pointFor({ x: 9, y: 9 })]);
+    expect(placements()).toEqual([]);
+    expect(useEditor.getState().gestureBusy).toBe(false);
+  });
+
+  it('a run is undone when the page is hidden mid-drag', () => {
+    const { canvas } = setup();
+    arm();
+    fire(canvas, 'touchstart', [pointFor({ x: 2, y: 3 })]);
+    hold();
+    fire(canvas, 'touchmove', [pointFor({ x: 5, y: 3 })]);
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    try {
+      act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    } finally {
+      hidden.mockRestore();
+    }
+    expect(placements()).toEqual([]);
+    expect(useEditor.getState().gestureBusy).toBe(false);
+  });
+
   it('unmounting during a hold leaves no timer', () => {
     const { canvas, unmount } = setup();
     fire(canvas, 'touchstart', [pointFor({ x: 2, y: 3 })]);

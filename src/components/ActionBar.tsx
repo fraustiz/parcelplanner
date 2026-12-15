@@ -49,8 +49,15 @@ export default function ActionBar({ className }: { className: string }) {
   // object, then the selection, as R and X do.
   const rotate = () => {
     const s = useEditor.getState();
-    if (s.pasteAt) s.setClipboard(turnedShape(s.clipboard, catalogue, 1));
-    else if (s.drag) s.rotateDrag(1);
+    if (s.pasteAt) {
+      // Turned about its centre: the ghost stays on the cell it was aimed at
+      // (a finger aims a paste by its middle; see centredCorner).
+      const offset = centredCorner(s.clipboard, catalogue, { x: 0, y: 0 });
+      const centre = { x: s.pasteAt.x - offset.x, y: s.pasteAt.y - offset.y };
+      const turned = turnedShape(s.clipboard, catalogue, 1);
+      s.setClipboard(turned);
+      s.setPasteAt(centredCorner(turned, catalogue, centre));
+    } else if (s.drag) s.rotateDrag(1);
     else s.rotateSelection(1, catalogue, unlocked());
   };
   const mirror = () => {
