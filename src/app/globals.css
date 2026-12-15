@@ -1,5 +1,10 @@
 @import 'tailwindcss';
 
+/* Phone or desktop layout for the editor; the queries live in src/layout-queries.ts. Joined with
+ * `or`, never a comma: Tailwind reads a comma here as a selector list and emits broken CSS. */
+@custom-variant phone (@media (width < 48rem) or ((height <= 500px) and (pointer: coarse)));
+@custom-variant desktop (@media (width >= 48rem) and ((height > 500px) or (not (pointer: coarse))));
+
 /*
  * One palette per theme, named by role rather than by shade, so components
  * never hard-code a colour. `--panel` is the chrome around the canvas;
