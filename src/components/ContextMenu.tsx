@@ -17,6 +17,10 @@ export interface MenuAnchor {
   /** The grid cell it was opened over. A note belongs to a cell, not to the
    * selection, so it can go on empty floor too. */
   cell: Cell;
+  /** Opened by a long press: the menu grows the rows a phone has no keys for. */
+  touch?: boolean;
+  /** Opened over empty ground rather than an object. */
+  ground?: boolean;
 }
 
 /** Roughly the menu's size, to keep it inside the viewport near an edge. An

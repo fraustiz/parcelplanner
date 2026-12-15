@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { FastForward, Pause, Play, Square } from 'lucide-react';
 import { cellsBetween, centredAnchor, coveredCells, displayColumn, displayRow, emitDirection, joinerOrientation, orientationFor, rotatedAboutCentre, splitterOrientation, warehouseDimensions, type Orientation, type Step } from '@/core/grid';
-import { flippedShape, pastedAt, turnedShape } from '@/core/clipboard';
+import { centredCorner, flippedShape, pastedAt, turnedShape } from '@/core/clipboard';
 import { clampedCell, floorBounds, pickedSelection, placementAt, steppedCursor } from '@/core/cursor';
 import { CARGO_DIVERTER, COUNTRY_DIVERTER, diverterScreens, screenAt, type Way } from '@/core/diverters';
 import { deadEnds } from '@/core/dead-ends';
@@ -31,6 +31,7 @@ import { cameraShowing, cameraZoomedAt, CELL_PX, screenToCell, worldToScreen, ty
 import { createFrameScheduler } from '@/render/frame-scheduler';
 import { blackenIcon, toDraw2D } from '@/render/canvas-draw';
 import { cameraAfterTouch, MAX_ZOOM, MIN_ZOOM, type TouchPoint } from '@/render/touch-gestures';
+import { createTouchRecognizer, HOLD_MS, type Gesture } from '@/render/touch-recognizer';
 import { drawScene, DARK_SCENE, LIGHT_SCENE, type HighlightState } from '@/render/renderer';
 import { draggedPlacement, useEditor, type MarqueeState } from '@/store/editor';
 import { isPauserOpen, LIVE_PREVIEW, PAUSERS, useSimStats } from '@/store/sim-stats';
@@ -43,6 +44,36 @@ import HoverCard from './HoverCard';
 /** A point in client (viewport) pixel coordinates, as carried by both React
  * mouse and drag events. */
 interface ClientPoint { clientX: number; clientY: number }
+/** What the pointer handlers read from an event: a mouse event, or one built
+ * from a touch gesture (see `left`). */
+type PointerInput = ClientPoint & {
+  button: number;
+  altKey: boolean;
+  shiftKey: boolean;
+  ctrlKey: boolean;
+  preventDefault: () => void;
+};
+/** A left click at `at`, as a touch gesture plays it. `add` stands for Shift. */
+const left = (at: ClientPoint, add = false): PointerInput => ({
+  clientX: at.clientX,
+  clientY: at.clientY,
+  button: 0,
+  altKey: false,
+  shiftKey: add,
+  ctrlKey: false,
+  preventDefault() {},
+});
+/** What a touch gesture does, one handler per kind; points are client coordinates. */
+interface TouchHandlers {
+  pan: (from: TouchPoint[], to: TouchPoint[]) => void;
+  tap: (at: ClientPoint) => void;
+  held: () => void;
+  dragStart: (at: ClientPoint) => void;
+  dragMove: (at: ClientPoint) => void;
+  dragEnd: (at: ClientPoint) => void;
+  press: (at: ClientPoint) => void;
+  cancel: () => void;
+}
 
 /** Game seconds the preview advances per step. Each parcel keeps its own
  * timing inside a step (see stepSim), so this only sets how often the belts
@@ -266,6 +297,10 @@ export default function GridCanvas() {
   const paste = useEditor((s) => s.paste);
   const deleteSelection = useEditor((s) => s.deleteSelection);
   const collapseUndo = useEditor((s) => s.collapseUndo);
+  const addMode = useEditor((s) => s.addMode);
+  const setGestureBusy = useEditor((s) => s.setGestureBusy);
+  const markHistory = useEditor((s) => s.markHistory);
+  const rollBack = useEditor((s) => s.rollBack);
   const notice = useEditor((s) => s.notice);
   const refuse = useEditor((s) => s.refuse);
 
@@ -1024,7 +1059,7 @@ export default function GridCanvas() {
     });
   };
 
-  const onMouseDown = (event: React.MouseEvent) => {
+  const onMouseDown = (event: PointerInput) => {
     setShowCursor(false);
     if (event.button === 1) {
       event.preventDefault(); // stop the browser's middle-click autoscroll icon
@@ -1086,7 +1121,7 @@ export default function GridCanvas() {
     startMarquee(cellAt(event));
   };
 
-  const onMouseMove = (event: React.MouseEvent) => {
+  const onMouseMove = (event: PointerInput) => {
     pointerCellRef.current = cellAt(event);
     // Keeps the pending paste under the cursor. Compared first, so moving
     // within one cell does not re-render.
@@ -1110,7 +1145,9 @@ export default function GridCanvas() {
       }));
       return;
     }
-    if (marquee) {
+    // Read from the store: a touch drag starts the box and moves it in one
+    // batch, before this closure's `marquee` is re-rendered.
+    if (useEditor.getState().marquee) {
       moveMarquee(cellAt(event));
       // Hide the hover card during a box selection, or it would freeze over it.
       setHover(null);
@@ -1193,7 +1230,7 @@ export default function GridCanvas() {
       : null);
   };
 
-  const onMouseUp = (event: React.MouseEvent) => {
+  const onMouseUp = (event: PointerInput) => {
     // Middle button: a press that travelled was a pan; one that stayed put picks.
     if (event.button === 1) {
       const pan = panRef.current;
@@ -1285,7 +1322,7 @@ export default function GridCanvas() {
     if (drag) moveDrag(null);
   };
 
-  const onClick = (event: React.MouseEvent) => {
+  const onClick = (event: PointerInput) => {
     // The tail of a box selection or drag (see onMouseUp), not a click.
     if (swallowNextClickRef.current) {
       swallowNextClickRef.current = false;
@@ -1530,56 +1567,153 @@ export default function GridCanvas() {
     return () => canvas.removeEventListener('wheel', onWheelNative);
   }, []);
 
-  // Touch: pan with one finger, pinch with two. Native { passive: false }
-  // listeners, like the wheel. preventDefault() also stops the synthetic
-  // mouse events that follow a touch, which would place and select, so touch
-  // stays view-only.
+  // Touch, read by the native listeners below. Reassigned on every render, so
+  // the listeners, attached once, always run this render's closures.
+  // The history as it stood when a hold-drag began, so a second finger or a
+  // touchcancel can call off the run it laid.
+  const gestureMarkRef = useRef<ReturnType<typeof markHistory> | null>(null);
+  const clientOf = (point: TouchPoint): ClientPoint => ({ clientX: point.x, clientY: point.y });
+  const pastingCell = (at: ClientPoint): Cell =>
+    clipboard ? centredCorner(clipboard, catalogue, cellAt(at)) : cellAt(at);
+  const endGesture = (): void => {
+    gestureMarkRef.current = null;
+    moveDrag(null);
+    setGestureBusy(false);
+  };
+  const touchHandlers: TouchHandlers = {
+    pan: (from, to) => {
+      const rect = canvasRef.current?.getBoundingClientRect();
+      const inside = (points: TouchPoint[]): TouchPoint[] =>
+        points.map((p) => ({ x: p.x - (rect?.left ?? 0), y: p.y - (rect?.top ?? 0) }));
+      setCamera((c) => cameraAfterTouch(c, inside(from), inside(to)));
+      setHover(null);
+    },
+    tap: (at) => {
+      const cell = cellAt(at);
+      const hit = drag ? undefined : hitTest(cell);
+      onClick(left(at, addMode));
+      if (!hit && !drag && area && !inBox(cell, area)) setArea(null);
+    },
+    held: () => setHover(null),
+    dragStart: (at) => {
+      setGestureBusy(true);
+      gestureMarkRef.current = markHistory();
+      if (!pasteCell) onMouseDown(left(at, addMode));
+    },
+    dragMove: (at) => {
+      // While pasting, a drag only aims the ghost: onMouseMove's idle branch
+      // would bring back the hover card.
+      if (pasteCell) {
+        setPasteCell(pastingCell(at));
+        return;
+      }
+      onMouseMove(left(at));
+    },
+    dragEnd: (at) => {
+      // Edge scrolling may have moved the plan since the last move, so the
+      // cell under the lifted finger is reached first.
+      touchRef.current.dragMove(at);
+      if (!pasteCell) {
+        onMouseUp(left(at, addMode));
+        // A hold-drag that never left its cell acts as a tap.
+        if (swallowNextClickRef.current) swallowNextClickRef.current = false;
+        else onClick(left(at, addMode));
+      }
+      endGesture();
+    },
+    press: (at) => {
+      if (pasteCell) {
+        setPasteCell(null);
+        return;
+      }
+      const cell = cellAt(at);
+      const hit = drag ? undefined : hitTest(cell);
+      // Never disarms or clears: the menu's own rows do that.
+      if (hit && !selectedIds.includes(hit.id)) select([hit.id]);
+      if (area && !inBox(cell, area)) setArea(null);
+      setMenu({ x: at.clientX, y: at.clientY, cell, touch: true, ground: hit === undefined });
+    },
+    cancel: () => {
+      const mark = gestureMarkRef.current;
+      if (paintRef.current) {
+        paintRef.current = null;
+        if (mark) rollBack(mark);
+      }
+      if (moveRef.current) cancelMove();
+      if (useEditor.getState().marquee) endMarquee();
+      swallowNextClickRef.current = false;
+      endGesture();
+    },
+  };
+  const touchRef = useRef(touchHandlers);
+  touchRef.current = touchHandlers;
+
+  // Touch, approach "1b": one finger pans, a tap clicks, a hold then a drag
+  // lays a run, moves the selection or draws a box, a hold and lift opens the
+  // menu, two fingers pinch. Native { passive: false } listeners, like the
+  // wheel: preventDefault() also stops the mouse events a browser fakes after
+  // a touch, which would click a second time.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    const recognizer = createTouchRecognizer();
+    let timer: ReturnType<typeof setTimeout> | null = null;
 
-    // Where the fingers were at the last event. Null between gestures.
-    let previous: TouchPoint[] | null = null;
-    const pointsOf = (event: TouchEvent): TouchPoint[] => {
-      const rect = canvas.getBoundingClientRect();
-      return Array.from(event.touches).map((touch) => ({
-        x: touch.clientX - rect.left,
-        y: touch.clientY - rect.top,
-      }));
+    // Only the fingers that started on the canvas: a thumb resting on the
+    // action bar must not turn a tap into a pinch.
+    const pointsOf = (list: TouchList): TouchPoint[] =>
+      Array.from(list).map((touch) => ({ x: touch.clientX, y: touch.clientY }));
+
+    const play = (gestures: Gesture[]): void => {
+      const handlers = touchRef.current;
+      for (const gesture of gestures) {
+        switch (gesture.kind) {
+          case 'pan': handlers.pan(gesture.from, gesture.to); break;
+          case 'tap': handlers.tap(clientOf(gesture.at)); break;
+          case 'held': handlers.held(); break;
+          case 'dragStart': handlers.dragStart(clientOf(gesture.at)); break;
+          case 'dragMove': handlers.dragMove(clientOf(gesture.at)); break;
+          case 'dragEnd': handlers.dragEnd(clientOf(gesture.at)); break;
+          case 'press': handlers.press(clientOf(gesture.at)); break;
+          case 'cancel': handlers.cancel(); break;
+        }
+      }
+      // The hold timer runs while the recogniser waits, and is never restarted
+      // by a finger that jitters within the slop.
+      if (recognizer.waiting && timer === null) {
+        timer = setTimeout(() => {
+          timer = null;
+          play(recognizer.elapse());
+        }, HOLD_MS);
+      } else if (!recognizer.waiting && timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
     };
 
     const onStart = (event: TouchEvent) => {
       event.preventDefault();
-      previous = pointsOf(event);
+      play(recognizer.down(pointsOf(event.targetTouches)));
     };
-
     const onMove = (event: TouchEvent) => {
       event.preventDefault();
-      const next = pointsOf(event);
-      if (previous !== null) {
-        const from = previous;
-        setCamera((c) => cameraAfterTouch(c, from, next));
-      }
-      previous = next;
+      play(recognizer.move(pointsOf(event.targetTouches)));
     };
-
-    // Re-anchored rather than cleared: lifting one finger of a pinch leaves the
-    // other panning, and cameraAfterTouch ignores finger-count changes.
-    const onEnd = (event: TouchEvent) => {
-      previous = event.touches.length > 0 ? pointsOf(event) : null;
-    };
+    const onEnd = (event: TouchEvent) => play(recognizer.up(pointsOf(event.targetTouches)));
+    const onCancel = () => play(recognizer.abort());
 
     canvas.addEventListener('touchstart', onStart, { passive: false });
     canvas.addEventListener('touchmove', onMove, { passive: false });
     canvas.addEventListener('touchend', onEnd);
-    canvas.addEventListener('touchcancel', onEnd);
+    canvas.addEventListener('touchcancel', onCancel);
     return () => {
+      if (timer !== null) clearTimeout(timer);
       canvas.removeEventListener('touchstart', onStart);
       canvas.removeEventListener('touchmove', onMove);
       canvas.removeEventListener('touchend', onEnd);
-      canvas.removeEventListener('touchcancel', onEnd);
+      canvas.removeEventListener('touchcancel', onCancel);
     };
-  }, [setCamera]);
+  }, []);
 
   // The refusal message, cleared after a moment. Keyed on `notice.at`, not the
   // reason, so the same refusal twice re-shows.
@@ -1632,7 +1766,7 @@ export default function GridCanvas() {
         title={hover ? undefined : t(locale, 'canvas.panHint')}
         // touch-none tells the browser up front that this element handles its
         // gestures, so a pan does not stick while it decides whether to scroll.
-        className={`h-full w-full touch-none ${overDoor || overScreen ? 'cursor-pointer' : ''} focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)]`}
+        className={`h-full w-full touch-none select-none [-webkit-touch-callout:none] ${overDoor || overScreen ? 'cursor-pointer' : ''} focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)]`}
       />
       <p id={hintId} className="sr-only">{t(locale, 'canvas.keysHint')}</p>
       <div role="status" aria-live="polite" data-cursor-status className="sr-only">{said}</div>
