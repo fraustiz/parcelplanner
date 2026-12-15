@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, fireEvent, cleanup, act, screen } from '@testing-library/react';
 import GridCanvas from './GridCanvas';
 import { useEditor } from '@/store/editor';
@@ -58,6 +58,7 @@ beforeEach(() => {
     floor: 0, locale: 'en', selectedIds: [], drag: null, marquee: null, clipboard: [], budget: null,
     notice: null,
     undoStack: [], redoStack: [],
+    pasteAt: null, addMode: false, gestureBusy: false,
   });
 });
 
@@ -3046,5 +3047,40 @@ describe('GridCanvas reserving a zone', () => {
     expect(card).toContain('4×2');
     expect(card).not.toMatch(/ports/i);
     expect(card).not.toMatch(/tier/i);
+  });
+});
+
+describe('GridCanvas state the action bar shares', () => {
+  it('Ctrl+V arms the paste in the store, at the pointer cell', () => {
+    useEditor.setState({ clipboard: [{ objectId: 'BP_ConveyorBelt_Straight_Tier1', cell: { x: 0, y: 0 }, rotation: 0, tier: 1 }] });
+    const { container } = render(<GridCanvas />);
+    const canvas = container.querySelector('canvas')!;
+    fireEvent.mouseMove(canvas, pointFor({ x: 4, y: 2 }));
+    fireEvent.keyDown(window, { key: 'v', ctrlKey: true });
+    expect(useEditor.getState().pasteAt).toEqual({ x: 4, y: 2 });
+  });
+
+  it('the view centre is the middle of the canvas and follows the camera', () => {
+    const rect = vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      { left: 0, top: 0, right: 320, bottom: 320, width: 320, height: 320, x: 0, y: 0, toJSON: () => ({}) } as DOMRect,
+    );
+    try {
+      const { container } = render(<GridCanvas />);
+      const canvas = container.querySelector('canvas')!;
+      expect(useEditor.getState().viewCentre).toEqual({ x: 4, y: 4 });
+      fireEvent.mouseDown(canvas, { button: 1, clientX: 200, clientY: 200 });
+      fireEvent.mouseMove(canvas, { button: 1, clientX: 136, clientY: 200 });
+      fireEvent.mouseUp(canvas, { button: 1, clientX: 136, clientY: 200 });
+      expect(useEditor.getState().viewCentre).toEqual({ x: 6, y: 4 });
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
+  it('a pending paste is dropped when the canvas goes', () => {
+    useEditor.setState({ pasteAt: { x: 3, y: 3 } });
+    const { unmount } = render(<GridCanvas />);
+    unmount();
+    expect(useEditor.getState().pasteAt).toBeNull();
   });
 });

@@ -166,10 +166,11 @@ export default function GridCanvas() {
   const pointerCellRef = useRef<Cell>({ x: 0, y: 0 });
 
   /**
-   * The cell a pending paste is hovering over, or null. State, so the
-   * silhouette redraws; local, since it only exists while this canvas is mounted.
+   * The corner of a pending paste, or null. In the store, so the action bar can
+   * aim, commit and cancel it; cleared when this canvas goes.
    */
-  const [pasteCell, setPasteCell] = useState<Cell | null>(null);
+  const pasteCell = useEditor((s) => s.pasteAt);
+  const setPasteCell = useEditor((s) => s.setPasteAt);
   /** The cell whose note is being written, if any. The box opens over that cell. */
   const [noteAt, setNoteAt] = useState<Cell | null>(null);
   const [noteText, setNoteText] = useState('');
@@ -632,6 +633,17 @@ export default function GridCanvas() {
     setCursor((c) => (c && bounds ? clampedCell(c, bounds) : c));
   }, [bounds]);
   useEffect(() => { if (drag) setArea(null); }, [drag]);
+
+  // The cell in the middle of the view, where the action bar's Paste aims.
+  const setViewCentre = useEditor((s) => s.setViewCentre);
+  useEffect(() => {
+    const { width, height } = sizeRef.current;
+    setViewCentre(screenToCell(camera, width / 2, height / 2));
+  }, [camera, sizeTick, setViewCentre]);
+  // A pending paste, the Add toggle and a gesture belong to this canvas.
+  useEffect(() => () => {
+    useEditor.setState({ pasteAt: null, addMode: false, gestureBusy: false });
+  }, []);
 
   // Watches the canvas's own box, not the window: side panels can change its
   // size without the window resizing.

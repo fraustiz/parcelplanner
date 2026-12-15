@@ -22,6 +22,7 @@ beforeEach(() => {
     // Reset too: with sharedOverWork left set, dispatch holds every edit and
     // later tests in this file silently do nothing.
     sharedOverWork: false, heldEdit: null,
+    pasteAt: null, addMode: false, gestureBusy: false,
   });
 });
 
@@ -256,5 +257,95 @@ describe('moveDrag', () => {
     const before = useEditor.getState();
     useEditor.getState().moveDrag({ x: 1, y: 1 });
     expect(useEditor.getState()).toBe(before);
+  });
+});
+
+const put = (id: string, x: number): Placement => ({ ...mainA, id, cell: { x, y: 0 } });
+
+describe('touch state', () => {
+  it('setViewCentre to the same cell does not notify subscribers', () => {
+    const seen: unknown[] = [];
+    const stop = useEditor.subscribe((s) => seen.push(s.viewCentre));
+    useEditor.getState().setViewCentre({ x: 3, y: 4 });
+    useEditor.getState().setViewCentre({ x: 3, y: 4 });
+    stop();
+    expect(seen).toHaveLength(1);
+  });
+
+  it('setPasteAt, setAddMode and setGestureBusy store their value', () => {
+    useEditor.getState().setPasteAt({ x: 2, y: 5 });
+    useEditor.getState().setAddMode(true);
+    useEditor.getState().setGestureBusy(true);
+    expect(useEditor.getState()).toMatchObject({ pasteAt: { x: 2, y: 5 }, addMode: true, gestureBusy: true });
+  });
+
+  it('loadPlan clears pasteAt and addMode', () => {
+    useEditor.setState({ pasteAt: { x: 1, y: 1 }, addMode: true });
+    useEditor.getState().loadPlan(basePlan());
+    expect(useEditor.getState()).toMatchObject({ pasteAt: null, addMode: false });
+  });
+
+  it('loadSharedPlan clears pasteAt and addMode', () => {
+    useEditor.setState({ pasteAt: { x: 1, y: 1 }, addMode: true });
+    useEditor.getState().loadSharedPlan(basePlan());
+    expect(useEditor.getState()).toMatchObject({ pasteAt: null, addMode: false });
+  });
+});
+
+describe('rollBack', () => {
+  it('undoes a run and leaves redo as it was', () => {
+    const { dispatch } = useEditor.getState();
+    dispatch({ kind: 'add', placement: put('first', 0) });
+    dispatch({ kind: 'add', placement: put('second', 1) });
+    useEditor.getState().undo();
+    const mark = useEditor.getState().markHistory();
+    const redoBefore = useEditor.getState().redoStack;
+    expect(redoBefore).toHaveLength(1);
+    dispatch({ kind: 'add', placement: put('r1', 5) });
+    dispatch({ kind: 'add', placement: put('r2', 6) });
+    dispatch({ kind: 'add', placement: put('r3', 7) });
+    useEditor.getState().collapseUndo(3);
+    useEditor.getState().rollBack(mark);
+    const after = useEditor.getState();
+    expect(after.plan.placements.map((p) => p.id)).toEqual(['first']);
+    expect(after.undoStack).toHaveLength(1);
+    expect(after.redoStack).toEqual(redoBefore);
+  });
+
+  it('saves the plan it restores', () => {
+    const stored = new Map<string, string>();
+    const g = globalThis as { window?: unknown };
+    const had = 'window' in g;
+    const old = g.window;
+    g.window = {
+      localStorage: {
+        getItem: (k: string) => stored.get(k) ?? null,
+        setItem: (k: string, v: string) => { stored.set(k, v); },
+        removeItem: (k: string) => { stored.delete(k); },
+      },
+    };
+    try {
+      const mark = useEditor.getState().markHistory();
+      const { dispatch } = useEditor.getState();
+      dispatch({ kind: 'add', placement: put('r1', 5) });
+      dispatch({ kind: 'add', placement: put('r2', 6) });
+      dispatch({ kind: 'add', placement: put('r3', 7) });
+      useEditor.getState().rollBack(mark);
+      expect(JSON.parse(stored.get('parcelplanner.plan')!).placements).toEqual([]);
+    } finally {
+      if (had) g.window = old; else delete g.window;
+    }
+  });
+
+  it('on a shared plan restores the held edit', () => {
+    useEditor.setState({ sharedOverWork: true, heldEdit: null });
+    const mark = useEditor.getState().markHistory();
+    const { dispatch } = useEditor.getState();
+    dispatch({ kind: 'add', placement: put('r1', 5) });
+    dispatch({ kind: 'add', placement: put('r2', 6) });
+    expect(useEditor.getState().heldEdit).not.toBeNull();
+    useEditor.getState().rollBack(mark);
+    expect(useEditor.getState().heldEdit).toBeNull();
+    expect(useEditor.getState().plan.placements).toEqual([]);
   });
 });

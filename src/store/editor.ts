@@ -241,6 +241,28 @@ interface EditorState {
   /** The same panels in the phone layout: never saved, so they start closed on every load. */
   phonePanels: Panels;
   setPhonePanelOpen: (panel: keyof Panels, open: boolean) => void;
+
+  /** The corner a pending paste is aimed at, or null. Shared with the action bar. Never saved. */
+  pasteAt: Cell | null;
+  setPasteAt: (cell: Cell | null) => void;
+  /** The cell in the middle of the plan's view, where the action bar's Paste aims. */
+  viewCentre: Cell;
+  /** Same cell: no change, no re-render (it is written on every camera move). */
+  setViewCentre: (cell: Cell) => void;
+  /** The action bar's sticky "Add": taps and boxes add to the selection, as Shift does. */
+  addMode: boolean;
+  setAddMode: (on: boolean) => void;
+  /** A touch run, move or box is in progress: the action bar keeps its hands off. */
+  gestureBusy: boolean;
+  setGestureBusy: (on: boolean) => void;
+  /** Where the history stands, so a gesture can be called off (see rollBack). */
+  markHistory: () => HistoryMark;
+  /**
+   * Puts the plan and both stacks back as they were at `mark`: undoes what was
+   * pushed since, restores the redo stack, and on a shared plan the held edit.
+   * Saved like `undo`, so a called-off run is not left in storage.
+   */
+  rollBack: (mark: HistoryMark) => void;
   loadPlan: (plan: Plan) => void;
   /**
    * Counts the plans loaded whole (an import, a shared link, a cleared plan),
@@ -308,6 +330,13 @@ function withBenchDoors(plan: Plan, doors: readonly WorkshopDoor[]): Plan {
     workshop: { w, h, ...(doors.length > 0 ? { doors: [...doors] } : {}) },
     ...(countries.length > 0 ? { doorCountries: Object.fromEntries(countries) } : {}),
   };
+}
+
+/** Where the history stood before a gesture. */
+export interface HistoryMark {
+  undo: number;
+  redo: Command[];
+  held: (() => void) | null;
 }
 
 const store = create<EditorState>((set, get) => {
@@ -728,6 +757,27 @@ const store = create<EditorState>((set, get) => {
     set({ phonePanels: { ...get().phonePanels, [panel]: open } });
   },
 
+  pasteAt: null,
+  setPasteAt: (cell) => set({ pasteAt: cell }),
+  viewCentre: { x: 0, y: 0 },
+  setViewCentre: (cell) => set((s) => (
+    s.viewCentre.x === cell.x && s.viewCentre.y === cell.y ? s : { viewCentre: cell }
+  )),
+  addMode: false,
+  setAddMode: (on) => set({ addMode: on }),
+  gestureBusy: false,
+  setGestureBusy: (on) => set({ gestureBusy: on }),
+
+  markHistory: () => {
+    const { undoStack, redoStack, heldEdit } = get();
+    return { undo: undoStack.length, redo: redoStack, held: heldEdit };
+  },
+  rollBack: (mark) => {
+    while (get().undoStack.length > mark.undo) get().undo();
+    set({ redoStack: mark.redo, heldEdit: mark.held });
+    write(get().plan);
+  },
+
   realCountries: false,
   setRealCountries: (on) => {
     set({ realCountries: on });
@@ -763,6 +813,7 @@ const store = create<EditorState>((set, get) => {
     set((s) => ({
       plan, undoStack: [], redoStack: [], selectedIds: [], floor: 0,
       drag: null, marquee: null, sharedOverWork: false, heldEdit: null,
+      pasteAt: null, addMode: false,
       planLoads: s.planLoads + 1,
     }));
   },
@@ -779,6 +830,7 @@ const store = create<EditorState>((set, get) => {
     set({
       plan, undoStack: [], redoStack: [], selectedIds: [], floor: 0,
       drag: null, marquee: null, sharedOverWork: true, heldEdit: null,
+      pasteAt: null, addMode: false,
     });
   },
 
