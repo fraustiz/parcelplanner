@@ -1,6 +1,5 @@
 'use client';
 
-import InBody from './InBody';
 import { useRef, useState } from 'react';
 import { MAX_DESCRIPTION_LENGTH, MAX_TITLE_LENGTH } from '@/core/gallery';
 import { encodePlan } from '@/core/serialize';
@@ -9,6 +8,7 @@ import { useEditor } from '@/store/editor';
 import { Button } from './ConfirmDialog';
 import { rememberMine } from './gallery-mine';
 import { useDialog } from './use-dialog';
+import InBody from './InBody';
 
 type State = 'idle' | 'sending' | 'done' | 'already' | 'full' | 'failed';
 

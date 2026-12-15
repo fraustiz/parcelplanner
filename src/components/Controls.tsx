@@ -1,11 +1,12 @@
 'use client';
 
-import InBody from './InBody';
 import { useEffect, useRef, useState } from 'react';
 import { Keyboard, X } from 'lucide-react';
 import { t, type Locale, type TranslationKey } from '@/i18n';
 import { useEditor } from '@/store/editor';
 import { useDialog } from './use-dialog';
+import InBody from './InBody';
+import { PHONE_QUERY } from '@/layout-queries';
 
 /** Marks that the panel has been shown once, so it stops opening by itself. */
 export const CONTROLS_SEEN_KEY = 'parcelplanner.controlsSeen';
@@ -85,8 +86,9 @@ export default function Controls() {
   // and reading it here would cause a hydration mismatch.
   const [open, setOpen] = useState(false);
 
+  // Not on a phone: there is no mouse or keyboard to explain.
   useEffect(() => {
-    if (!seen()) setOpen(true);
+    if (!seen() && !window.matchMedia?.(PHONE_QUERY).matches) setOpen(true);
   }, []);
 
   const close = () => {

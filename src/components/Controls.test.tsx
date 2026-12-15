@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, fireEvent, cleanup } from '@testing-library/react';
 import Controls, { CONTROLS_SEEN_KEY } from './Controls';
+import { fakeLayout } from './fake-layout';
 import { useEditor } from '@/store/editor';
 
 // See TopBar.test.tsx: RTL's auto-cleanup needs a global `afterEach`, which
@@ -41,6 +42,13 @@ describe('the controls panel', () => {
     // Nothing in localStorage: a first visit, often from a shared link.
     render(<Controls />);
     expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+  });
+
+  it('does not open by itself on a phone, where mouse and keys mean nothing', () => {
+    fakeLayout('phone');
+    render(<Controls />);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    fakeLayout(null);
   });
 
   it('stays shut on every visit after the first', () => {

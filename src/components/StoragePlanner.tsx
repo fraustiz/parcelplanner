@@ -1,6 +1,5 @@
 'use client';
 
-import InBody from './InBody';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Boxes, X } from 'lucide-react';
 import { buildGraph, doorNodeId } from '@/core/graph';
@@ -19,6 +18,7 @@ import { t, type TranslationKey } from '@/i18n';
 import { useEditor } from '@/store/editor';
 import { useSimStats } from '@/store/sim-stats';
 import { useDialog } from './use-dialog';
+import InBody from './InBody';
 
 /**
  * What a warehouse sorts by: the main one's export doors are all cargo types;

@@ -1,8 +1,8 @@
 'use client';
 
-import InBody from './InBody';
 import { useRef } from 'react';
 import { useDialog } from './use-dialog';
+import InBody from './InBody';
 
 /** The shell every confirmation in this app uses, so they all look alike. */
 export function Modal(

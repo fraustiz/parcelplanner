@@ -1,6 +1,5 @@
 'use client';
 
-import InBody from './InBody';
 import { useRef } from 'react';
 
 import type { ImportReport, TemplateProblem } from '@/core/import-plan';
@@ -10,6 +9,7 @@ import { DOOR_TIMER_SECONDS, EXPORT_TRUCK_PARCELS, PARCELS_PER_TRUCK } from '@/d
 import { t, type Locale, type TranslationKey } from '@/i18n';
 import { useEditor } from '@/store/editor';
 import { useDialog } from './use-dialog';
+import InBody from './InBody';
 
 /**
  * The dialog every spreadsheet or game-save import goes through. An import
