@@ -134,6 +134,13 @@ describe('the side panels', () => {
 });
 
 describe('side panels on a phone', () => {
+  it('offers no phone tabs on an empty plan, where the empty state covers the canvas', () => {
+    render(<Editor />);
+    const phoneTabs = screen.queryAllByRole('button', { name: /object list|side panel/i })
+      .filter((b) => b.className.includes('phone:flex'));
+    expect(phoneTabs).toHaveLength(0);
+  });
+
   it('opens a phone panel without saving it or touching the desktop panels', () => {
     useEditor.setState({ panels: { palette: true, inspector: true }, phonePanels: { palette: false, inspector: false } });
     useEditor.getState().setPhonePanelOpen('palette', true);
@@ -162,7 +169,7 @@ describe('side panels on a phone', () => {
   });
 
   it('shows each panel per layout: desktop by the saved state, phone by its own', () => {
-    useEditor.setState({ phonePanels: { palette: false, inspector: false } });
+    useEditor.setState((s) => ({ phonePanels: { palette: false, inspector: false }, plan: { ...s.plan, placements: [belt] } }));
     render(<Editor />);
     const palette = document.querySelector('aside[data-panel="palette"]')!;
     expect(palette.className).toContain('desktop:flex');

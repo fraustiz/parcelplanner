@@ -127,8 +127,14 @@ export default function Editor() {
               layout has its own tabs, bound to its own panel state. */}
           <PanelToggle layout="desktop" side="left" open={panels.palette} onToggle={() => setPanelOpen('palette', !panels.palette)} />
           <PanelToggle layout="desktop" side="right" open={panels.inspector} onToggle={() => setPanelOpen('inspector', !panels.inspector)} />
-          <PanelToggle layout="phone" side="left" open={phonePanels.palette} onToggle={() => setPhonePanelOpen('palette', !phonePanels.palette)} />
-          <PanelToggle layout="phone" side="right" open={phonePanels.inspector} onToggle={() => setPhonePanelOpen('inspector', !phonePanels.inspector)} />
+          {/* None on an empty phone plan: the empty state covers the canvas,
+              and nothing can be placed from a phone yet. */}
+          {!empty && (
+            <>
+              <PanelToggle layout="phone" side="left" open={phonePanels.palette} onToggle={() => setPhonePanelOpen('palette', !phonePanels.palette)} />
+              <PanelToggle layout="phone" side="right" open={phonePanels.inspector} onToggle={() => setPhonePanelOpen('inspector', !phonePanels.inspector)} />
+            </>
+          )}
           {/* Covers the blank grid on a phone; held back while a shared plan
               is loading. */}
           {empty && link !== 'loading' && <MobileEmptyState />}

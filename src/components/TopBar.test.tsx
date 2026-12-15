@@ -100,6 +100,16 @@ describe('TopBar on a phone', () => {
     expect(burger.getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('does not reopen the burger by itself after a trip through the desktop layout', () => {
+    const { rerender } = render(<TopBar />);
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    fakeLayout('desktop');
+    rerender(<TopBar />);
+    fakeLayout('phone');
+    rerender(<TopBar />);
+    expect(screen.getByRole('button', { name: 'Menu' }).getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('gives every row of the burger the same full-width row style', () => {
     useEditor.setState((s) => ({ plan: { ...s.plan, placements: [belt('a', 0)] } }));
     render(<TopBar />);

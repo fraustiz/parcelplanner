@@ -38,6 +38,10 @@ export default function TopBar() {
   // Never open in the desktop layout, e.g. after a phone is rotated into it,
   // so its Escape and outside-tap listeners never run there.
   const phone = useIsPhone();
+  // Forgotten on a trip through the desktop layout, so rotating back does not
+  // pop the menu open by itself. Set during render, as React allows for state
+  // derived from a change.
+  if (!phone && menuWanted) setMenuOpen(false);
   const menuOpen = menuWanted && phone;
   const menuRef = useRef<HTMLDivElement>(null);
   const burgerRef = useRef<HTMLButtonElement>(null);
