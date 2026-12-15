@@ -6,10 +6,14 @@ import ActionBar from './ActionBar';
 import OpenSourceNotice from './OpenSourceNotice';
 import { useEditor } from '@/store/editor';
 import type { Placement } from '@/core/types';
+import { fakeLayout } from './fake-layout';
 
 // See TopBar.test.tsx: RTL's auto-cleanup needs a global `afterEach`, which
 // this project's vitest config does not provide.
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  fakeLayout(null);
+});
 
 const BELT = 'BP_ConveyorBelt_Straight_Tier1';
 const RACK = 'BP_StorageRack_Medium'; // 1×3
@@ -20,6 +24,8 @@ const clip = (objectId: string) => [{ objectId, cell: { x: 0, y: 0 }, rotation: 
 
 beforeEach(() => {
   window.localStorage.clear();
+  // The bar shows on a phone (and a tablet); a desktop layout hides it.
+  fakeLayout('phone');
   useEditor.setState({
     plan: { gameVersion: 'test', warehouse: 'main', placements: [belt('a', 2), belt('b', 6)] },
     floor: 0, locale: 'en', selectedIds: [], drag: null, clipboard: [], undoStack: [], redoStack: [],
@@ -242,6 +248,20 @@ describe('the action bar', () => {
     expect(button('Add to selection').getAttribute('aria-pressed')).toBe('true');
     act(() => { useEditor.setState({ selectedIds: [] }); });
     expect(useEditor.getState().addMode).toBe(false);
+  });
+
+  it('Add turns off where the bar is hidden: a mouse would select by a mode nothing shows', () => {
+    fakeLayout('desktop');
+    useEditor.setState({ selectedIds: ['a'], addMode: true });
+    bar();
+    expect(useEditor.getState().addMode).toBe(false);
+  });
+
+  it('Add stays on where the bar shows, a tablet included', () => {
+    fakeLayout('tablet');
+    useEditor.setState({ selectedIds: ['a'], addMode: true });
+    bar();
+    expect(useEditor.getState().addMode).toBe(true);
   });
 
   it('moving the armed ghost does not re-render the bar', () => {

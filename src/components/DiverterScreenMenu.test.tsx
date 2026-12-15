@@ -23,6 +23,16 @@ const start = (placement: Placement) => {
 const placed = () => useEditor.getState().plan.placements[0]!;
 
 describe('the screen picker on a diverter', () => {
+
+  it('rows are a finger tall on a phone and a tablet, where a tap opens it', () => {
+    render(<DiverterScreenMenu placementId="d" screen={{ cell: 0, way: 'left' }} at={{ x: 10, y: 10 }} onClose={vi.fn()} />);
+    const rows = screen.getAllByRole('menuitemradio');
+    expect(rows.length).toBeGreaterThan(1);
+    for (const row of rows) {
+      expect(row.className).toContain('phone:min-h-11');
+      expect(row.className).toContain('tablet:min-h-11');
+    }
+  });
   beforeEach(() => start(diverter(CARGO_DIVERTER, { diverterCargo: { left: 'Road' } })));
 
   it('offers "any type" and every cargo setting, the current one checked', () => {

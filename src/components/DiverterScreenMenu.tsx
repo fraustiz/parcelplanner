@@ -16,7 +16,8 @@ import { useDialog } from './use-dialog';
 const MENU_W = 200;
 const MENU_H = 440;
 
-const ROW = 'flex w-full items-center gap-2 px-3 py-1 text-left hover:bg-[var(--tint-accent)] focus-visible:bg-[var(--tint-accent)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)] active:bg-[var(--tint-warm)]';
+// 44 px on a phone and a tablet, where a finger taps it open.
+const ROW = 'flex w-full items-center gap-2 px-3 py-1 phone:min-h-11 tablet:min-h-11 text-left hover:bg-[var(--tint-accent)] focus-visible:bg-[var(--tint-accent)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)] active:bg-[var(--tint-warm)]';
 
 const WAY_NAME: Readonly<Record<Way, TranslationKey>> = {
   left: 'diverter.left',

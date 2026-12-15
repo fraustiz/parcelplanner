@@ -24,6 +24,16 @@ const open = (onClose = vi.fn()) => {
 };
 
 describe('the country picker on a door', () => {
+
+  it('rows are a finger tall on a phone and a tablet, where a tap opens it', () => {
+    open();
+    const rows = screen.getAllByRole('menuitemradio');
+    expect(rows.length).toBeGreaterThan(1);
+    for (const row of rows) {
+      expect(row.className).toContain('phone:min-h-11');
+      expect(row.className).toContain('tablet:min-h-11');
+    }
+  });
   it('names the door and offers "not set" and the twelve countries', () => {
     open();
     expect(screen.getByRole('menu', { name: 'Door 1, col. 8' })).toBeTruthy();

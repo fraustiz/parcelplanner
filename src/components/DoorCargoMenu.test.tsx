@@ -21,6 +21,16 @@ const open = () => render(<DoorCargoMenu door={air} at={{ x: 10, y: 10 }} onClos
 const box = (name: string) => screen.getByRole('menuitemcheckbox', { name });
 
 describe('the cargo type picker on an export door', () => {
+
+  it('rows are a finger tall on a phone and a tablet, where a tap opens it', () => {
+    open();
+    const rows = screen.getAllByRole('menuitemcheckbox');
+    expect(rows.length).toBeGreaterThan(1);
+    for (const row of rows) {
+      expect(row.className).toContain('phone:min-h-11');
+      expect(row.className).toContain('tablet:min-h-11');
+    }
+  });
   it("names the door and ticks the game's types", () => {
     open();
     expect(screen.getByRole('menu', { name: 'Export door, col. 18' })).toBeTruthy();

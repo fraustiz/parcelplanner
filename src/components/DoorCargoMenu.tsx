@@ -15,7 +15,8 @@ import { useDialog } from './use-dialog';
 const MENU_W = 220;
 const MENU_H = 260;
 
-const ROW = 'flex w-full items-center gap-2 px-3 py-1 text-left hover:bg-[var(--tint-accent)] focus-visible:bg-[var(--tint-accent)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)] active:bg-[var(--tint-warm)] aria-disabled:cursor-not-allowed aria-disabled:text-[var(--text-faint)] aria-disabled:hover:bg-transparent';
+// 44 px on a phone and a tablet, where a finger taps it open.
+const ROW = 'flex w-full items-center gap-2 px-3 py-1 phone:min-h-11 tablet:min-h-11 text-left hover:bg-[var(--tint-accent)] focus-visible:bg-[var(--tint-accent)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)] active:bg-[var(--tint-warm)] aria-disabled:cursor-not-allowed aria-disabled:text-[var(--text-faint)] aria-disabled:hover:bg-transparent';
 
 const CARGO_NAME: Readonly<Record<string, TranslationKey>> = {
   Road: 'export.cargo.Road',

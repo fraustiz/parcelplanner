@@ -10,6 +10,7 @@ import { planUnlocked } from '@/data/plan-geometry';
 import { t, type TranslationKey } from '@/i18n';
 import { useEditor } from '@/store/editor';
 import PaletteIcon from './PaletteIcon';
+import { useIsPhone, useIsTablet } from './use-is-phone';
 
 const BUTTON = 'inline-flex h-11 w-9 shrink-0 items-center justify-center rounded text-[var(--text-dim)] hover:bg-[var(--raised)] active:bg-[var(--raised-hover)] disabled:opacity-40 disabled:hover:bg-transparent aria-pressed:bg-[var(--tint-accent)] aria-pressed:text-[var(--accent)] phone-landscape:h-9';
 
@@ -36,10 +37,17 @@ export default function ActionBar({ className }: { className: string }) {
   // change the plan or its history under it.
   const busy = useEditor((s) => s.gestureBusy);
 
-  // Add means "add to the selection"; with nothing selected it has nothing to add to.
+  // Both hooks every render (no short-circuit): the rules of hooks.
+  const phone = useIsPhone();
+  const tablet = useIsTablet();
+  const shown = phone || tablet;
+
+  // Add means "add to the selection"; with nothing selected it has nothing to
+  // add to. Where the bar is hidden (a window widened past the phone layout)
+  // nothing would show it is on, so it goes off there too.
   useEffect(() => {
-    if (!hasSelection && useEditor.getState().addMode) useEditor.getState().setAddMode(false);
-  }, [hasSelection]);
+    if ((!hasSelection || !shown) && useEditor.getState().addMode) useEditor.getState().setAddMode(false);
+  }, [hasSelection, shown]);
 
   const catalogue = getCatalogue();
   const armedEntry = armedId === undefined ? undefined : catalogue.get(armedId);
