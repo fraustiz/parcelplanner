@@ -335,7 +335,7 @@ export default function ContextMenu({
         {t(locale, 'menu.mirror')}<span className="text-[var(--text-faint)]">X</span>
       </button>
 
-      {/* A long press only: what Shift+R, Shift+X, the middle button, D and
+      {/* A long press only: what Shift+R, V, the middle button, D and
           Alt do with a keyboard and a mouse. */}
       {touch && (
         <>
