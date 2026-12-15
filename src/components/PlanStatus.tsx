@@ -24,7 +24,6 @@ export default function PlanStatus() {
   const plan = useEditor((s) => s.plan);
   const locale = useEditor((s) => s.locale);
   const budget = useEditor((s) => s.budget);
-  const empty = plan.placements.length === 0;
   const catalogue = getCatalogue();
 
   // Validated against unlocked tiers, so an object on an unticked expansion is
@@ -135,9 +134,8 @@ export default function PlanStatus() {
       ))}
 
       {/* The cost at each object's chosen tier, then the floor and ceiling it
-          can range between, shown only where they differ from the headline.
-          Hidden on a phone for an empty plan, where the empty state covers it. */}
-      <span className={`ml-auto font-mono ${over ? 'text-[var(--danger)]' : 'text-[var(--text-faint)]'} ${empty ? 'hidden desktop:inline' : ''}`}>
+          can range between, shown only where they differ from the headline. */}
+      <span className={`ml-auto font-mono ${over ? 'text-[var(--danger)]' : 'text-[var(--text-faint)]'}`}>
         {t(locale, plan.warehouse === 'workshop' ? 'cost.workshop' : 'cost.thisWarehouse')}: ${formatMoney(costThisWarehouse.total, locale)}
       </span>
 

@@ -430,10 +430,12 @@ describe('the inspector on a phone', () => {
   beforeEach(() => fakeLayout('phone'));
   afterEach(() => fakeLayout(null));
 
-  it('has no status section on an empty plan, where the empty state covers the canvas', () => {
+  it('shows the status on an empty plan too, with its cost visible', () => {
     withPlacements([]);
     render(<Inspector className="flex" />);
-    expect(screen.queryByRole('region', { name: 'Plan status' })).toBeNull();
+    const status = screen.getByRole('region', { name: 'Plan status' });
+    const cost = within(status).getByText(/This warehouse: \$0/);
+    expect(cost.className).not.toMatch(/(^| )hidden( |$)/);
   });
 
   it('leaves the figures to the status bar on a desktop, so they are not worked out twice', () => {

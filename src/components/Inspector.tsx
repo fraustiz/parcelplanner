@@ -189,8 +189,8 @@ function PauserToggle({ id, objectId, locale }: { id: string; objectId: string; 
 /** `className` shows or hides it per layout (see panel-visibility.ts). */
 export default function Inspector({ className = 'flex' }: { className?: string }) {
   const phone = useIsPhone();
-  // On an empty phone plan the empty state covers the canvas, and every figure is hidden.
-  const showStatus = useEditor((st) => phone && st.plan.placements.length > 0);
+  // On a phone there is no status bar: the inspector carries its figures.
+  const showStatus = phone;
   const plan = useEditor((s) => s.plan);
   const editSelection = useEditor((s) => s.editSelection);
   const locale = useEditor((s) => s.locale);

@@ -22,7 +22,6 @@ export default function Editor() {
   const setTheme = useEditor((s) => s.setTheme);
   const loadPlan = useEditor((s) => s.loadPlan);
   const loadSharedPlan = useEditor((s) => s.loadSharedPlan);
-  // Nothing placed in either warehouse.
   const undo = useEditor((s) => s.undo);
   const redo = useEditor((s) => s.redo);
   const locale = useEditor((s) => s.locale);

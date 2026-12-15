@@ -32,7 +32,7 @@ export function structuredData(): object {
         description: SITE_DESCRIPTION,
         applicationCategory: 'DesignApplication',
         operatingSystem: 'Any',
-        browserRequirements: 'Requires JavaScript. Building a layout needs a mouse and keyboard.',
+        browserRequirements: 'Requires JavaScript.',
         inLanguage: 'en',
         isAccessibleForFree: true,
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
