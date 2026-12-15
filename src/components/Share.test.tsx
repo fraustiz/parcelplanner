@@ -55,7 +55,7 @@ describe('exporting the plan', () => {
     }
   });
 
-  it('shows export and import on a phone, where an imported plan can be viewed', () => {
+  it('shows export and import on a phone too', () => {
     render(<Share />);
     expect(screen.getByRole('button', { name: /export/i }).className).not.toContain('hidden');
     expect(screen.getByRole('button', { name: /import/i }).className).not.toContain('hidden');
