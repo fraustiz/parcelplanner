@@ -23,6 +23,32 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    date: '2026-12-15',
+    text: {
+      fr: {
+        title: 'Le planificateur de stockage suit les plannings aléatoires',
+        items: [
+          'Avec un planning aléatoire, indique combien de fois par semaine chaque pays ou type de fret revient au lieu de cocher des jours.',
+          'Seules les portes de livraison des extensions cochées comptent : 1, 3, 5 puis 6 dans le second entrepôt.',
+        ],
+      },
+      en: {
+        title: 'The storage planner handles random schedules',
+        items: [
+          'With a random schedule, give how many times a week each country or cargo type comes up instead of ticking days.',
+          'Only the delivery doors of the expansions you ticked count: 1, 3, 5 then 6 in the second warehouse.',
+        ],
+      },
+      de: {
+        title: 'Der Lagerplaner kennt zufällige Zeitpläne',
+        items: [
+          'Bei einem zufälligen Zeitplan gibst du an, wie oft pro Woche jedes Land oder jede Frachtart drankommt, statt Tage anzuhaken.',
+          'Es zählen nur die Liefertore der angehakten Erweiterungen: 1, 3, 5 und dann 6 im zweiten Lager.',
+        ],
+      },
+    },
+  },
+  {
     date: '2026-12-14',
     text: {
       fr: {

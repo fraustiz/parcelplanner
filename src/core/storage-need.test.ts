@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { longestClosedRun, storageNeeded } from './storage-need';
+import { longestClosedRun, spreadDays, storageNeeded } from './storage-need';
 
 /**
  * How much storage a schedule demands: daily volume of a cargo type times the
@@ -154,5 +154,22 @@ describe('the measured cargo split', () => {
   it('stores only the valid half', () => {
     const need = guideCase({ Rail: 1 });
     expect(need.get('Rail')!.perDay).toBeCloseTo(910 * (22 / 60) * 0.5, 1);
+  });
+});
+
+describe('spreadDays', () => {
+  it('spreads the picks across the week', () => {
+    expect([...spreadDays(7, 7)]).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect([...spreadDays(2, 7)]).toEqual([0, 3]);
+    expect([...spreadDays(0, 7)]).toEqual([]);
+  });
+
+  it('turns how often a type is picked into the longest wait between picks', () => {
+    // Once a week leaves six days shut; twice, three at worst; every day, none.
+    expect(longestClosedRun(spreadDays(1, 7), 7)).toBe(6);
+    expect(longestClosedRun(spreadDays(2, 7), 7)).toBe(3);
+    expect(longestClosedRun(spreadDays(3, 7), 7)).toBe(2);
+    expect(longestClosedRun(spreadDays(7, 7), 7)).toBe(0);
+    expect(longestClosedRun(spreadDays(0, 7), 7)).toBe(7);
   });
 });
