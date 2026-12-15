@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { FastForward, Pause, Play, Square } from 'lucide-react';
 import { cellsBetween, centredAnchor, coveredCells, displayColumn, displayRow, emitDirection, joinerOrientation, orientationFor, rotatedAboutCentre, splitterOrientation, warehouseDimensions, type Orientation, type Step } from '@/core/grid';
 import { centredCorner, flippedShape, pastedAt, turnedShape } from '@/core/clipboard';
@@ -1606,7 +1607,11 @@ export default function GridCanvas() {
     if (dx === 0 && dy === 0) return;
     // The cell under the finger first, with the camera as last rendered.
     touchRef.current.dragMove(edge.last);
-    setCamera((c) => ({ ...c, x: c.x + dx / (CELL_PX * c.zoom), y: c.y + dy / (CELL_PX * c.zoom) }));
+    // Drawn now, not in a later task: a lift that comes before that task
+    // would replay its cell with the camera one frame behind.
+    flushSync(() => {
+      setCamera((c) => ({ ...c, x: c.x + dx / (CELL_PX * c.zoom), y: c.y + dy / (CELL_PX * c.zoom) }));
+    });
   };
   const startEdgeScroll = (at: ClientPoint): void => {
     stopEdgeScroll();

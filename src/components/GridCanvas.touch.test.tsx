@@ -336,6 +336,19 @@ describe('GridCanvas touch: feedback', () => {
     fire(canvas, 'touchend', []);
   });
 
+  it('the ring sits under the finger on a canvas below a top bar', () => {
+    const rect = stubRect(0, 44);
+    try {
+      const { canvas } = setup();
+      fire(canvas, 'touchstart', [{ clientX: 100, clientY: 144 }]);
+      const style = (ring(canvas.parentElement!) as HTMLElement).style;
+      expect([style.left, style.top]).toEqual(['100px', '100px']);
+      fire(canvas, 'touchend', []);
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
   it('the ring goes when a second finger lands before the hold, and after a pinch', () => {
     const { canvas } = setup();
     const container = canvas.parentElement!;
@@ -543,6 +556,31 @@ describe('GridCanvas touch: edge scrolling', () => {
       expect(deepest).toBeGreaterThanOrEqual(centre.y + 3);
       expect(deepest).toBeLessThanOrEqual(centre.y + 5);
       fire(canvas, 'touchend', []);
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
+  it('a lift right after a scrolling frame, before it is drawn, still ends the run under the finger', () => {
+    const rect = stubRect(0, 0);
+    try {
+      for (let n = 1; n <= 8; n++) {
+        cleanup();
+        useEditor.setState((s) => ({ plan: { ...s.plan, placements: [] }, undoStack: [], redoStack: [], drag: null, selectedIds: [] }));
+        const { canvas } = setup();
+        arm();
+        fire(canvas, 'touchstart', [{ clientX: 160, clientY: 160 }]);
+        hold();
+        fire(canvas, 'touchmove', [{ clientX: 160, clientY: 318 }]);
+        frames(n);
+        // One more frame that React has not rendered when the finger lifts.
+        vi.advanceTimersByTime(16);
+        fire(canvas, 'touchend', []);
+        const last = [...placements()].sort((a, b) => b.cell.y - a.cell.y)[0]!;
+        act(() => { useEditor.getState().endDrag(); });
+        tap(canvas, { clientX: 160, clientY: 318 });
+        expect({ n, selected: useEditor.getState().selectedIds }).toEqual({ n, selected: [last.id] });
+      }
     } finally {
       rect.mockRestore();
     }
