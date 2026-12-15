@@ -1,5 +1,6 @@
 'use client';
 
+import InBody from './InBody';
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { MAX_SUGGESTION_LENGTH } from '@/core/suggestion';
@@ -77,11 +78,12 @@ export default function Suggest() {
       )}
 
       {open && (
+        <InBody>
         <div
           ref={panel}
           role="dialog"
           aria-label={t(locale, 'suggest.title')}
-          className="fixed right-4 top-14 z-50 w-80 rounded border border-[var(--line-strong)] bg-[var(--panel)] p-3 text-sm shadow-lg"
+          className="fixed right-4 top-14 z-50 w-80 phone:inset-x-2 phone:top-12 phone:w-auto phone:max-h-[calc(100dvh-3.5rem)] rounded border border-[var(--line-strong)] bg-[var(--panel)] p-3 text-sm shadow-lg"
         >
           <div className="mb-2 flex items-baseline justify-between">
             <h2 className="font-semibold">{t(locale, 'suggest.title')}</h2>
@@ -121,6 +123,7 @@ export default function Suggest() {
             </button>
           </div>
         </div>
+        </InBody>
       )}
     </>
   );

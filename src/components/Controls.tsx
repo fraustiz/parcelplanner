@@ -1,5 +1,6 @@
 'use client';
 
+import InBody from './InBody';
 import { useEffect, useRef, useState } from 'react';
 import { Keyboard, X } from 'lucide-react';
 import { t, type Locale, type TranslationKey } from '@/i18n';
@@ -122,11 +123,12 @@ export default function Controls() {
 
       {open && (
         // Not a modal: the editor stays usable, so a shortcut can be tried at once.
+        <InBody>
         <div
           ref={panel}
           role="dialog"
           aria-label={t(locale, 'controls.title')}
-          className="fixed right-4 top-14 z-50 max-h-[80vh] w-80 overflow-y-auto rounded border border-[var(--line-strong)] bg-[var(--panel)] p-3 text-sm shadow-lg"
+          className="fixed right-4 top-14 z-50 max-h-[80vh] w-80 overflow-y-auto phone:inset-x-2 phone:top-12 phone:w-auto phone:max-h-[calc(100dvh-3.5rem)] rounded border border-[var(--line-strong)] bg-[var(--panel)] p-3 text-sm shadow-lg"
         >
           <div className="mb-2 flex items-baseline justify-between">
             <h2 className="font-semibold">{t(locale, 'controls.title')}</h2>
@@ -149,6 +151,7 @@ export default function Controls() {
           </h3>
           {rows(KEYS)}
         </div>
+        </InBody>
       )}
     </>
   );

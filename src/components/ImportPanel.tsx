@@ -1,5 +1,6 @@
 'use client';
 
+import InBody from './InBody';
 import { useRef } from 'react';
 
 import type { ImportReport, TemplateProblem } from '@/core/import-plan';
@@ -125,6 +126,7 @@ export default function ImportPanel(
   }
 
   return (
+    <InBody>
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
       <div
         ref={ref}
@@ -169,5 +171,6 @@ export default function ImportPanel(
         </div>
       </div>
     </div>
+    </InBody>
   );
 }

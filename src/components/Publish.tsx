@@ -1,5 +1,6 @@
 'use client';
 
+import InBody from './InBody';
 import { useRef, useState } from 'react';
 import { MAX_DESCRIPTION_LENGTH, MAX_TITLE_LENGTH } from '@/core/gallery';
 import { encodePlan } from '@/core/serialize';
@@ -58,6 +59,7 @@ export default function Publish({ onClose }: { onClose: () => void }) {
   const done = state === 'done';
 
   return (
+    <InBody>
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
       <div
         ref={ref}
@@ -129,5 +131,6 @@ export default function Publish({ onClose }: { onClose: () => void }) {
         )}
       </div>
     </div>
+    </InBody>
   );
 }

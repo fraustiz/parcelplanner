@@ -1,5 +1,6 @@
 'use client';
 
+import InBody from './InBody';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Boxes, X } from 'lucide-react';
 import { buildGraph, doorNodeId } from '@/core/graph';
@@ -145,11 +146,12 @@ export default function StoragePlanner() {
       </button>
 
       {open && (
+        <InBody>
         <div
           ref={panel}
           role="dialog"
           aria-label={t(locale, 'planner.title')}
-          className="fixed right-4 top-14 z-50 max-h-[80vh] w-[26rem] overflow-y-auto rounded border border-[var(--line-strong)] bg-[var(--panel)] p-3 text-sm shadow-lg"
+          className="fixed right-4 top-14 z-50 max-h-[80vh] w-[26rem] overflow-y-auto phone:inset-x-2 phone:top-12 phone:w-auto phone:max-h-[calc(100dvh-3.5rem)] rounded border border-[var(--line-strong)] bg-[var(--panel)] p-3 text-sm shadow-lg"
         >
           <div className="mb-2 flex items-baseline justify-between">
             <h2 className="font-semibold">{t(locale, 'planner.title')}</h2>
@@ -261,6 +263,7 @@ export default function StoragePlanner() {
             </tbody>
           </table>
         </div>
+        </InBody>
       )}
     </>
   );
