@@ -23,7 +23,7 @@ describe('the editor layout', () => {
 });
 
 describe('fields on a phone', () => {
-  it('phone fields are 16 px, outside any layer', () => {
+  it('phone fields and selects are 16 px, outside any layer', () => {
     const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
     const marker = css.indexOf('/* unlayered: beats utilities */');
     expect(marker).toBeGreaterThan(-1);
@@ -38,6 +38,6 @@ describe('fields on a phone', () => {
     const rule = css.slice(marker);
     // The same query as the phone variant, so the two never drift apart.
     expect(rule).toContain(`@media ${PHONE_QUERY} {`);
-    expect(rule).toMatch(/\{\s*input:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\):not\(\[type="range"\]\),\s*textarea \{\s*font-size: 16px;/);
+    expect(rule).toMatch(/\{\s*input:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\):not\(\[type="range"\]\),\s*select,\s*textarea \{\s*font-size: 16px;/);
   });
 });
