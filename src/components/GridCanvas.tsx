@@ -1717,13 +1717,16 @@ export default function GridCanvas() {
   const touchRef = useRef(touchHandlers);
   touchRef.current = touchHandlers;
 
-  // A tap-made card goes with its object: Delete, Cut or Undo from the action bar.
+  // A tap-made card follows its object: it goes when Delete, Cut or Undo from
+  // the action bar takes it away, and shows it as it now is otherwise.
   useEffect(() => {
     if (!tapCardRef.current) return;
     setHover((card) => {
       const id = card?.placement?.id;
-      if (id === undefined) return card;
-      return selectedIds.includes(id) && plan.placements.some((p) => p.id === id) ? card : null;
+      if (!card || id === undefined) return card;
+      const now = plan.placements.find((p) => p.id === id);
+      if (!now || !selectedIds.includes(id)) return null;
+      return now === card.placement ? card : { ...card, placement: now };
     });
   }, [selectedIds, plan.placements]);
 

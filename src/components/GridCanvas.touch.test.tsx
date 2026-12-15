@@ -431,6 +431,18 @@ describe('GridCanvas touch: paste, screens, card and notes', () => {
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
+  it('a card shown by a tap follows its object when it changes', () => {
+    const { canvas } = setup([belt('a', 2, 3)]);
+    tap(canvas, pointFor({ x: 2, y: 3 }));
+    expect(screen.getByRole('tooltip').textContent).toContain('0°');
+    act(() => {
+      useEditor.setState((s) => ({
+        plan: { ...s.plan, placements: s.plan.placements.map((p) => ({ ...p, rotation: 90 as const })) },
+      }));
+    });
+    expect(screen.getByRole('tooltip').textContent).toContain('90°');
+  });
+
   it('touching the plan saves an open note', () => {
     const { canvas } = setup();
     longPress(canvas, pointFor({ x: 3, y: 3 }));
@@ -476,6 +488,77 @@ describe('GridCanvas touch: edge scrolling', () => {
       frames(6);
       expect(useEditor.getState().viewCentre).toEqual(before);
       fire(canvas, 'touchend', []);
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
+  it('scrolls toward the top edge of a canvas below a top bar', () => {
+    const rect = stubRect(0, 44);
+    try {
+      const { canvas } = setup();
+      arm();
+      const before = useEditor.getState().viewCentre!;
+      fire(canvas, 'touchstart', [{ clientX: 160, clientY: 44 + 160 }]);
+      hold();
+      fire(canvas, 'touchmove', [{ clientX: 160, clientY: 44 + 10 }]);
+      frames(6);
+      expect(useEditor.getState().viewCentre!.y).toBeLessThan(before.y);
+      fire(canvas, 'touchend', []);
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
+  it('a drag that starts near the edge scrolls once the finger has left the band and come back', () => {
+    const rect = stubRect(0, 0);
+    try {
+      const { canvas } = setup();
+      arm();
+      const before = useEditor.getState().viewCentre!;
+      fire(canvas, 'touchstart', [{ clientX: 10, clientY: 160 }]);
+      hold();
+      fire(canvas, 'touchmove', [{ clientX: 160, clientY: 160 }]);
+      fire(canvas, 'touchmove', [{ clientX: 10, clientY: 160 }]);
+      frames(6);
+      expect(useEditor.getState().viewCentre!.x).toBeLessThan(before.x);
+      fire(canvas, 'touchend', []);
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
+  it('stops scrolling when the finger lifts', () => {
+    const rect = stubRect(0, 0);
+    try {
+      const { canvas } = setup();
+      arm();
+      fire(canvas, 'touchstart', [{ clientX: 160, clientY: 160 }]);
+      hold();
+      fire(canvas, 'touchmove', [{ clientX: 160, clientY: 318 }]);
+      frames(2);
+      fire(canvas, 'touchend', []);
+      const after = useEditor.getState().viewCentre;
+      frames(6);
+      expect(useEditor.getState().viewCentre).toEqual(after);
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
+  it('stops scrolling when a second finger lands', () => {
+    const rect = stubRect(0, 0);
+    try {
+      const { canvas } = setup();
+      arm();
+      fire(canvas, 'touchstart', [{ clientX: 160, clientY: 160 }]);
+      hold();
+      fire(canvas, 'touchmove', [{ clientX: 160, clientY: 318 }]);
+      frames(2);
+      fire(canvas, 'touchstart', [{ clientX: 160, clientY: 318 }, { clientX: 100, clientY: 100 }]);
+      const after = useEditor.getState().viewCentre;
+      frames(6);
+      expect(useEditor.getState().viewCentre).toEqual(after);
     } finally {
       rect.mockRestore();
     }
