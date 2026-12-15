@@ -152,6 +152,11 @@ const de: Record<keyof typeof en, string> = {
   'menu.noteEdit': "Notiz hier bearbeiten",
   'menu.reserve': "Diesen Bereich reservieren",
   'menu.delete': 'Löschen',
+  'menu.deleteHere': 'Dieses Objekt löschen',
+  'menu.rotateBack': 'Zurückdrehen',
+  'menu.mirrorVertical': 'Vertikal spiegeln',
+  'menu.pick': 'Dieses Objekt nehmen',
+  'menu.under': 'Förderband darunter auswählen',
 
   'tooltip.ports': 'Anschlüsse',
   'tooltip.footprint': 'Größe',

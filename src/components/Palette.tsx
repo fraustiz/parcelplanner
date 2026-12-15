@@ -8,6 +8,7 @@ import type { Category } from '@/core/types';
 import { t } from '@/i18n';
 import { useEditor } from '@/store/editor';
 import Expansions from './Expansions';
+import { useIsPhone } from './use-is-phone';
 import WorkshopSettings from './WorkshopSettings';
 import ObjectIcon from './ObjectIcon';
 import ScrollingLabel from './ScrollingLabel';
@@ -54,10 +55,20 @@ export default function Palette({ className = 'flex' }: { className?: string }) 
   const setPhonePanelOpen = useEditor((s) => s.setPhonePanelOpen);
   /** Picks an object by a click; on a phone the list then gets out of the way
    * of the plan. Not on a drag start: hiding a drag's source cancels the drag. */
-  const pick = (id: string) => { startDrag(id); setPhonePanelOpen('palette', false); };
   // The armed object's id, if any. The tool stays armed after a drop, so its
   // palette row is highlighted to show what a click will place.
   const armedObjectId = useEditor((s) => s.drag?.objectId);
+  const endDrag = useEditor((s) => s.endDrag);
+  const phone = useIsPhone();
+  const pick = (id: string) => {
+    // A phone has no Escape: tapping the armed row again puts it down.
+    if (phone && armedObjectId === id) {
+      endDrag();
+      return;
+    }
+    startDrag(id);
+    setPhonePanelOpen('palette', false);
+  };
 
   const [query, setQuery] = useState('');
   // Read on mount, not during render: the server has no localStorage, and
@@ -128,7 +139,7 @@ export default function Palette({ className = 'flex' }: { className?: string }) 
                   }}
                   onClick={() => pick(entry.id)}
                   aria-pressed={armedObjectId === entry.id}
-                  className={`flex w-full cursor-grab items-center justify-between rounded px-2 py-1 text-left text-sm hover:bg-[var(--panel)] ${
+                  className={`flex w-full cursor-grab items-center justify-between rounded px-2 py-1 phone:min-h-11 text-left text-sm hover:bg-[var(--panel)] ${
                     armedObjectId === entry.id ? 'bg-[var(--tint-accent)] ring-1 ring-inset ring-[var(--accent)]' : ''
                   }`}
                 >

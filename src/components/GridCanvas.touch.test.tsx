@@ -673,3 +673,47 @@ describe('GridCanvas touch: edge scrolling', () => {
     }
   });
 });
+
+describe('GridCanvas touch: the long-press menu', () => {
+  it('a long press on bare ground offers no pick or delete', () => {
+    const { canvas } = setup([belt('a', 2, 3), belt('b', 4, 3)], ['a', 'b']);
+    longPress(canvas, pointFor({ x: 8, y: 8 }));
+    expect(screen.getByRole('menu')).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: 'Pick this object' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Delete this object' })).toBeNull();
+  });
+
+  it('while armed, a long press on an object offers Pick', () => {
+    const rack: Placement = { id: 'r', objectId: RACK, warehouse: 'main', floor: 0, cell: { x: 5, y: 2 }, rotation: 0, tier: 1 };
+    const { canvas } = setup([rack]);
+    arm();
+    longPress(canvas, pointFor({ x: 5, y: 3 }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Pick this object' }));
+    expect(useEditor.getState().drag?.objectId).toBe(RACK);
+  });
+
+  it('with several selected, a long press offers to delete only the object under the finger', () => {
+    const { canvas } = setup([belt('a', 2, 3), belt('b', 4, 3)], ['a', 'b']);
+    longPress(canvas, pointFor({ x: 2, y: 3 }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete this object' }));
+    expect(placements().map((p) => p.id)).toEqual(['b']);
+    expect(useEditor.getState().selectedIds).toEqual(['b']);
+  });
+
+  it('with one selected, Delete is not offered twice', () => {
+    const { canvas } = setup([belt('a', 2, 3)], ['a']);
+    longPress(canvas, pointFor({ x: 2, y: 3 }));
+    expect(screen.queryByRole('menuitem', { name: 'Delete this object' })).toBeNull();
+  });
+
+  it('a long press on a bridge offers the conveyor underneath', () => {
+    const crossing: Placement[] = [
+      { id: 'bridge', objectId: 'BP_ConveyorBelt_Bridger', warehouse: 'main', floor: 0, cell: { x: 8, y: 4 }, rotation: 0, tier: 1 },
+      { id: 'under', objectId: BELT, warehouse: 'main', floor: 0, cell: { x: 8, y: 5 }, rotation: 90, tier: 1 },
+    ];
+    const { canvas } = setup(crossing);
+    longPress(canvas, pointFor({ x: 8, y: 5 }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Select the conveyor underneath' }));
+    expect(useEditor.getState().selectedIds).toEqual(['under']);
+  });
+});

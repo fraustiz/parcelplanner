@@ -152,6 +152,11 @@ const fr: Record<keyof typeof en, string> = {
   'menu.noteEdit': "Modifier la note ici",
   'menu.reserve': "Réserver cette zone",
   'menu.delete': 'Supprimer',
+  'menu.deleteHere': 'Supprimer cet objet',
+  'menu.rotateBack': "Pivoter dans l'autre sens",
+  'menu.mirrorVertical': 'Miroir vertical',
+  'menu.pick': 'Prendre cet objet',
+  'menu.under': 'Sélectionner le convoyeur dessous',
 
   'tooltip.ports': 'Ports',
   'tooltip.footprint': 'Taille',

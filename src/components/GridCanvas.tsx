@@ -2023,6 +2023,18 @@ export default function GridCanvas() {
           onReserve={area && inBox(menu.cell, area)
             ? () => { reserveArea(area, catalogue, unlocked); setArea(null); }
             : undefined}
+          touch={menu.touch ? (() => {
+            // What a finger cannot do with keys or the middle button. Pick
+            // looks past an armed object, so it also offers the one under it.
+            const top = hitTest(menu.cell);
+            const under = hitTest(menu.cell, true);
+            const at = (act: () => void) => () => { pointerCellRef.current = menu.cell; act(); };
+            return {
+              onPick: top ? at(pickUnderPointer) : undefined,
+              onDeleteHere: !menu.ground && top && selectedIds.length > 1 ? at(deleteUnderPointer) : undefined,
+              onUnder: !menu.ground && under && under.id !== top?.id ? () => select([under.id]) : undefined,
+            };
+          })() : undefined}
           onNote={(cell) => {
             const here = (plan.notes ?? []).find(
               (note) => note.warehouse === plan.warehouse && note.floor === floor

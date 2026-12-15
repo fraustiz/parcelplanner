@@ -152,6 +152,11 @@ const en = {
   'menu.noteEdit': "Edit the note here",
   'menu.reserve': "Reserve this area",
   'menu.delete': 'Delete',
+  'menu.deleteHere': 'Delete this object',
+  'menu.rotateBack': 'Rotate back',
+  'menu.mirrorVertical': 'Mirror vertically',
+  'menu.pick': 'Pick this object',
+  'menu.under': 'Select the conveyor underneath',
 
   'tooltip.ports': 'Ports',
   'tooltip.footprint': 'Size',

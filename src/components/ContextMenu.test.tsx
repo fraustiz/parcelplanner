@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, fireEvent, cleanup, screen, within } from '@testing-library/react';
 import ContextMenu from './ContextMenu';
 import { useEditor } from '@/store/editor';
+import { fakeLayout } from './fake-layout';
 import type { Placement } from '@/core/types';
 
 afterEach(cleanup);
@@ -140,5 +141,106 @@ describe('closing the menu on a phone', () => {
     const onClose = menu();
     fireEvent.pointerDown(document.body);
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe('the context menu on a phone', () => {
+  afterEach(() => fakeLayout(null));
+  const at = (y = 10, extra: Partial<{ touch: boolean; ground: boolean }> = {}) => ({ x: 10, y, cell: { x: 0, y: 0 }, ...extra });
+
+  it('a long-press menu offers rotate back, vertical mirror and pick', () => {
+    const onPick = vi.fn();
+    render(<ContextMenu anchor={at(10, { touch: true })} onClose={() => {}} onNote={() => {}} touch={{ onPick }} />);
+    expect(screen.getByRole('menuitem', { name: 'Mirror vertically' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Rotate back' }));
+    expect(useEditor.getState().plan.placements.find((p) => p.id === 'a')!.rotation).toBe(270);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Pick this object' }));
+    expect(onPick).toHaveBeenCalled();
+  });
+
+  it('the desktop menu does not', () => {
+    menu();
+    for (const name of ['Rotate back', 'Mirror vertically', 'Pick this object']) {
+      expect(screen.queryByRole('menuitem', { name })).toBeNull();
+    }
+  });
+
+  it('a touch on Replace does not open it by hover, a tap does', () => {
+    menu();
+    const replace = screen.getByRole('menuitem', { name: /replace/i });
+    fireEvent.pointerEnter(replace.parentElement!, { pointerType: 'touch' });
+    expect(screen.queryByRole('menu', { name: /replace/i })).toBeNull();
+    fireEvent.click(replace, { detail: 1 });
+    expect(screen.getByRole('menu', { name: /replace/i })).toBeTruthy();
+  });
+
+  it('a mouse still opens it by hover', () => {
+    menu();
+    const replace = screen.getByRole('menuitem', { name: /replace/i });
+    fireEvent.pointerEnter(replace.parentElement!, { pointerType: 'mouse' });
+    expect(screen.getByRole('menu', { name: /replace/i })).toBeTruthy();
+    fireEvent.pointerLeave(replace.parentElement!, { pointerType: 'mouse' });
+    expect(screen.queryByRole('menu', { name: /replace/i })).toBeNull();
+  });
+
+  it('rows are 44 px on a phone and the menu scrolls', () => {
+    fakeLayout('phone');
+    menu();
+    const outer = screen.getAllByRole('menu')[0]!;
+    expect(outer.className).toContain('overflow-y-auto');
+    expect(outer.className).toContain('touch-manipulation');
+    const swatches = screen.getByRole('group');
+    for (const row of screen.getAllByRole('menuitem').filter((r) => !swatches.contains(r))) {
+      expect(row.className).toContain('phone:min-h-11');
+    }
+    fireEvent.click(screen.getByRole('menuitem', { name: /replace/i }), { detail: 1 });
+    expect(screen.getByRole('menu', { name: /replace/i }).className).toContain('phone:static');
+    for (const row of within(screen.getByRole('menu', { name: /replace/i })).getAllByRole('menuitem')) {
+      expect(row.className).toContain('phone:min-h-11');
+    }
+  });
+
+  it('on a desktop the menu neither scrolls nor takes touch-manipulation', () => {
+    fakeLayout('desktop');
+    menu();
+    const outer = screen.getAllByRole('menu')[0]!;
+    expect(outer.className).not.toContain('overflow-y-auto');
+    expect(outer.className).not.toContain('touch-manipulation');
+  });
+
+  it('a ground menu stays a ground menu with a selection', () => {
+    render(<ContextMenu anchor={at(10, { touch: true, ground: true })} onClose={() => {}} onNote={() => {}} touch={{}} />);
+    expect(screen.getByRole('menuitem', { name: 'Leave a note here' })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: /^Rotate/ })).toBeNull();
+  });
+
+  it('on a desktop the menu keeps its MENU_H placement', () => {
+    fakeLayout('desktop');
+    render(<ContextMenu anchor={at(window.innerHeight - 50)} onClose={() => {}} onNote={() => {}} />);
+    expect(screen.getAllByRole('menu')[0]!.style.top).toBe(`${window.innerHeight - 190}px`);
+  });
+
+  it('on a phone, opening Replace near the bottom moves the menu up', () => {
+    fakeLayout('phone');
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const open = this.querySelector('[role="menu"]') !== null;
+      const height = this.getAttribute('role') === 'menu' ? (open ? 340 : 150) : 0;
+      return { left: 0, top: 0, right: 200, bottom: height, width: 200, height, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+    });
+    try {
+      render(<ContextMenu anchor={at(window.innerHeight - 50)} onClose={() => {}} onNote={() => {}} />);
+      const outer = screen.getAllByRole('menu')[0]!;
+      expect(outer.style.top).toBe(`${window.innerHeight - 150}px`);
+      fireEvent.click(screen.getByRole('menuitem', { name: /replace/i }), { detail: 1 });
+      expect(outer.style.top).toBe(`${Math.max(0, window.innerHeight - 340)}px`);
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
+  it('swatches are a 5-column grid on a phone', () => {
+    menu();
+    const swatches = screen.getByRole('group');
+    expect(swatches.querySelector('.phone\\:grid-cols-5')).not.toBeNull();
   });
 });
