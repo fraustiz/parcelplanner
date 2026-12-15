@@ -79,6 +79,30 @@ describe('the action bar', () => {
     expect(useEditor.getState().drag!.rotation).toBe(90);
   });
 
+  it('rotate turns the armed object, not the selection', () => {
+    useEditor.setState({ selectedIds: ['a'] });
+    useEditor.getState().startDrag(BELT);
+    bar();
+    fireEvent.click(button('Rotate'));
+    expect(useEditor.getState().drag!.rotation).toBe(90);
+    expect(placement('a')!.rotation).toBe(0);
+  });
+
+  it('mirror flips a pending paste, not the selection', () => {
+    useEditor.setState({ selectedIds: ['a'], clipboard: clip(BELT), pasteAt: { x: 4, y: 3 } });
+    bar();
+    fireEvent.click(button('Mirror'));
+    expect(useEditor.getState().clipboard[0]!.mirrored).toBe(true);
+    expect(placement('a')!.mirrored ?? false).toBe(false);
+  });
+
+  it('mirror flips the selection', () => {
+    useEditor.setState({ selectedIds: ['a'] });
+    bar();
+    fireEvent.click(button('Mirror'));
+    expect(placement('a')!.mirrored).toBe(true);
+  });
+
   it('mirror flips the armed object', () => {
     useEditor.getState().startDrag(BELT);
     bar();
@@ -151,6 +175,22 @@ describe('the action bar', () => {
     const buttons = within(screen.getByRole('toolbar')).getAllByRole('button');
     expect(buttons.length).toBeGreaterThan(5);
     for (const b of buttons) expect((b as HTMLButtonElement).disabled).toBe(true);
+
+    // Armed and pasting: the chip's ✕, Paste here and Cancel paste too.
+    act(() => {
+      useEditor.getState().startDrag(BELT);
+      useEditor.setState({ pasteAt: { x: 4, y: 4 }, gestureBusy: true });
+    });
+    for (const name of ['Stop placing', 'Paste here', 'Cancel paste']) expect(disabled(name)).toBe(true);
+    for (const b of within(screen.getByRole('toolbar')).getAllByRole('button')) {
+      expect((b as HTMLButtonElement).disabled).toBe(true);
+    }
+  });
+
+  it('the armed chip says what is armed', () => {
+    useEditor.getState().startDrag(BELT);
+    bar();
+    expect(within(screen.getByRole('toolbar')).getByText('Straight Conveyor')).toBeTruthy();
   });
 
   it('the armed chip puts the object down', () => {

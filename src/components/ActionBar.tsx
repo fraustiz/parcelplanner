@@ -103,6 +103,8 @@ export default function ActionBar({ className }: { className: string }) {
           {armedEntry && (
             <span title={armedEntry.displayName[locale]}>
               <PaletteIcon entry={armedEntry} locale={locale} />
+              {/* The icon is decorative; this is what a screen reader says. */}
+              <span className="sr-only">{armedEntry.displayName[locale]}</span>
             </span>
           )}
           {button('actions.disarm', <X size={16} aria-hidden />, () => useEditor.getState().endDrag())}

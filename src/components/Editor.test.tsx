@@ -199,7 +199,11 @@ describe('the action bar', () => {
     render(<Editor />);
     const bars = screen.getAllByRole('toolbar', { name: 'Editing tools' });
     expect(bars).toHaveLength(2);
-    expect(bars.some((b) => b.className.includes('phone-portrait:flex'))).toBe(true);
+    const portrait = bars.find((b) => b.className.includes('phone-portrait:flex'))!;
+    expect(portrait.closest('header')).toBeNull();
+    const main = document.querySelector('main')!;
+    expect(main.compareDocumentPosition(portrait) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(main.contains(portrait)).toBe(false);
     const landscape = bars.find((b) => b.className.includes('phone-landscape:flex'));
     expect(landscape?.closest('header')).not.toBeNull();
   });
