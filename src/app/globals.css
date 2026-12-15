@@ -108,3 +108,32 @@ html[data-theme='light'] { color-scheme: light; }
 
 /* Hidden until the reader's language is applied (src/components/LocaleScript.tsx). */
 html[data-locale-pending] body { visibility: hidden; }
+
+/* The ring that fills under a finger held on the plan (GridCanvas): it waits
+   a moment, so a tap shows nothing, then fills until the hold counts. */
+.hold-ring {
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border: 3px solid var(--accent);
+  border-radius: 9999px;
+  opacity: 0;
+  transform: scale(0.5);
+  animation: hold-ring-fill 380ms ease-out 120ms forwards;
+}
+.hold-ring[data-held='true'] {
+  opacity: 1;
+  transform: none;
+  animation: none;
+}
+@keyframes hold-ring-fill {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hold-ring {
+    animation: none;
+  }
+}

@@ -32,6 +32,7 @@ import { createFrameScheduler } from '@/render/frame-scheduler';
 import { blackenIcon, toDraw2D } from '@/render/canvas-draw';
 import { cameraAfterTouch, MAX_ZOOM, MIN_ZOOM, type TouchPoint } from '@/render/touch-gestures';
 import { createTouchRecognizer, HOLD_MS, type Gesture } from '@/render/touch-recognizer';
+import { edgeScroll } from '@/render/edge-scroll';
 import { drawScene, DARK_SCENE, LIGHT_SCENE, type HighlightState } from '@/render/renderer';
 import { draggedPlacement, useEditor, type MarqueeState } from '@/store/editor';
 import { isPauserOpen, LIVE_PREVIEW, PAUSERS, useSimStats } from '@/store/sim-stats';
@@ -67,7 +68,7 @@ const left = (at: ClientPoint, add = false): PointerInput => ({
 interface TouchHandlers {
   pan: (from: TouchPoint[], to: TouchPoint[]) => void;
   tap: (at: ClientPoint) => void;
-  held: () => void;
+  held: (at: ClientPoint) => void;
   dragStart: (at: ClientPoint) => void;
   dragMove: (at: ClientPoint) => void;
   dragEnd: (at: ClientPoint) => void;
@@ -327,17 +328,6 @@ export default function GridCanvas() {
   type ScreenRef = { placementId: string; cell: number; way: Way };
   const [screenMenu, setScreenMenu] = useState<{ screen: ScreenRef; at: { x: number; y: number } } | null>(null);
   const [overScreen, setOverScreen] = useState<ScreenRef | null>(null);
-  // Whether a mouse or trackpad can click a door. Touch is view-only (see the touch effect
-  // below), so on a phone the doors carry no drop-down chip that a tap would not open.
-  const [finePointer, setFinePointer] = useState(false);
-  useEffect(() => {
-    const query = window.matchMedia?.('(hover: hover) and (pointer: fine)');
-    if (!query) return;
-    const update = () => setFinePointer(query.matches);
-    update();
-    query.addEventListener('change', update);
-    return () => query.removeEventListener('change', update);
-  }, []);
   // The keyboard cursor: UI state only, never in the plan or the undo history.
   // It keeps its cell while hidden, so focus coming back resumes where it was.
   const [cursor, setCursor] = useState<Cell | null>(null);
@@ -350,12 +340,19 @@ export default function GridCanvas() {
    * press, Escape, arming an object, or changing floor or building.
    */
   const [area, setArea] = useState<MarqueeState | null>(null);
+  /** The cell a finger is held on, with nothing armed: lit until the next gesture. */
+  const [heldCell, setHeldCell] = useState<Cell | null>(null);
+  /** The ring that fills under a finger while it is held, in canvas pixels. */
+  const [holdRing, setHoldRing] = useState<{ x: number; y: number; held: boolean } | null>(null);
   const reserveArea = useEditor((s) => s.reserveArea);
   /** What the pointer is resting on: an object, a note, or both. `placement`
    * is optional because a note can sit on floor nothing is built on. */
   const [hover, setHover] = useState<
     { placement?: Placement; note?: string; at: ClientPoint } | null
   >(null);
+  // Whether the card was opened by a tap rather than a mouse resting on it:
+  // such a card goes when its object leaves the selection or the plan.
+  const tapCardRef = useRef(false);
 
   const catalogue = getCatalogue();
   // Exits that lead nowhere. Not on the bare workshop bench, where a module
@@ -446,6 +443,9 @@ export default function GridCanvas() {
       return { cells, valid: fits, preview };
     }
 
+    // A finger held with nothing armed lights the cell it will act on.
+    if (!drag && heldCell) return { cells: [heldCell], valid: true, preview: [] };
+
     if (!drag || !drag.cell) return null;
     const entry = catalogue.get(drag.objectId);
     if (!entry) return null;
@@ -461,7 +461,7 @@ export default function GridCanvas() {
       valid: canPlace(plan, candidate, catalogue, unlocked) === null,
       preview: [{ objectId: drag.objectId, cell, rotation: drag.rotation, mirrored: drag.mirrored }],
     };
-  }, [drag, floor, plan, catalogue, unlocked, pasteCell, clipboard, pendingMove, selectedIds]);
+  }, [drag, floor, plan, catalogue, unlocked, pasteCell, clipboard, pendingMove, selectedIds, heldCell]);
 
   /** Writes the pending move to the ref the release reads and the state the
    * silhouette redraws from: the one place either is set. */
@@ -633,7 +633,7 @@ export default function GridCanvas() {
         floor, highlight, selectedIds,
         geometry, unlocked,
         shapes, shapeDivisor: SHAPE_DIVISOR,
-        icons, cargoIcons, countryIcon: COUNTRY_DOOR_ICON, countryFlags, hoveredDoorId: overDoor ?? undefined, doorChips: finePointer, screenSlots: finePointer, hoveredScreen: overScreen ?? undefined, parcelIcon: PARCEL_ICON,
+        icons, cargoIcons, countryIcon: COUNTRY_DOOR_ICON, countryFlags, hoveredDoorId: overDoor ?? undefined, doorChips: true, screenSlots: true, hoveredScreen: overScreen ?? undefined, parcelIcon: PARCEL_ICON,
         notes: plan.notes,
         doors, marquee: marquee ?? area,
         cursor: showCursor ? cursor : null,
@@ -650,7 +650,7 @@ export default function GridCanvas() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- getImage is a
     // closure over a ref; imageTick is the deliberate "icon loaded, redraw"
     // trigger and must stay though it is unread.
-  }, [plan, catalogue, camera, floor, highlight, selectedIds, marquee, area, icons, cargoIcons, countryFlags, overDoor, overScreen, finePointer, unlocked, geometry, imageTick, sizeTick, scheduler, palette, parcelsNow, trailNow, showCursor, cursor, deadEndMarks]);
+  }, [plan, catalogue, camera, floor, highlight, selectedIds, marquee, area, icons, cargoIcons, countryFlags, overDoor, overScreen, unlocked, geometry, imageTick, sizeTick, scheduler, palette, parcelsNow, trailNow, showCursor, cursor, deadEndMarks]);
 
   // Brings a cell another component asked for into view (the status bar's
   // dead-end warning), with room around it.
@@ -677,6 +677,7 @@ export default function GridCanvas() {
   }, [camera, sizeTick, setViewCentre]);
   // A pending paste, the Add toggle and a gesture belong to this canvas.
   useEffect(() => () => {
+    stopEdgeScroll();
     useEditor.setState({ pasteAt: null, addMode: false, gestureBusy: false });
   }, []);
 
@@ -718,10 +719,10 @@ export default function GridCanvas() {
 
   /**
    * The diverter screen under the pointer, if `hit` is a diverter and the pointer is on one of
-   * its screens. Only with a mouse: touch is view-only, and the side panel sets the same thing.
+   * its screens.
    */
   const screenUnder = (point: ClientPoint, hit: Placement | undefined): { placementId: string; cell: number; way: Way } | undefined => {
-    if (!finePointer || !hit || (hit.objectId !== COUNTRY_DIVERTER && hit.objectId !== CARGO_DIVERTER)) return undefined;
+    if (!hit || (hit.objectId !== COUNTRY_DIVERTER && hit.objectId !== CARGO_DIVERTER)) return undefined;
     const entry = catalogue.get(hit.objectId);
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!entry || !rect) return undefined;
@@ -1221,6 +1222,7 @@ export default function GridCanvas() {
       (note) => note.warehouse === plan.warehouse && note.floor === floor
         && note.cell.x === cell.x && note.cell.y === cell.y,
     );
+    tapCardRef.current = false;
     setHover(over || noted
       ? {
         placement: over,
@@ -1572,10 +1574,49 @@ export default function GridCanvas() {
   // The history as it stood when a hold-drag began, so a second finger or a
   // touchcancel can call off the run it laid.
   const gestureMarkRef = useRef<ReturnType<typeof markHistory> | null>(null);
+  // Edge scrolling during a hold-drag: the last finger point (client
+  // coordinates), the frame loop, and whether the finger has been outside the
+  // edge band since the drag began (one started near an edge waits for that).
+  const edgeRef = useRef<{ last: ClientPoint; frame: number; lastFrame: number | null; outside: boolean } | null>(null);
+  const canvasSize = (): DOMRect | undefined => {
+    const rect = canvasRef.current?.getBoundingClientRect();
+    return rect && rect.width > 0 && rect.height > 0 ? rect : undefined;
+  };
+  const edgeSpeed = (at: ClientPoint, elapsed?: number): { dx: number; dy: number } => {
+    const rect = canvasSize();
+    if (!rect) return { dx: 0, dy: 0 };
+    return edgeScroll({ x: at.clientX - rect.left, y: at.clientY - rect.top }, rect, elapsed);
+  };
+  const inEdgeBand = (at: ClientPoint): boolean => {
+    const { dx, dy } = edgeSpeed(at);
+    return dx !== 0 || dy !== 0;
+  };
+  function stopEdgeScroll(): void {
+    if (edgeRef.current) cancelAnimationFrame(edgeRef.current.frame);
+    edgeRef.current = null;
+  }
+  const edgeFrame = (now: number): void => {
+    const edge = edgeRef.current;
+    if (!edge) return;
+    const elapsed = edge.lastFrame === null ? undefined : now - edge.lastFrame;
+    edge.lastFrame = now;
+    edge.frame = requestAnimationFrame(edgeFrame);
+    if (!edge.outside) return;
+    const { dx, dy } = edgeSpeed(edge.last, elapsed);
+    if (dx === 0 && dy === 0) return;
+    // The cell under the finger first, with the camera as last rendered.
+    touchRef.current.dragMove(edge.last);
+    setCamera((c) => ({ ...c, x: c.x + dx / (CELL_PX * c.zoom), y: c.y + dy / (CELL_PX * c.zoom) }));
+  };
+  const startEdgeScroll = (at: ClientPoint): void => {
+    stopEdgeScroll();
+    edgeRef.current = { last: at, frame: requestAnimationFrame(edgeFrame), lastFrame: null, outside: !inEdgeBand(at) };
+  };
   const clientOf = (point: TouchPoint): ClientPoint => ({ clientX: point.x, clientY: point.y });
   const pastingCell = (at: ClientPoint): Cell =>
     clipboard ? centredCorner(clipboard, catalogue, cellAt(at)) : cellAt(at);
   const endGesture = (): void => {
+    stopEdgeScroll();
     gestureMarkRef.current = null;
     moveDrag(null);
     setGestureBusy(false);
@@ -1590,17 +1631,43 @@ export default function GridCanvas() {
     },
     tap: (at) => {
       const cell = cellAt(at);
+      // A pending paste: a tap on the ghost commits it, anywhere else moves it there.
+      if (pasteCell) {
+        if (highlight?.cells.some((c) => c.x === cell.x && c.y === cell.y)) onClick(left(at));
+        else setPasteCell(pastingCell(at));
+        return;
+      }
       const hit = drag ? undefined : hitTest(cell);
       onClick(left(at, addMode));
       if (!hit && !drag && area && !inBox(cell, area)) setArea(null);
+      // No hover on a phone: a tap on a selected object, or on a note, shows its card.
+      const selected = hit && useEditor.getState().selectedIds.includes(hit.id) ? hit : undefined;
+      const noted = drag ? undefined : (plan.notes ?? []).find(
+        (note) => note.warehouse === plan.warehouse && note.floor === floor
+          && note.cell.x === cell.x && note.cell.y === cell.y,
+      );
+      tapCardRef.current = true;
+      setHover(selected || noted ? { placement: selected, note: noted?.text, at } : null);
     },
-    held: () => setHover(null),
+    held: (at) => {
+      setHover(null);
+      navigator.vibrate?.(15);
+      const cell = cellAt(at);
+      if (drag) moveDrag(cell);
+      else setHeldCell(cell);
+    },
     dragStart: (at) => {
       setGestureBusy(true);
       gestureMarkRef.current = markHistory();
+      startEdgeScroll(at);
       if (!pasteCell) onMouseDown(left(at, addMode));
     },
     dragMove: (at) => {
+      const edge = edgeRef.current;
+      if (edge) {
+        edge.last = at;
+        edge.outside ||= !inEdgeBand(at);
+      }
       // While pasting, a drag only aims the ghost: onMouseMove's idle branch
       // would bring back the hover card.
       if (pasteCell) {
@@ -1610,6 +1677,7 @@ export default function GridCanvas() {
       onMouseMove(left(at));
     },
     dragEnd: (at) => {
+      stopEdgeScroll();
       // Edge scrolling may have moved the plan since the last move, so the
       // cell under the lifted finger is reached first.
       touchRef.current.dragMove(at);
@@ -1622,6 +1690,7 @@ export default function GridCanvas() {
       endGesture();
     },
     press: (at) => {
+      moveDrag(null);
       if (pasteCell) {
         setPasteCell(null);
         return;
@@ -1648,6 +1717,16 @@ export default function GridCanvas() {
   const touchRef = useRef(touchHandlers);
   touchRef.current = touchHandlers;
 
+  // A tap-made card goes with its object: Delete, Cut or Undo from the action bar.
+  useEffect(() => {
+    if (!tapCardRef.current) return;
+    setHover((card) => {
+      const id = card?.placement?.id;
+      if (id === undefined) return card;
+      return selectedIds.includes(id) && plan.placements.some((p) => p.id === id) ? card : null;
+    });
+  }, [selectedIds, plan.placements]);
+
   // Touch, approach "1b": one finger pans, a tap clicks, a hold then a drag
   // lays a run, moves the selection or draws a box, a hold and lift opens the
   // menu, two fingers pinch. Native { passive: false } listeners, like the
@@ -1667,10 +1746,16 @@ export default function GridCanvas() {
     const play = (gestures: Gesture[]): void => {
       const handlers = touchRef.current;
       for (const gesture of gestures) {
+        // The ring and the lit cell last only as long as the hold itself.
+        if (gesture.kind === 'held') setHoldRing((r) => r && { ...r, held: true });
+        else {
+          setHoldRing(null);
+          setHeldCell(null);
+        }
         switch (gesture.kind) {
           case 'pan': handlers.pan(gesture.from, gesture.to); break;
           case 'tap': handlers.tap(clientOf(gesture.at)); break;
-          case 'held': handlers.held(); break;
+          case 'held': handlers.held(clientOf(gesture.at)); break;
           case 'dragStart': handlers.dragStart(clientOf(gesture.at)); break;
           case 'dragMove': handlers.dragMove(clientOf(gesture.at)); break;
           case 'dragEnd': handlers.dragEnd(clientOf(gesture.at)); break;
@@ -1689,18 +1774,38 @@ export default function GridCanvas() {
         clearTimeout(timer);
         timer = null;
       }
+      if (!recognizer.waiting) setHoldRing((r) => (r?.held ? r : null));
     };
 
     const onStart = (event: TouchEvent) => {
       event.preventDefault();
-      play(recognizer.down(pointsOf(event.targetTouches)));
+      // preventDefault() keeps focus where it was: an open note would not be
+      // saved, nor a field closed, by touching the plan.
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && active !== canvas && active !== document.body) active.blur();
+      const points = pointsOf(event.targetTouches);
+      play(recognizer.down(points));
+      const [only] = points;
+      if (points.length === 1 && only && recognizer.waiting) {
+        const rect = canvas.getBoundingClientRect();
+        setHoldRing({ x: only.x - rect.left, y: only.y - rect.top, held: false });
+      } else setHoldRing(null);
     };
     const onMove = (event: TouchEvent) => {
       event.preventDefault();
-      play(recognizer.move(pointsOf(event.targetTouches)));
+      const points = pointsOf(event.targetTouches);
+      play(recognizer.move(points));
+      if (points.length !== 1) setHoldRing(null);
     };
-    const onEnd = (event: TouchEvent) => play(recognizer.up(pointsOf(event.targetTouches)));
-    const onCancel = () => play(recognizer.abort());
+    const onEnd = (event: TouchEvent) => {
+      const points = pointsOf(event.targetTouches);
+      play(recognizer.up(points));
+      if (points.length !== 1) setHoldRing(null);
+    };
+    const onCancel = () => {
+      play(recognizer.abort());
+      setHoldRing(null);
+    };
 
     canvas.addEventListener('touchstart', onStart, { passive: false });
     canvas.addEventListener('touchmove', onMove, { passive: false });
@@ -1768,6 +1873,15 @@ export default function GridCanvas() {
         // gestures, so a pan does not stick while it decides whether to scroll.
         className={`h-full w-full touch-none select-none [-webkit-touch-callout:none] ${overDoor || overScreen ? 'cursor-pointer' : ''} focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)]`}
       />
+      {holdRing && (
+        <div
+          data-hold-ring
+          data-held={holdRing.held ? 'true' : 'false'}
+          aria-hidden
+          className="hold-ring pointer-events-none absolute"
+          style={{ left: holdRing.x, top: holdRing.y }}
+        />
+      )}
       <p id={hintId} className="sr-only">{t(locale, 'canvas.keysHint')}</p>
       <div role="status" aria-live="polite" data-cursor-status className="sr-only">{said}</div>
       {/* An object needs its catalogue entry; a note-only hover still shows. */}
