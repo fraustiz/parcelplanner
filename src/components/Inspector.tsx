@@ -263,7 +263,7 @@ export default function Inspector() {
     const scope = plan.placements.filter((p) => (p.warehouse === 'workshop') === onBench);
     const inventory = countByObject(scope, catalogue, locale);
     return (
-      <aside className="hidden w-64 shrink-0 flex-col overflow-y-auto border-l border-[var(--line)] p-3 text-sm md:flex">
+      <aside className="hidden w-64 shrink-0 flex-col overflow-y-auto border-l border-[var(--line)] p-3 text-sm desktop:flex">
         <SimStatsPanel locale={locale} />
       {LIVE_PREVIEW && <SimSettingsPanel locale={locale} />}
         {scope.length === 0 ? (
@@ -299,7 +299,7 @@ export default function Inspector() {
   };
 
   return (
-    <aside className="hidden w-64 shrink-0 flex-col overflow-y-auto border-l border-[var(--line)] p-3 text-sm md:flex">
+    <aside className="hidden w-64 shrink-0 flex-col overflow-y-auto border-l border-[var(--line)] p-3 text-sm desktop:flex">
       <SimStatsPanel locale={locale} />
       {LIVE_PREVIEW && <SimSettingsPanel locale={locale} />}
       {only && onlyEntry?.category === 'zone' ? (

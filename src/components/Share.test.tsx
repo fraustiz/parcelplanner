@@ -132,11 +132,11 @@ describe('on a phone', () => {
   it('folds the text buttons into one Share menu, which Escape closes', () => {
     render(<Share />);
     const toggle = screen.getByRole('button', { name: 'Share' });
-    expect(toggle.className).toContain('md:hidden');
+    expect(toggle.className).toContain('desktop:hidden');
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     const menu = document.getElementById(toggle.getAttribute('aria-controls')!)!;
     expect(menu.className).toMatch(/(^| )hidden /);
-    expect(menu.className).toContain('md:contents');
+    expect(menu.className).toContain('desktop:contents');
 
     toggle.focus();
     fireEvent.click(toggle);

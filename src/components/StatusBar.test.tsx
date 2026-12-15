@@ -351,14 +351,14 @@ describe('StatusBar on a phone', () => {
     expect(total.className).not.toMatch(/(^| )hidden( |$)/);
     const breakdown = screen.getByText(/Chevauche un autre objet/);
     expect(breakdown.className).toMatch(/(^| )hidden( |$)/);
-    expect(breakdown.className).toContain('md:inline');
+    expect(breakdown.className).toContain('desktop:inline');
   });
 
-  it('gives both links a 44px target below md', () => {
+  it('gives both links a 44px target in the phone layout', () => {
     render(<StatusBar />);
     for (const link of screen.getAllByRole('link')) {
       expect(link.className).toContain('min-h-11');
-      expect(link.className).toContain('md:min-h-0');
+      expect(link.className).toContain('desktop:min-h-0');
     }
   });
 });

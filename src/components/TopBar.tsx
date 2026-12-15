@@ -31,7 +31,7 @@ export default function TopBar() {
   const setTheme = useEditor((s) => s.setTheme);
 
   return (
-    <header className="relative flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-[var(--line)] px-3 py-2 text-sm md:gap-4 md:px-4">
+    <header className="relative flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-[var(--line)] px-3 py-2 text-sm desktop:gap-4 desktop:px-4">
       {/* Decorative logo (empty alt): the name sits beside it. Sized in CSS,
           not by the file's own 54px. */}
       {/* The page's one h1, at the bar's own size: preflight leaves it unstyled.
@@ -52,7 +52,7 @@ export default function TopBar() {
         aria-label={t(locale, 'warehouse.label')}
         value={plan.warehouse}
         onChange={(e) => setWarehouse(e.target.value as WarehouseId)}
-        className={`min-h-11 rounded bg-[var(--panel)] px-2 py-1 md:min-h-0 ${empty ? 'hidden md:inline-block' : ''}`}
+        className={`min-h-11 rounded bg-[var(--panel)] px-2 py-1 desktop:min-h-0 ${empty ? 'hidden desktop:inline-block' : ''}`}
       >
         <option value="main">{t(locale, 'warehouse.main')}</option>
         <option value="second">{t(locale, 'warehouse.second')}</option>
@@ -66,7 +66,7 @@ export default function TopBar() {
           aria-label={t(locale, 'warehouse.floor')}
           value={floor}
           onChange={(e) => setFloor(Number(e.target.value))}
-          className={`min-h-11 rounded bg-[var(--panel)] px-2 py-1 md:min-h-0 ${empty ? 'hidden md:inline-block' : ''}`}
+          className={`min-h-11 rounded bg-[var(--panel)] px-2 py-1 desktop:min-h-0 ${empty ? 'hidden desktop:inline-block' : ''}`}
         >
           <option value={0}>{t(locale, 'warehouse.floor.ground')}</option>
           <option value={1}>{t(locale, 'warehouse.floor.upper')}</option>
@@ -79,7 +79,7 @@ export default function TopBar() {
 
       {/* Wraps rather than overflowing a phone; see Share for why the three
           text buttons fold into one menu there. */}
-      <div className="ml-auto flex flex-wrap items-center justify-end gap-2 md:gap-3">
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-2 desktop:gap-3">
         <Share />
 
         {/* An icon, so the bar stays on one line on a laptop. */}
@@ -87,21 +87,21 @@ export default function TopBar() {
           href="/gallery"
           aria-label={t(locale, 'gallery.open')}
           title={t(locale, 'gallery.open')}
-          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded bg-[var(--panel)] px-2 py-1.5 leading-none hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)] md:min-h-0 md:min-w-0"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded bg-[var(--panel)] px-2 py-1.5 leading-none hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)] desktop:min-h-0 desktop:min-w-0"
         >
           <Trophy size={16} aria-hidden />
         </a>
 
         {/* Explains mouse and keyboard shortcuts, so it has nothing to say on
             a touch screen. */}
-        <span className="hidden md:contents"><Controls /></span>
+        <span className="hidden desktop:contents"><Controls /></span>
 
-        <span className="hidden md:contents"><Suggest /></span>
+        <span className="hidden desktop:contents"><Suggest /></span>
 
         {/* Desktop only: a table and a grid of checkboxes do not fit a phone. */}
         {/* Storage is planned against a building's delivery doors, and the
             workshop has none. */}
-        {plan.warehouse !== 'workshop' && <span className="hidden md:contents"><StoragePlanner /></span>}
+        {plan.warehouse !== 'workshop' && <span className="hidden desktop:contents"><StoragePlanner /></span>}
 
         {/* Last, away from the controls pressed casually. */}
         <ClearPlan />
@@ -112,14 +112,14 @@ export default function TopBar() {
           onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
           aria-label={t(locale, 'theme.switch')}
           title={t(locale, 'theme.switch')}
-          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded bg-[var(--panel)] px-2 py-1.5 leading-none md:min-h-0 md:min-w-0 hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)]"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded bg-[var(--panel)] px-2 py-1.5 leading-none desktop:min-h-0 desktop:min-w-0 hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)]"
         >
           {theme === 'dark' ? <Sun size={16} aria-hidden /> : <Moon size={16} aria-hidden />}
         </button>
 
         {/* Shows the flag of the language in use, as flags on language
             controls do; the accessible name spells out the action. */}
-        <LocaleMenu className="flex min-h-11 min-w-11 items-center justify-center rounded bg-[var(--panel)] px-2 py-1.5 leading-none md:min-h-0 md:min-w-0 hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)]" />
+        <LocaleMenu className="flex min-h-11 min-w-11 items-center justify-center rounded bg-[var(--panel)] px-2 py-1.5 leading-none desktop:min-h-0 desktop:min-w-0 hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)]" />
       </div>
     </header>
   );

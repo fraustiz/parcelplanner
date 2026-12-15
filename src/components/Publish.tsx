@@ -83,7 +83,7 @@ export default function Publish({ onClose }: { onClose: () => void }) {
                 maxLength={MAX_TITLE_LENGTH}
                 onChange={(e) => { setTitle(e.target.value); setState('idle'); }}
                 placeholder={t(locale, 'publish.namePlaceholder')}
-                className={`${FIELD} min-h-11 md:min-h-0`}
+                className={`${FIELD} min-h-11 desktop:min-h-0`}
               />
             </label>
             <label className="flex flex-col gap-1">

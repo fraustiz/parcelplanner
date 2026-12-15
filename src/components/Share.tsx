@@ -127,7 +127,7 @@ export default function Share() {
   >('idle');
   /** The link the clipboard refused, shown so it can be copied by hand. */
   const [refusedUrl, setRefusedUrl] = useState('');
-  // Below md the three text buttons fold into one menu, so the bar fits a phone.
+  // In the phone layout the three text buttons fold into one menu, so the bar fits.
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
@@ -238,7 +238,7 @@ export default function Share() {
     'bad-file': 'share.badFile',
   }[state] as TranslationKey | null;
 
-  const TEXT_BUTTON = 'min-h-11 rounded bg-[var(--panel)] px-2 py-1 text-left hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)] md:min-h-0 md:text-center';
+  const TEXT_BUTTON = 'min-h-11 rounded bg-[var(--panel)] px-2 py-1 text-left hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)] desktop:min-h-0 desktop:text-center';
 
   return (
     <>
@@ -248,7 +248,7 @@ export default function Share() {
         aria-expanded={menuOpen}
         aria-controls={menuId}
         ref={toggleRef}
-        className="min-h-11 rounded bg-[var(--panel)] px-2 py-1 hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)] md:hidden"
+        className="min-h-11 rounded bg-[var(--panel)] px-2 py-1 hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)] desktop:hidden"
       >
         {t(locale, state === 'busy' ? 'share.creating' : 'share.menu')}
       </button>
@@ -256,7 +256,7 @@ export default function Share() {
       <div
         ref={menuRef}
         id={menuId}
-        className={`${menuOpen ? 'absolute right-3 top-full z-50 mt-1 flex flex-col gap-1 rounded border border-[var(--line-strong)] bg-[var(--panel)] p-1 shadow-lg' : 'hidden'} md:contents`}
+        className={`${menuOpen ? 'absolute right-3 top-full z-50 mt-1 flex flex-col gap-1 rounded border border-[var(--line-strong)] bg-[var(--panel)] p-1 shadow-lg' : 'hidden'} desktop:contents`}
       >
       {/* Nothing to share on an empty plan; Import stays. */}
       {plan.placements.length > 0 && (
@@ -278,16 +278,16 @@ export default function Share() {
           className={TEXT_BUTTON}
         >
           {/* Short on desktop, where the bar must stay on one line. */}
-          <span className="md:hidden">{t(locale, 'publish.open')}</span>
-          <span className="hidden md:inline" aria-hidden="true">{t(locale, 'publish.short')}</span>
-          <span className="sr-only hidden md:inline">{t(locale, 'publish.open')}</span>
+          <span className="desktop:hidden">{t(locale, 'publish.open')}</span>
+          <span className="hidden desktop:inline" aria-hidden="true">{t(locale, 'publish.short')}</span>
+          <span className="sr-only hidden desktop:inline">{t(locale, 'publish.open')}</span>
         </button>
       )}
 
       {/* Desktop only: a phone is a viewer, so an import could not be edited. */}
       <button
         onClick={() => fileRef.current?.click()}
-        className="hidden rounded bg-[var(--panel)] px-2 py-1 md:inline-block hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)]"
+        className="hidden rounded bg-[var(--panel)] px-2 py-1 desktop:inline-block hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)]"
       >
         {t(locale, 'share.import')}
       </button>
@@ -353,20 +353,20 @@ export default function Share() {
       {state === 'bad-file' && <span aria-hidden="true" className="text-[var(--danger)]">{t(locale, 'share.badFile')}</span>}
       {state === 'refused' && <span aria-hidden="true" className="text-[var(--warning)]">{t(locale, 'share.refused')}</span>}
       {state === 'refused' && (
-        <span className="flex basis-full items-center gap-1 md:basis-auto">
+        <span className="flex basis-full items-center gap-1 desktop:basis-auto">
           <input
             readOnly
             value={refusedUrl}
             aria-label={t(locale, 'share.linkLabel')}
             onFocus={(event) => event.currentTarget.select()}
-            className="min-h-11 min-w-0 flex-1 rounded border border-[var(--line-field)] bg-[var(--sunken)] px-2 font-mono text-xs md:min-h-0 md:w-64 md:flex-none md:py-1"
+            className="min-h-11 min-w-0 flex-1 rounded border border-[var(--line-field)] bg-[var(--sunken)] px-2 font-mono text-xs desktop:min-h-0 desktop:w-64 desktop:flex-none desktop:py-1"
           />
           <button
             type="button"
             onClick={() => setState('idle')}
             aria-label={t(locale, 'controls.close')}
             title={t(locale, 'controls.close')}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded px-1.5 text-[var(--text-faint)] hover:bg-[var(--raised)] active:bg-[var(--raised-hover)] md:min-h-0 md:min-w-0"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded px-1.5 text-[var(--text-faint)] hover:bg-[var(--raised)] active:bg-[var(--raised-hover)] desktop:min-h-0 desktop:min-w-0"
           >
             <X size={16} aria-hidden />
           </button>

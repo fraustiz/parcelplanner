@@ -2431,8 +2431,8 @@ describe('GridCanvas following parcels', () => {
   it('keeps the controls off a phone, which only shows a plan', () => {
     render(<GridCanvas />);
     const bar = screen.getByRole('button', { name: /play/i }).parentElement!;
-    // Hidden below the md breakpoint, shown from it up.
-    expect(bar.className.split(' ')).toEqual(expect.arrayContaining(['hidden', 'md:flex']));
+    // Hidden in the phone layout, shown in the desktop one.
+    expect(bar.className.split(' ')).toEqual(expect.arrayContaining(['hidden', 'desktop:flex']));
     expect(bar.className.split(' ')).not.toContain('flex');
   });
 

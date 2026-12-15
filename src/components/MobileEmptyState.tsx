@@ -12,7 +12,7 @@ export default function MobileEmptyState() {
   const locale = useEditor((s) => s.locale);
 
   return (
-    <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 overflow-y-auto bg-[var(--page)] px-6 py-6 text-center md:hidden">
+    <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 overflow-y-auto bg-[var(--page)] px-6 py-6 text-center desktop:hidden">
       {/* Decorative: the heading beside it already carries the name. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/logo.png" alt="" width={40} height={40} className="h-10 w-10 opacity-80" />

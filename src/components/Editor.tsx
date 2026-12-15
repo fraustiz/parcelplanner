@@ -138,7 +138,7 @@ export default function Editor() {
                 onClick={() => setLink('none')}
                 aria-label={t(locale, 'controls.close')}
                 title={t(locale, 'controls.close')}
-                className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded text-[var(--text-faint)] hover:bg-[var(--raised)] hover:text-[var(--text-strong)] active:bg-[var(--raised-hover)] md:min-h-7 md:min-w-7"
+                className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded text-[var(--text-faint)] hover:bg-[var(--raised)] hover:text-[var(--text-strong)] active:bg-[var(--raised-hover)] desktop:min-h-7 desktop:min-w-7"
               >
                 <X size={16} aria-hidden />
               </button>
@@ -170,7 +170,7 @@ function PanelToggle({ side, open, onToggle }: { side: 'left' | 'right'; open: b
       aria-label={label}
       aria-expanded={open}
       title={label}
-      className={`absolute top-1/2 z-30 hidden -translate-y-1/2 items-center justify-center border border-[var(--line-strong)] bg-[var(--panel)] px-0.5 py-3 text-[var(--text-faint)] shadow hover:bg-[var(--raised)] hover:text-[var(--text-strong)] active:bg-[var(--raised-hover)] md:flex ${side === 'left' ? 'left-0 rounded-r border-l-0' : 'right-0 rounded-l border-r-0'}`}
+      className={`absolute top-1/2 z-30 hidden -translate-y-1/2 items-center justify-center border border-[var(--line-strong)] bg-[var(--panel)] px-0.5 py-3 text-[var(--text-faint)] shadow hover:bg-[var(--raised)] hover:text-[var(--text-strong)] active:bg-[var(--raised-hover)] desktop:flex ${side === 'left' ? 'left-0 rounded-r border-l-0' : 'right-0 rounded-l border-r-0'}`}
     >
       <Icon size={16} aria-hidden />
     </button>

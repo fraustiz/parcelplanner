@@ -86,7 +86,7 @@ describe('TopBar semantics', () => {
 });
 
 describe('TopBar on a phone', () => {
-  /** Below md, an element shows unless it or a parent carries a bare `hidden`. */
+  /** In the phone layout, an element shows unless it or a parent carries a bare `hidden`. */
   const showsOnPhone = (el: Element) => el.closest('.hidden') === null;
 
   it('wraps rather than overflowing, with every visible control a 44px target', () => {
@@ -104,8 +104,8 @@ describe('TopBar on a phone', () => {
     for (const button of visible) {
       expect(button.className).toContain('min-h-11');
       // Desktop density is unchanged: the target either shrinks back or the
-      // control is not shown at all from md up.
-      expect(button.className).toMatch(/md:min-h-0|md:hidden/);
+      // control is not shown at all in the desktop layout.
+      expect(button.className).toMatch(/desktop:min-h-0|desktop:hidden/);
     }
   });
 });

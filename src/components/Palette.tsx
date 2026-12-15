@@ -71,7 +71,7 @@ export default function Palette() {
   }, [locale, query]);
 
   return (
-    <aside className="hidden w-72 shrink-0 overflow-y-auto border-r border-[var(--line)] p-3 md:block">
+    <aside className="hidden w-72 shrink-0 overflow-y-auto border-r border-[var(--line)] p-3 desktop:block">
       {/* Above the objects, since what you own decides where you may build.
           Collapsed by default: it is set once. */}
       <Expansions />

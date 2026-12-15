@@ -109,17 +109,17 @@ export default function StatusBar() {
   // app does not simulate. Only visible placement problems are reported.
   return (
     // Wraps on a phone instead of pushing figures off the screen.
-    <footer className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[var(--line)] px-3 py-2 text-xs md:flex-nowrap md:px-4">
+    <footer className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[var(--line)] px-3 py-2 text-xs desktop:flex-nowrap desktop:px-4">
       {/* The app serves data extracted from the game, so it says it is not
           official. Truncated on desktop; on a phone it wraps on its own line. */}
-      <span className="min-w-0 basis-full text-[var(--text-dim)] md:basis-auto md:truncate">
+      <span className="min-w-0 basis-full text-[var(--text-dim)] desktop:basis-auto desktop:truncate">
         {t(locale, 'app.disclaimer')}
         <a
           href={GAME_STORE_URL}
           target="_blank"
           // noreferrer as well as noopener, so the opened page cannot read the referrer.
           rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center underline decoration-dotted underline-offset-2 hover:text-[var(--text-strong)] md:inline md:min-h-0"
+          className="inline-flex min-h-11 items-center underline decoration-dotted underline-offset-2 hover:text-[var(--text-strong)] desktop:inline desktop:min-h-0"
         >
           Parcel Simulator
         </a>
@@ -128,7 +128,7 @@ export default function StatusBar() {
             itself gives search engines almost nothing to read. */}
         <a
           href="/guide"
-          className="inline-flex min-h-11 items-center underline decoration-dotted underline-offset-2 hover:text-[var(--text-strong)] md:inline md:min-h-0"
+          className="inline-flex min-h-11 items-center underline decoration-dotted underline-offset-2 hover:text-[var(--text-strong)] desktop:inline desktop:min-h-0"
         >
           {t(locale, 'app.guide')}
         </a>
@@ -140,7 +140,7 @@ export default function StatusBar() {
           href={KOFI_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center underline decoration-dotted underline-offset-2 hover:text-[var(--text-strong)] md:inline md:min-h-0"
+          className="inline-flex min-h-11 items-center underline decoration-dotted underline-offset-2 hover:text-[var(--text-strong)] desktop:inline desktop:min-h-0"
         >
           {t(locale, 'app.donate')}
         </a>
@@ -151,7 +151,7 @@ export default function StatusBar() {
           type="button"
           onClick={showNextIssue}
           title={t(locale, 'status.issuesHint')}
-          className="inline-flex min-h-11 items-center rounded px-1 text-[var(--danger)] underline decoration-dotted underline-offset-2 hover:bg-[var(--tint-danger)] active:translate-y-px md:min-h-0"
+          className="inline-flex min-h-11 items-center rounded px-1 text-[var(--danger)] underline decoration-dotted underline-offset-2 hover:bg-[var(--tint-danger)] active:translate-y-px desktop:min-h-0"
         >
           {issues.length} {t(locale, 'status.issues')}
         </button>
@@ -162,7 +162,7 @@ export default function StatusBar() {
           type="button"
           onClick={showNextLoose}
           title={t(locale, 'status.deadEndsHint')}
-          className="inline-flex min-h-11 items-center rounded px-1 text-[var(--warning)] underline decoration-dotted underline-offset-2 hover:bg-[var(--tint-warning)] active:translate-y-px md:min-h-0"
+          className="inline-flex min-h-11 items-center rounded px-1 text-[var(--warning)] underline decoration-dotted underline-offset-2 hover:bg-[var(--tint-warning)] active:translate-y-px desktop:min-h-0"
         >
           {t(locale, 'status.deadEnds')}: {looseExits}
         </button>
@@ -170,7 +170,7 @@ export default function StatusBar() {
 
       {/* The total stays on a phone; the breakdown needs the width. */}
       {[...counts.entries()].map(([code, n]) => (
-        <span key={code} className="hidden text-[var(--text-faint)] md:inline">
+        <span key={code} className="hidden text-[var(--text-faint)] desktop:inline">
           {n}× {t(locale, `issue.${code}` as TranslationKey)}
         </span>
       ))}
@@ -178,25 +178,25 @@ export default function StatusBar() {
       {/* The cost at each object's chosen tier, then the floor and ceiling it
           can range between, shown only where they differ from the headline.
           Hidden on a phone for an empty plan, where the empty state covers it. */}
-      <span className={`ml-auto font-mono ${over ? 'text-[var(--danger)]' : 'text-[var(--text-faint)]'} ${empty ? 'hidden md:inline' : ''}`}>
+      <span className={`ml-auto font-mono ${over ? 'text-[var(--danger)]' : 'text-[var(--text-faint)]'} ${empty ? 'hidden desktop:inline' : ''}`}>
         {t(locale, plan.warehouse === 'workshop' ? 'cost.workshop' : 'cost.thisWarehouse')}: ${formatMoney(costThisWarehouse.total, locale)}
       </span>
 
       {costThisWarehouse.atTierOne !== costThisWarehouse.total && (
-        <span className="hidden font-mono text-[var(--text-dim)] md:inline">
+        <span className="hidden font-mono text-[var(--text-dim)] desktop:inline">
           ${formatMoney(costThisWarehouse.atTierOne, locale)} {t(locale, 'cost.atTierOne')}
         </span>
       )}
 
       {costThisWarehouse.atMaxTier !== costThisWarehouse.total && (
-        <span className="hidden font-mono text-[var(--text-dim)] md:inline">
+        <span className="hidden font-mono text-[var(--text-dim)] desktop:inline">
           ${formatMoney(costThisWarehouse.atMaxTier, locale)} {t(locale, 'cost.atMaxTier')}
         </span>
       )}
 
       {/* Only when the other warehouse holds something; otherwise it equals the headline. */}
       {otherWarehouseHasPlacements && (
-        <span className="hidden font-mono text-[var(--text-dim)] md:inline">
+        <span className="hidden font-mono text-[var(--text-dim)] desktop:inline">
           {t(locale, 'cost.bothWarehouses')}: ${formatMoney(cost.total, locale)}
         </span>
       )}

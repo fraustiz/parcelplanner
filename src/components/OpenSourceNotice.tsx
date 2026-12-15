@@ -80,7 +80,7 @@ export default function OpenSourceNotice() {
           onClick={() => setOpen(false)}
           aria-label={t(locale, 'controls.close')}
           title={t(locale, 'controls.close')}
-          className="-mr-1 -mt-1 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded text-[var(--text-faint)] hover:bg-[var(--raised)] hover:text-[var(--text-strong)] active:bg-[var(--raised-hover)] md:min-h-7 md:min-w-7"
+          className="-mr-1 -mt-1 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded text-[var(--text-faint)] hover:bg-[var(--raised)] hover:text-[var(--text-strong)] active:bg-[var(--raised-hover)] desktop:min-h-7 desktop:min-w-7"
         >
           <X size={16} aria-hidden />
         </button>
@@ -91,7 +91,7 @@ export default function OpenSourceNotice() {
         href={REPOSITORY_URL}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-h-11 items-center rounded bg-[var(--raised)] px-3 font-medium text-[var(--text-strong)] hover:bg-[var(--raised-hover)] md:min-h-8"
+        className="inline-flex min-h-11 items-center rounded bg-[var(--raised)] px-3 font-medium text-[var(--text-strong)] hover:bg-[var(--raised-hover)] desktop:min-h-8"
       >
         {t(locale, 'openSource.link')}
       </a>
