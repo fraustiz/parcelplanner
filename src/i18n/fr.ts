@@ -33,6 +33,9 @@ const fr: Record<keyof typeof en, string> = {
   'warehouse.floor': 'Niveau',
   'warehouse.floor.ground': 'Rez-de-chaussée',
   'warehouse.floor.upper': 'Étage',
+  'warehouse.floor.groundShort': 'RDC',
+  'warehouse.floor.upperShort': 'Étage',
+  'topbar.menu': 'Menu',
 
   'cost.total': 'Coût total',
   'cost.thisWarehouse': 'Cet entrepôt',
@@ -333,7 +336,6 @@ const fr: Record<keyof typeof en, string> = {
   "palette.noMatch": "Aucun objet ne correspond à cette recherche",
   "suggest.label": "Ton idée",
   "suggest.sending": "Envoi…",
-  "share.menu": "Partager",
   "share.creating": "Création du lien…",
   "share.refused": "Le navigateur n’a pas voulu copier le lien. Copie-le à la main :",
   "share.linkLabel": "Lien de partage",

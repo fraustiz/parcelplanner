@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { readGvas } from '@/core/gvas';
 import { checkTemplate, planFromWorkbook } from '@/core/import-plan';
@@ -23,7 +23,6 @@ import { useSimStats } from '@/store/sim-stats';
 import { exportImage } from './export-image';
 import ImportPanel, { type ImportOutcome } from './ImportPanel';
 import Publish from './Publish';
-import { useDialog } from './use-dialog';
 
 /** How long the "Link copied" confirmation stays up. */
 const CONFIRM_MS = 2000;
@@ -127,21 +126,6 @@ export default function Share() {
   >('idle');
   /** The link the clipboard refused, shown so it can be copied by hand. */
   const [refusedUrl, setRefusedUrl] = useState('');
-  // In the phone layout the three text buttons fold into one menu, so the bar fits.
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const menuId = useId();
-  const toggleRef = useRef<HTMLButtonElement>(null);
-  useDialog(menuRef, menuOpen, { onClose: () => setMenuOpen(false) });
-  useEffect(() => {
-    if (!menuOpen) return;
-    const away = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (!menuRef.current?.contains(target) && !toggleRef.current?.contains(target)) setMenuOpen(false);
-    };
-    window.addEventListener('pointerdown', away, true);
-    return () => window.removeEventListener('pointerdown', away, true);
-  }, [menuOpen]);
   /** The parsed workbook, waiting on the caution being read. Only
    * `ImportPanel`'s confirm loads it. */
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
@@ -166,7 +150,6 @@ export default function Share() {
 
   const share = async () => {
     if (state === 'busy') return;
-    setMenuOpen(false);
     setState('busy');
     let target;
     try {
@@ -242,22 +225,7 @@ export default function Share() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setMenuOpen((v) => !v)}
-        aria-expanded={menuOpen}
-        aria-controls={menuId}
-        ref={toggleRef}
-        className="min-h-11 rounded bg-[var(--panel)] px-2 py-1 hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)] desktop:hidden"
-      >
-        {t(locale, state === 'busy' ? 'share.creating' : 'share.menu')}
-      </button>
-
-      <div
-        ref={menuRef}
-        id={menuId}
-        className={`${menuOpen ? 'absolute right-3 top-full z-50 mt-1 flex flex-col gap-1 rounded border border-[var(--line-strong)] bg-[var(--panel)] p-1 shadow-lg' : 'hidden'} desktop:contents`}
-      >
+      {/* Flat: on a phone these sit in the top bar's burger menu. */}
       {/* Nothing to share on an empty plan; Import stays. */}
       {plan.placements.length > 0 && (
         <button
@@ -273,7 +241,7 @@ export default function Share() {
       {/* Into the public gallery, after review (src/server/gallery-api.ts). */}
       {plan.placements.length > 0 && (
         <button
-          onClick={() => { setMenuOpen(false); setPublishing(true); }}
+          onClick={() => { setPublishing(true); }}
           title={t(locale, 'publish.open')}
           className={TEXT_BUTTON}
         >
@@ -284,10 +252,10 @@ export default function Share() {
         </button>
       )}
 
-      {/* Desktop only: a phone is a viewer, so an import could not be edited. */}
+      {/* On a phone too: an imported plan can be viewed there. */}
       <button
         onClick={() => fileRef.current?.click()}
-        className="hidden rounded bg-[var(--panel)] px-2 py-1 desktop:inline-block hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)]"
+        className={TEXT_BUTTON}
       >
         {t(locale, 'share.import')}
       </button>
@@ -295,7 +263,7 @@ export default function Share() {
       {/* Export: the same download used when a plan is too big for a link.
           Shown on a phone too, since saving a plan is a read. */}
       <button
-        onClick={() => { setMenuOpen(false); download(); }}
+        onClick={() => { download(); }}
         className={TEXT_BUTTON}
       >
         {t(locale, 'share.export')}
@@ -306,7 +274,6 @@ export default function Share() {
       {plan.placements.length > 0 && (
         <button
           onClick={() => {
-            setMenuOpen(false);
             void exportImage(plan, floor, locale, theme === 'light' ? 'light' : 'dark', realCountries);
           }}
           className={TEXT_BUTTON}
@@ -314,7 +281,6 @@ export default function Share() {
           {t(locale, 'share.image')}
         </button>
       )}
-      </div>
 
       <input
         ref={fileRef}

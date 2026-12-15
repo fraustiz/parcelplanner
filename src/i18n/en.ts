@@ -33,6 +33,9 @@ const en = {
   'warehouse.floor': 'Floor',
   'warehouse.floor.ground': 'Ground floor',
   'warehouse.floor.upper': 'Upper floor',
+  'warehouse.floor.groundShort': 'Ground',
+  'warehouse.floor.upperShort': 'Upper',
+  'topbar.menu': 'Menu',
 
   'cost.total': 'Total cost',
   'cost.thisWarehouse': 'This warehouse',
@@ -333,7 +336,6 @@ const en = {
   "palette.noMatch": "No object matches this search",
   "suggest.label": "Your suggestion",
   "suggest.sending": "Sending…",
-  "share.menu": "Share",
   "share.creating": "Creating link…",
   "share.refused": "The browser would not copy the link. Copy it by hand:",
   "share.linkLabel": "Share link",

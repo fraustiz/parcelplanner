@@ -55,11 +55,10 @@ describe('exporting the plan', () => {
     }
   });
 
-  it('shows the export on a phone, where import is hidden', () => {
-    // Import is desktop-only, but saving a plan is a read, so phones get it.
+  it('shows export and import on a phone, where an imported plan can be viewed', () => {
     render(<Share />);
     expect(screen.getByRole('button', { name: /export/i }).className).not.toContain('hidden');
-    expect(screen.getByRole('button', { name: /import/i }).className).toContain('hidden');
+    expect(screen.getByRole('button', { name: /import/i }).className).not.toContain('hidden');
   });
 });
 
@@ -127,24 +126,5 @@ describe('on a phone', () => {
     expect(screen.getByRole('status').textContent).toMatch(/reading the file/i);
     await waitFor(() => expect(screen.getByText(/not a Parcel Simulator save/i)).toBeTruthy());
     expect(screen.queryAllByText(/reading the file/i)).toHaveLength(0);
-  });
-
-  it('folds the text buttons into one Share menu, which Escape closes', () => {
-    render(<Share />);
-    const toggle = screen.getByRole('button', { name: 'Share' });
-    expect(toggle.className).toContain('desktop:hidden');
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    const menu = document.getElementById(toggle.getAttribute('aria-controls')!)!;
-    expect(menu.className).toMatch(/(^| )hidden /);
-    expect(menu.className).toContain('desktop:contents');
-
-    toggle.focus();
-    fireEvent.click(toggle);
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    expect(menu.contains(document.activeElement)).toBe(true);
-
-    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(document.activeElement).toBe(toggle);
   });
 });

@@ -33,6 +33,9 @@ const de: Record<keyof typeof en, string> = {
   'warehouse.floor': 'Ebene',
   'warehouse.floor.ground': 'Erdgeschoss',
   'warehouse.floor.upper': 'Obergeschoss',
+  'warehouse.floor.groundShort': 'EG',
+  'warehouse.floor.upperShort': 'OG',
+  'topbar.menu': 'Menü',
 
   'cost.total': 'Gesamtkosten',
   'cost.thisWarehouse': 'Dieses Lager',
@@ -333,7 +336,6 @@ const de: Record<keyof typeof en, string> = {
   "palette.noMatch": "Kein Objekt passt zu dieser Suche",
   "suggest.label": "Dein Vorschlag",
   "suggest.sending": "Wird gesendet…",
-  "share.menu": "Teilen",
   "share.creating": "Link wird erstellt…",
   "share.refused": "Der Browser wollte den Link nicht kopieren. Kopier ihn von Hand:",
   "share.linkLabel": "Link zum Teilen",

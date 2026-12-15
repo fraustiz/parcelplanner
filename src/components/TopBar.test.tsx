@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
 import TopBar from './TopBar';
 import { useEditor } from '@/store/editor';
 import type { Placement } from '@/core/types';
@@ -81,31 +81,66 @@ describe('TopBar semantics', () => {
     render(<TopBar />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('ParcelPlanner');
     expect(screen.getByRole('combobox', { name: 'Warehouse' })).toBeTruthy();
-    expect(screen.getByRole('combobox', { name: 'Floor' })).toBeTruthy();
+    // Twice: the phone's copy has short floor names.
+    expect(screen.getAllByRole('combobox', { name: 'Floor' })).toHaveLength(2);
   });
 });
 
 describe('TopBar on a phone', () => {
-  /** In the phone layout, an element shows unless it or a parent carries a bare `hidden`. */
-  const showsOnPhone = (el: Element) => el.closest('.hidden') === null;
-
-  it('wraps rather than overflowing, with every visible control a 44px target', () => {
-    useEditor.setState((s) => ({ locale: 'fr', plan: { ...s.plan, placements: [belt('a', 0)] } }));
+  it('keeps one line on a phone: logo, warehouse, floor, burger', () => {
+    useEditor.setState((s) => ({ locale: 'fr', plan: { ...s.plan, warehouse: 'second', placements: [] } }));
     const { container } = render(<TopBar />);
-    const group = container.querySelector('header > .ml-auto')!;
-    expect(group.className).toContain('flex-wrap');
+    const header = container.querySelector('header')!;
+    expect(header.className).toContain('phone:h-11');
+    expect(header.className).toContain('phone:flex-nowrap');
+    // Shown on an empty plan too.
+    expect(screen.getByRole('combobox', { name: 'Entrepôt' }).className).not.toMatch(/(^| )hidden( |$)/);
+    const phoneFloor = screen.getAllByRole('combobox', { name: 'Niveau' })
+      .find((select) => select.className.includes('desktop:hidden'))!;
+    expect([...phoneFloor.querySelectorAll('option')].map((o) => o.textContent)).toEqual(['RDC', 'Étage']);
+    const burger = screen.getByRole('button', { name: 'Menu' });
+    expect(burger.className).toContain('desktop:hidden');
+    expect(burger.getAttribute('aria-expanded')).toBe('false');
+  });
 
-    const visible = [...group.querySelectorAll('button')].filter(showsOnPhone);
-    // The Share menu, the bin, the theme and the language: the three text
-    // buttons are folded into the menu.
-    expect(visible.map((b) => b.textContent || b.getAttribute('aria-label'))).toEqual([
-      'Partager', 'Vider le plan', 'Basculer entre clair et sombre', 'Changer de langue',
-    ]);
-    for (const button of visible) {
-      expect(button.className).toContain('min-h-11');
-      // Desktop density is unchanged: the target either shrinks back or the
-      // control is not shown at all in the desktop layout.
-      expect(button.className).toMatch(/desktop:min-h-0|desktop:hidden/);
+  it('lists every action in the burger, which keeps Share messages in view', () => {
+    useEditor.setState((s) => ({ plan: { ...s.plan, placements: [belt('a', 0)] } }));
+    render(<TopBar />);
+    const burger = screen.getByRole('button', { name: 'Menu' });
+    const menu = document.getElementById(burger.getAttribute('aria-controls')!)!;
+    expect(menu.className).toContain('phone:hidden');
+    fireEvent.click(burger);
+    expect(menu.className).toContain('phone:flex');
+    // Still the row of actions on a desktop.
+    expect(menu.className).toContain('desktop:flex');
+    for (const name of [/copy share link/i, /^import$/i, /^export$/i, /storage planner/i, /suggest/i, /clear the plan/i]) {
+      expect(within(menu).getByRole('button', { name })).toBeTruthy();
     }
+    expect(within(menu).getByRole('link', { name: /gallery/i })).toBeTruthy();
+    expect(within(menu).getByText(/not affiliated/i)).toBeTruthy();
+    // A Share action does not close the burger, so its message stays in view.
+    fireEvent.click(within(menu).getByRole('button', { name: /^export$/i }));
+    expect(burger.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('puts the version warning in the burger', () => {
+    useEditor.setState((s) => ({ plan: { ...s.plan, gameVersion: 'a-much-older-one' } }));
+    render(<TopBar />);
+    const warnings = screen.getAllByText(/another version of the game/);
+    expect(warnings.some((w) => /(^| )hidden( |$)/.test(w.className) && w.className.includes('desktop:inline'))).toBe(true);
+    const burger = screen.getByRole('button', { name: 'Menu' });
+    const menu = document.getElementById(burger.getAttribute('aria-controls')!)!;
+    expect(warnings.some((w) => menu.contains(w))).toBe(true);
+  });
+
+  it('closes the burger on Escape and on a tap outside it', () => {
+    render(<TopBar />);
+    const burger = screen.getByRole('button', { name: 'Menu' });
+    fireEvent.click(burger);
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(burger.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(burger);
+    fireEvent.pointerDown(document.body);
+    expect(burger.getAttribute('aria-expanded')).toBe('false');
   });
 });
