@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DESKTOP_QUERY, PHONE_LANDSCAPE_QUERY, PHONE_PORTRAIT_QUERY, PHONE_QUERY } from './layout-queries';
+import { DESKTOP_QUERY, PHONE_LANDSCAPE_QUERY, PHONE_PORTRAIT_QUERY, PHONE_QUERY, TABLET_QUERY } from './layout-queries';
 
 const css = readFileSync(new URL('./app/globals.css', import.meta.url), 'utf8');
 
@@ -28,5 +28,12 @@ describe('the phone orientations', () => {
   it('are the phone layout held one way or the other', () => {
     expect(PHONE_PORTRAIT_QUERY).toBe(`(${PHONE_QUERY}) and (orientation: portrait)`);
     expect(PHONE_LANDSCAPE_QUERY).toBe(`(${PHONE_QUERY}) and (orientation: landscape)`);
+  });
+});
+
+describe('a tablet', () => {
+  it('is the desktop layout on a touch-only screen, declared from the same query', () => {
+    expect(TABLET_QUERY).toBe(`(${DESKTOP_QUERY}) and (hover: none) and (pointer: coarse)`);
+    expect(css).toContain(`@custom-variant tablet (@media ${TABLET_QUERY});`);
   });
 });

@@ -1847,9 +1847,13 @@ export default function GridCanvas() {
       setHoldRing(null);
     };
     // A page sent to the background mid-gesture may never get its touchend:
-    // the gesture is called off rather than left running.
+    // the gesture is called off rather than left running. So is one still
+    // running when a mouse or pen presses (a lost touchend on a touch laptop).
     const onHidden = () => {
       if (document.hidden) onCancel();
+    };
+    const onOtherPointer = (event: PointerEvent) => {
+      if (event.pointerType !== 'touch') onCancel();
     };
 
     canvas.addEventListener('touchstart', onStart, { passive: false });
@@ -1857,8 +1861,10 @@ export default function GridCanvas() {
     canvas.addEventListener('touchend', onEnd);
     canvas.addEventListener('touchcancel', onCancel);
     document.addEventListener('visibilitychange', onHidden);
+    window.addEventListener('pointerdown', onOtherPointer, true);
     return () => {
       document.removeEventListener('visibilitychange', onHidden);
+      window.removeEventListener('pointerdown', onOtherPointer, true);
       if (timer !== null) clearTimeout(timer);
       canvas.removeEventListener('touchstart', onStart);
       canvas.removeEventListener('touchmove', onMove);

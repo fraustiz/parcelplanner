@@ -312,6 +312,28 @@ describe('GridCanvas touch: a second finger and other interruptions', () => {
     expect(useEditor.getState().gestureBusy).toBe(false);
   });
 
+  it('a mouse press calls off a finger run whose end was lost', () => {
+    const { canvas } = setup();
+    arm();
+    fire(canvas, 'touchstart', [pointFor({ x: 2, y: 3 })]);
+    hold();
+    fire(canvas, 'touchmove', [pointFor({ x: 5, y: 3 })]);
+    act(() => { window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'mouse', bubbles: true })); });
+    expect(placements()).toEqual([]);
+    expect(useEditor.getState().gestureBusy).toBe(false);
+  });
+
+  it('a touch press elsewhere does not call off the run', () => {
+    const { canvas } = setup();
+    arm();
+    fire(canvas, 'touchstart', [pointFor({ x: 2, y: 3 })]);
+    hold();
+    fire(canvas, 'touchmove', [pointFor({ x: 5, y: 3 })]);
+    act(() => { window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true })); });
+    fire(canvas, 'touchend', []);
+    expect(placements().length).toBe(4);
+  });
+
   it('a run is undone when the page is hidden mid-drag', () => {
     const { canvas } = setup();
     arm();

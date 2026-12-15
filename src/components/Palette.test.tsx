@@ -234,6 +234,14 @@ describe('Palette on a phone', () => {
     expect(useEditor.getState().drag).toBeNull();
   });
 
+  it('on a tablet, tapping the armed object again puts it down too', () => {
+    fakeLayout('tablet');
+    render(<Palette />);
+    fireEvent.click(row());
+    fireEvent.click(row());
+    expect(useEditor.getState().drag).toBeNull();
+  });
+
   it('on a desktop it stays armed', () => {
     fakeLayout('desktop');
     render(<Palette />);

@@ -6,6 +6,7 @@
 @custom-variant desktop (@media (width >= 48rem) and ((height > 500px) or (not (pointer: coarse))));
 @custom-variant phone-portrait (@media ((width < 48rem) or ((height <= 500px) and (pointer: coarse))) and (orientation: portrait));
 @custom-variant phone-landscape (@media ((width < 48rem) or ((height <= 500px) and (pointer: coarse))) and (orientation: landscape));
+@custom-variant tablet (@media ((width >= 48rem) and ((height > 500px) or (not (pointer: coarse)))) and (hover: none) and (pointer: coarse));
 
 /*
  * One palette per theme, named by role rather than by shade, so components

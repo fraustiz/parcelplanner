@@ -1,12 +1,20 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { PHONE_QUERY } from '@/layout-queries';
+import { PHONE_QUERY, TABLET_QUERY } from '@/layout-queries';
 
-function subscribe(onChange: () => void): () => void {
-  const query = window.matchMedia?.(PHONE_QUERY);
-  query?.addEventListener('change', onChange);
-  return () => query?.removeEventListener('change', onChange);
+/** Whether `query` matches now, following its changes. False on the server and
+ * where the browser has no matchMedia. */
+function useMediaQuery(query: string): boolean {
+  return useSyncExternalStore(
+    (onChange) => {
+      const list = window.matchMedia?.(query);
+      list?.addEventListener('change', onChange);
+      return () => list?.removeEventListener('change', onChange);
+    },
+    () => window.matchMedia?.(query).matches ?? false,
+    () => false,
+  );
 }
 
 /**
@@ -15,9 +23,10 @@ function subscribe(onChange: () => void): () => void {
  * browser has no matchMedia.
  */
 export function useIsPhone(): boolean {
-  return useSyncExternalStore(
-    subscribe,
-    () => window.matchMedia?.(PHONE_QUERY).matches ?? false,
-    () => false,
-  );
+  return useMediaQuery(PHONE_QUERY);
+}
+
+/** Whether this is the desktop layout on a touch-only screen (`tablet:` in CSS). */
+export function useIsTablet(): boolean {
+  return useMediaQuery(TABLET_QUERY);
 }

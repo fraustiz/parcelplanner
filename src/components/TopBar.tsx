@@ -122,8 +122,9 @@ export default function TopBar() {
       )}
 
       {/* A phone held sideways: the editing buttons on the one line, where
-          the plan keeps its height. */}
-      <ActionBar className="hidden phone-landscape:flex min-w-0 flex-1 justify-end-safe" />
+          the plan keeps its height. A tablet has no keys either: it gets them
+          in its desktop top bar. */}
+      <ActionBar className="hidden phone-landscape:flex tablet:flex tablet:flex-none min-w-0 flex-1 justify-end-safe" />
 
       <button
         ref={burgerRef}

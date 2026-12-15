@@ -187,6 +187,8 @@ describe('the action bar', () => {
     expect(main.contains(portrait)).toBe(false);
     const landscape = bars.find((b) => b.className.includes('phone-landscape:flex'));
     expect(landscape?.closest('header')).not.toBeNull();
+    // A tablet keeps the desktop layout but has no keys either: the top bar's one shows there.
+    expect(landscape?.className).toContain('tablet:flex');
   });
 });
 

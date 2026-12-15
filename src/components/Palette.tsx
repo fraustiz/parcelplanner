@@ -7,7 +7,7 @@ import { t } from '@/i18n';
 import { useEditor } from '@/store/editor';
 import Expansions from './Expansions';
 import PaletteIcon from './PaletteIcon';
-import { useIsPhone } from './use-is-phone';
+import { useIsPhone, useIsTablet } from './use-is-phone';
 import WorkshopSettings from './WorkshopSettings';
 import ScrollingLabel from './ScrollingLabel';
 
@@ -57,10 +57,13 @@ export default function Palette({ className = 'flex' }: { className?: string }) 
   // palette row is highlighted to show what a click will place.
   const armedObjectId = useEditor((s) => s.drag?.objectId);
   const endDrag = useEditor((s) => s.endDrag);
+  // No Escape without a keyboard: a phone, or a tablet in the desktop layout.
   const phone = useIsPhone();
+  const tablet = useIsTablet();
+  const noKeys = phone || tablet;
   const pick = (id: string) => {
-    // A phone has no Escape: tapping the armed row again puts it down.
-    if (phone && armedObjectId === id) {
+    // Tapping the armed row again puts it down.
+    if (noKeys && armedObjectId === id) {
       endDrag();
       return;
     }

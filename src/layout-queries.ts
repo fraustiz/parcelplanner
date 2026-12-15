@@ -18,3 +18,7 @@ export const PHONE_PORTRAIT_QUERY = `(${PHONE_QUERY}) and (orientation: portrait
 
 /** The phone layout held sideways: the action bar sits in the top bar, where the height is. */
 export const PHONE_LANDSCAPE_QUERY = `(${PHONE_QUERY}) and (orientation: landscape)`;
+
+/** The desktop layout on a screen with no mouse (a tablet): no keys either, so it gets
+ * the action bar in its top bar. */
+export const TABLET_QUERY = `(${DESKTOP_QUERY}) and (hover: none) and (pointer: coarse)`;
