@@ -26,7 +26,7 @@ export interface MenuAnchor {
 
 /** Roughly the menu's size, to keep it inside the viewport near an edge. An
  * estimate, since measuring would show it misplaced for one frame. On a phone
- * the menu is measured instead (see `measuredTop`). */
+ * and for a long press the menu is measured instead (see `measuredTop`). */
 const MENU_W = 200;
 const MENU_H = 190;
 
@@ -207,23 +207,24 @@ export default function ContextMenu({
   // Flipped to open leftward/upward when the click was near a viewport edge,
   // so the menu is never half off-screen.
   const left = Math.min(anchor.x, Math.max(0, window.innerWidth - MENU_W));
-  // On a phone, the menu's real height: Replace opens inside it there, and
-  // its rows must not fall off the bottom of a short screen. Measured before
-  // paint, so it never shows misplaced.
+  // On a phone, and for a long press on any screen (a tablet's menu has the
+  // extra touch rows), the menu's real height: its rows must not fall off the
+  // bottom. Measured before paint, so it never shows misplaced.
   const [measuredTop, setMeasuredTop] = useState<number | null>(null);
+  const measured = phone || anchor.touch === true;
   useLayoutEffect(() => {
-    if (!phone || !ref.current) {
+    if (!measured || !ref.current) {
       setMeasuredTop(null);
       return;
     }
     const { height } = ref.current.getBoundingClientRect();
     setMeasuredTop(Math.max(0, Math.min(anchor.y, window.innerHeight - height)));
-  }, [phone, submenu, anchor.y]);
-  const top = phone && measuredTop !== null
+  }, [measured, submenu, anchor.y]);
+  const top = measured && measuredTop !== null
     ? measuredTop
     : Math.min(anchor.y, Math.max(0, window.innerHeight - MENU_H));
   const frame = `fixed z-50 w-50 rounded border border-[var(--line-strong)] bg-[var(--panel)] py-1 text-sm shadow-lg${
-    phone ? ' touch-manipulation max-h-[calc(100dvh-1rem)] overflow-y-auto' : ''}`;
+    measured ? ' touch-manipulation max-h-[calc(100dvh-1rem)] overflow-y-auto' : ''}`;
 
   const pickRow = touch?.onPick && (
     <button

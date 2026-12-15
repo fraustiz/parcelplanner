@@ -1305,7 +1305,8 @@ export default function GridCanvas() {
     // A drag that never left its starting cell is a click; leave it to onClick.
     if (box.from.x === box.to.x && box.from.y === box.to.y) return;
     const caught = placementsIn(box).map((p) => p.id);
-    const adding = event.shiftKey || event.ctrlKey;
+    // The action bar's Add counts as shift, for a mouse in a phone layout too.
+    const adding = event.shiftKey || event.ctrlKey || addMode;
     select(adding ? [...new Set([...selectedIds, ...caught])] : caught);
     // A box over nothing stays on screen, for the menu's "Reserve this area".
     setArea(caught.length === 0 && !adding ? box : null);
@@ -1366,15 +1367,16 @@ export default function GridCanvas() {
     }
     // A diverter's screen is set by clicking it, as in the game. The diverter is selected too,
     // so the side panel shows all its screens.
-    const screen = event.shiftKey || event.ctrlKey ? undefined : screenUnder(event, hit);
+    const adding = event.shiftKey || event.ctrlKey || addMode;
+    const screen = adding ? undefined : screenUnder(event, hit);
     if (screen) {
       select([screen.placementId]);
       setScreenMenu({ screen, at: { x: event.clientX, y: event.clientY } });
       return;
     }
-    // Shift/ctrl-click toggles an object in the selection. On empty ground it
-    // does nothing rather than clearing the selection.
-    if (event.shiftKey || event.ctrlKey) {
+    // Shift/ctrl-click (or Add) toggles an object in the selection. On empty
+    // ground it does nothing rather than clearing the selection.
+    if (adding) {
       if (hit) toggleSelected(hit.id);
       return;
     }

@@ -238,6 +238,22 @@ describe('the context menu on a phone', () => {
     }
   });
 
+  it('a long-press menu on a desktop layout (a tablet) is measured and scrolls too', () => {
+    fakeLayout('desktop');
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const height = this.getAttribute('role') === 'menu' ? 364 : 0;
+      return { left: 0, top: 0, right: 200, bottom: height, width: 200, height, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+    });
+    try {
+      render(<ContextMenu anchor={at(window.innerHeight - 50, { touch: true })} onClose={() => {}} onNote={() => {}} touch={{}} />);
+      const outer = screen.getAllByRole('menu')[0]!;
+      expect(outer.style.top).toBe(`${Math.max(0, window.innerHeight - 364)}px`);
+      expect(outer.className).toContain('overflow-y-auto');
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
   it('swatches are a 5-column grid on a phone', () => {
     menu();
     const swatches = screen.getByRole('group');

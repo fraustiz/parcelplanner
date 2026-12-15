@@ -3100,3 +3100,33 @@ describe('GridCanvas state the action bar shares', () => {
     expect(useEditor.getState()).toMatchObject({ pasteAt: null, addMode: false, gestureBusy: false });
   });
 });
+
+describe('GridCanvas and the action bar\'s Add', () => {
+  it('a mouse click adds to the selection while Add is on', () => {
+    const belt = (id: string, x: number) => ({
+      id, objectId: 'BP_ConveyorBelt_Straight_Tier1', warehouse: 'main' as const, floor: 0,
+      cell: { x, y: 3 }, rotation: 0 as const, tier: 1,
+    });
+    useEditor.setState((s) => ({ plan: { ...s.plan, placements: [belt('a', 2), belt('b', 5)] }, selectedIds: ['a'], addMode: true }));
+    const { container } = render(<GridCanvas />);
+    const canvas = container.querySelector('canvas')!;
+    fireEvent.mouseDown(canvas, { button: 0, ...pointFor({ x: 5, y: 3 }) });
+    fireEvent.mouseUp(canvas, { button: 0, ...pointFor({ x: 5, y: 3 }) });
+    fireEvent.click(canvas, { button: 0, ...pointFor({ x: 5, y: 3 }) });
+    expect(useEditor.getState().selectedIds).toEqual(['a', 'b']);
+  });
+
+  it('a mouse box adds to the selection while Add is on', () => {
+    const belt = (id: string, x: number) => ({
+      id, objectId: 'BP_ConveyorBelt_Straight_Tier1', warehouse: 'main' as const, floor: 0,
+      cell: { x, y: 3 }, rotation: 0 as const, tier: 1,
+    });
+    useEditor.setState((s) => ({ plan: { ...s.plan, placements: [belt('a', 2), belt('b', 8)] }, selectedIds: ['a'], addMode: true }));
+    const { container } = render(<GridCanvas />);
+    const canvas = container.querySelector('canvas')!;
+    fireEvent.mouseDown(canvas, { button: 0, ...pointFor({ x: 7, y: 2 }) });
+    fireEvent.mouseMove(canvas, { button: 0, ...pointFor({ x: 9, y: 4 }) });
+    fireEvent.mouseUp(canvas, { button: 0, ...pointFor({ x: 9, y: 4 }) });
+    expect([...useEditor.getState().selectedIds].sort()).toEqual(['a', 'b']);
+  });
+});
