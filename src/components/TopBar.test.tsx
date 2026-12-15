@@ -123,6 +123,17 @@ describe('TopBar on a phone', () => {
     expect(burger.getAttribute('aria-expanded')).toBe('true');
   });
 
+  it('names every row of the burger in words, not by an icon alone', () => {
+    useEditor.setState((s) => ({ plan: { ...s.plan, placements: [belt('a', 0)] } }));
+    render(<TopBar />);
+    const burger = screen.getByRole('button', { name: 'Menu' });
+    const menu = document.getElementById(burger.getAttribute('aria-controls')!)!;
+    const rows = [...menu.querySelectorAll('button, a[href^="/gallery"]')]
+      // Desktop-only controls sit in a bare `hidden` wrapper.
+      .filter((el) => el.closest('[role="menu"]') === null && el.closest('.hidden') === null);
+    for (const row of rows) expect(row.textContent?.trim(), row.outerHTML.slice(0, 80)).not.toBe('');
+  });
+
   it('puts the version warning in the burger', () => {
     useEditor.setState((s) => ({ plan: { ...s.plan, gameVersion: 'a-much-older-one' } }));
     render(<TopBar />);

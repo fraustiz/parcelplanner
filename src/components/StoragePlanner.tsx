@@ -140,9 +140,11 @@ export default function StoragePlanner() {
         onClick={() => setOpen((v) => !v)}
         aria-label={t(locale, 'planner.open')}
         title={t(locale, 'planner.open')}
-        className="rounded bg-[var(--panel)] px-2 py-1.5 leading-none hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)]"
+        className="rounded bg-[var(--panel)] px-2 py-1.5 leading-none hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)] phone:flex phone:min-h-11 phone:items-center phone:gap-2 phone:px-3"
       >
         <Boxes size={16} aria-hidden />
+        {/* Named in the phone's burger menu, where it is one row of many. */}
+        <span className="desktop:hidden" aria-hidden>{t(locale, 'planner.open')}</span>
       </button>
 
       {open && (
