@@ -25,6 +25,20 @@ const open = (onClose = vi.fn()) => {
 
 describe('the country picker on a door', () => {
 
+  it('is placed by its real height, so its last rows stay on screen', () => {
+    // jsdom's window is 768 px high; the rows on a phone make the menu this tall.
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const height = this.getAttribute('role') === 'menu' ? 600 : 0;
+      return { left: 0, top: 0, right: 200, bottom: height, width: 200, height, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+    });
+    try {
+      render(<DoorCountryMenu door={first!} at={{ x: 10, y: 700 }} onClose={vi.fn()} />);
+      expect(screen.getByRole('menu').style.top).toBe(`${window.innerHeight - 600 - 8}px`);
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
   it('rows are a finger tall on a phone and a tablet, where a tap opens it', () => {
     open();
     const rows = screen.getAllByRole('menuitemradio');

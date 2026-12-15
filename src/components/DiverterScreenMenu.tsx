@@ -11,8 +11,10 @@ import { useEditor } from '@/store/editor';
 import { moveFocus } from './ContextMenu';
 import { CARGO_NAME } from './DiverterScreens';
 import { useDialog } from './use-dialog';
+import { useFittedTop } from './use-fitted-top';
 
-/** Roughly the menu's size, to keep it inside the viewport near an edge. */
+/** Roughly the menu's size, to keep it inside the viewport near an edge until
+ * it is measured (see useFittedTop). */
 const MENU_W = 200;
 const MENU_H = 440;
 
@@ -118,7 +120,7 @@ export function ScreenMenu({
     ? `${t(locale, 'diverter.cell')} ${screen.cell + 1}, ${wayName}`
     : `${t(locale, 'diverter.screens')}, ${wayName}`;
   const left = Math.max(8, Math.min(at.x, window.innerWidth - MENU_W - 8));
-  const top = Math.max(8, Math.min(at.y, window.innerHeight - MENU_H - 8));
+  const top = useFittedTop(ref, at.y, MENU_H);
 
   /**
    * What goes before a row's name. A flag keeps its own colours; a cargo glyph is white on
@@ -172,7 +174,7 @@ export function ScreenMenu({
       role="menu"
       aria-label={title}
       onKeyDown={onKey}
-      className="fixed z-50 max-h-[80vh] w-[200px] overflow-y-auto rounded border border-[var(--line-strong)] bg-[var(--panel)] py-1 text-sm shadow-lg"
+      className="fixed z-50 max-h-[calc(100dvh-1rem)] w-[200px] overflow-y-auto rounded border border-[var(--line-strong)] bg-[var(--panel)] py-1 text-sm shadow-lg"
       style={{ left, top }}
     >
       <p className="px-3 pb-1 pt-0.5 text-xs text-[var(--text-faint)]">{title}</p>

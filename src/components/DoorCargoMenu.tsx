@@ -11,6 +11,7 @@ import { t, type TranslationKey } from '@/i18n';
 import { useEditor } from '@/store/editor';
 import { moveFocus } from './ContextMenu';
 import { useDialog } from './use-dialog';
+import { useFittedTop } from './use-fitted-top';
 
 const MENU_W = 220;
 const MENU_H = 260;
@@ -90,7 +91,7 @@ export default function DoorCargoMenu({
   const title = `${t(locale, 'cargoDoors.door')}, ${t(locale, 'countryDoors.columnShort')} ${displayColumn(door.cell.x)}`
     + (door.side === 'E' || door.side === 'W' ? `, ${t(locale, 'cargoDoors.rowShort')} ${displayRow(door.cell.y, dims)}` : '');
   const left = Math.max(8, Math.min(at.x, window.innerWidth - MENU_W - 8));
-  const top = Math.max(8, Math.min(at.y, window.innerHeight - MENU_H - 8));
+  const top = useFittedTop(ref, at.y, MENU_H);
 
   return (
     <div
@@ -98,7 +99,7 @@ export default function DoorCargoMenu({
       role="menu"
       aria-label={title}
       onKeyDown={onKey}
-      className="fixed z-50 w-[220px] rounded border border-[var(--line-strong)] bg-[var(--panel)] py-1 text-sm shadow-lg"
+      className="fixed z-50 max-h-[calc(100dvh-1rem)] w-[220px] overflow-y-auto rounded border border-[var(--line-strong)] bg-[var(--panel)] py-1 text-sm shadow-lg"
       style={{ left, top }}
     >
       <p className="px-3 pb-1 pt-0.5 text-xs text-[var(--text-faint)]">{title}</p>
