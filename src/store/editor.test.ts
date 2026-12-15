@@ -339,13 +339,67 @@ describe('rollBack', () => {
 
   it('on a shared plan restores the held edit', () => {
     useEditor.setState({ sharedOverWork: true, heldEdit: null });
+    const { dispatch } = useEditor.getState();
+    dispatch({ kind: 'add', placement: put('before', 1) });
+    const held = useEditor.getState().heldEdit;
+    const mark = useEditor.getState().markHistory();
+    dispatch({ kind: 'add', placement: put('r1', 5) });
+    dispatch({ kind: 'add', placement: put('r2', 6) });
+    expect(useEditor.getState().heldEdit).not.toBe(held);
+    useEditor.getState().rollBack(mark);
+    expect(useEditor.getState().heldEdit).toBe(held);
+    expect(useEditor.getState().plan.placements).toEqual([]);
+  });
+
+  it('puts the plan back in one change', () => {
     const mark = useEditor.getState().markHistory();
     const { dispatch } = useEditor.getState();
     dispatch({ kind: 'add', placement: put('r1', 5) });
     dispatch({ kind: 'add', placement: put('r2', 6) });
-    expect(useEditor.getState().heldEdit).not.toBeNull();
+    dispatch({ kind: 'add', placement: put('r3', 7) });
+    let changes = 0;
+    const stop = useEditor.subscribe(() => { changes++; });
     useEditor.getState().rollBack(mark);
-    expect(useEditor.getState().heldEdit).toBeNull();
+    stop();
+    expect(changes).toBe(1);
     expect(useEditor.getState().plan.placements).toEqual([]);
+  });
+
+  it('leaves a plan loaded since the mark alone', () => {
+    const { dispatch } = useEditor.getState();
+    dispatch({ kind: 'add', placement: put('old', 0) });
+    useEditor.getState().undo();
+    const mark = useEditor.getState().markHistory();
+    useEditor.getState().loadPlan(basePlan({ placements: [put('new', 3)] }));
+    useEditor.getState().rollBack(mark);
+    const after = useEditor.getState();
+    expect(after.plan.placements.map((p) => p.id)).toEqual(['new']);
+    expect(after.redoStack).toEqual([]);
+  });
+
+  it('does nothing when the history went back past the mark', () => {
+    const { dispatch } = useEditor.getState();
+    dispatch({ kind: 'add', placement: put('a1', 0) });
+    dispatch({ kind: 'add', placement: put('a2', 1) });
+    const mark = useEditor.getState().markHistory();
+    useEditor.getState().undo();
+    const before = useEditor.getState();
+    useEditor.getState().rollBack(mark);
+    const after = useEditor.getState();
+    expect(after.plan).toBe(before.plan);
+    expect(after.redoStack).toBe(before.redoStack);
+  });
+
+  it('does nothing when the shared plan was answered since the mark', () => {
+    useEditor.setState({ sharedOverWork: true, heldEdit: null });
+    useEditor.getState().dispatch({ kind: 'add', placement: put('held', 1) });
+    const mark = useEditor.getState().markHistory();
+    useEditor.getState().replaceOwnWork();
+    const before = useEditor.getState();
+    useEditor.getState().rollBack(mark);
+    const after = useEditor.getState();
+    expect(after.plan.placements.map((p) => p.id)).toEqual(['held']);
+    expect(after.heldEdit).toBeNull();
+    expect(after.undoStack).toBe(before.undoStack);
   });
 });

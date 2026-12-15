@@ -3077,10 +3077,10 @@ describe('GridCanvas state the action bar shares', () => {
     }
   });
 
-  it('a pending paste is dropped when the canvas goes', () => {
-    useEditor.setState({ pasteAt: { x: 3, y: 3 } });
+  it('a pending paste, the Add toggle and a gesture are dropped when the canvas goes', () => {
+    useEditor.setState({ pasteAt: { x: 3, y: 3 }, addMode: true, gestureBusy: true });
     const { unmount } = render(<GridCanvas />);
     unmount();
-    expect(useEditor.getState().pasteAt).toBeNull();
+    expect(useEditor.getState()).toMatchObject({ pasteAt: null, addMode: false, gestureBusy: false });
   });
 });

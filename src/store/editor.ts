@@ -334,9 +334,13 @@ function withBenchDoors(plan: Plan, doors: readonly WorkshopDoor[]): Plan {
 
 /** Where the history stood before a gesture. */
 export interface HistoryMark {
-  undo: number;
+  /** The undo stack itself: a gesture only ever pushes onto it. */
+  undo: Command[];
   redo: Command[];
   held: (() => void) | null;
+  shared: boolean;
+  /** Which loaded plan this was taken on (see `loads` in the store). */
+  load: number;
 }
 
 const store = create<EditorState>((set, get) => {
@@ -348,6 +352,8 @@ const store = create<EditorState>((set, get) => {
     if (get().sharedOverWork) return;
     persist(plan);
   };
+  /** Bumped by every whole-plan load, so a mark taken on another plan is refused. */
+  let loads = 0;
 
   return ({
   plan: emptyPlan(),
@@ -769,13 +775,28 @@ const store = create<EditorState>((set, get) => {
   setGestureBusy: (on) => set({ gestureBusy: on }),
 
   markHistory: () => {
-    const { undoStack, redoStack, heldEdit } = get();
-    return { undo: undoStack.length, redo: redoStack, held: heldEdit };
+    const { undoStack, redoStack, heldEdit, sharedOverWork } = get();
+    return { undo: undoStack, redo: redoStack, held: heldEdit, shared: sharedOverWork, load: loads };
   },
   rollBack: (mark) => {
-    while (get().undoStack.length > mark.undo) get().undo();
-    set({ redoStack: mark.redo, heldEdit: mark.held });
-    write(get().plan);
+    const { undoStack, plan, sharedOverWork } = get();
+    // Anything else since the mark (a plan loaded, the shared plan answered, an
+    // undo past it) makes the mark meaningless: leave everything as it is.
+    if (mark.load !== loads || mark.shared !== sharedOverWork) return;
+    if (sharedOverWork) {
+      // Edits are only held here: dropping the gesture's is enough.
+      set({ heldEdit: mark.held });
+      return;
+    }
+    const extendsMark = undoStack.length >= mark.undo.length
+      && mark.undo.every((command, i) => undoStack[i] === command);
+    if (!extendsMark) return;
+    let next = plan;
+    for (let i = undoStack.length - 1; i >= mark.undo.length; i--) {
+      next = applyCommand(next, invertCommand(undoStack[i]!));
+    }
+    write(next);
+    set({ plan: next, undoStack: mark.undo, redoStack: mark.redo });
   },
 
   realCountries: false,
@@ -809,6 +830,7 @@ const store = create<EditorState>((set, get) => {
   setClipboard: (shape) => set({ clipboard: shape }),
 
   loadPlan: (plan) => {
+    loads++;
     persist(plan);
     set((s) => ({
       plan, undoStack: [], redoStack: [], selectedIds: [], floor: 0,
@@ -827,6 +849,7 @@ const store = create<EditorState>((set, get) => {
     if (savedWork() === null) { get().loadPlan(plan); return; }
 
     // Their layout stays in storage; `write` refuses until they confirm.
+    loads++;
     set({
       plan, undoStack: [], redoStack: [], selectedIds: [], floor: 0,
       drag: null, marquee: null, sharedOverWork: true, heldEdit: null,

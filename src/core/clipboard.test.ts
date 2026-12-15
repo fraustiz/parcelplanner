@@ -209,6 +209,14 @@ describe('centredCorner', () => {
     expect(centredCorner([entry('belt')], withTall, { x: 4, y: 4 })).toEqual({ x: 4, y: 4 });
   });
 
+  it('centres a turned rack by its turned footprint', () => {
+    expect(centredCorner([{ ...entry('tall'), rotation: 90 }], withTall, { x: 4, y: 4 })).toEqual({ x: 3, y: 4 });
+  });
+
+  it('counts an object the catalogue does not know as one cell', () => {
+    expect(centredCorner([entry('ghost')], withTall, { x: 4, y: 4 })).toEqual({ x: 4, y: 4 });
+  });
+
   it('centres a row of belts by its width', () => {
     expect(centredCorner([entry('belt'), entry('belt', 1), entry('belt', 2), entry('belt', 3)], withTall, { x: 10, y: 5 }))
       .toEqual({ x: 8, y: 5 });
