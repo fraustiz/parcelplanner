@@ -103,6 +103,27 @@ describe('the action bar', () => {
     expect(placement('a')!.mirrored).toBe(true);
   });
 
+  it('mirror flips the armed object, not the selection', () => {
+    useEditor.setState({ selectedIds: ['a'] });
+    useEditor.getState().startDrag(BELT);
+    bar();
+    fireEvent.click(button('Mirror'));
+    expect(useEditor.getState().drag!.mirrored).toBe(true);
+    expect(placement('a')!.mirrored ?? false).toBe(false);
+  });
+
+  it('rotate and mirror act on a pending paste, not the armed object', () => {
+    useEditor.getState().startDrag(BELT);
+    useEditor.setState({ clipboard: clip(BELT), pasteAt: { x: 4, y: 3 } });
+    bar();
+    fireEvent.click(button('Rotate'));
+    expect(useEditor.getState().clipboard[0]!.rotation).toBe(90);
+    fireEvent.click(button('Mirror'));
+    expect(useEditor.getState().clipboard[0]!.mirrored).toBe(true);
+    expect(useEditor.getState().drag!.rotation).toBe(0);
+    expect(useEditor.getState().drag!.mirrored).toBe(false);
+  });
+
   it('mirror flips the armed object', () => {
     useEditor.getState().startDrag(BELT);
     bar();
