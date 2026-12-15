@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import Inspector from './Inspector';
+import { fakeLayout } from './fake-layout';
 import { useEditor } from '@/store/editor';
 import { DEFAULT_SIM_SETTINGS, useSimStats } from '@/store/sim-stats';
 import { getCatalogue } from '@/data/catalogue';
@@ -283,8 +284,6 @@ describe('the inspector on a reserved zone', () => {
   it('has no price to show', () => {
     withPlacements([zone('z')], ['z']);
     const { container } = render(<Inspector />);
-    // The phone's plan status (cost of the whole warehouse) is not the zone's card.
-    container.querySelector('section[aria-label="Plan status"]')!.remove();
 
     expect(container.textContent).not.toContain('$');
   });
@@ -428,6 +427,22 @@ describe('the preview settings', () => {
 });
 
 describe('the inspector on a phone', () => {
+  beforeEach(() => fakeLayout('phone'));
+  afterEach(() => fakeLayout(null));
+
+  it('has no status section on an empty plan, where the empty state covers the canvas', () => {
+    withPlacements([]);
+    render(<Inspector className="flex" />);
+    expect(screen.queryByRole('region', { name: 'Plan status' })).toBeNull();
+  });
+
+  it('leaves the figures to the status bar on a desktop, so they are not worked out twice', () => {
+    fakeLayout('desktop');
+    withPlacements([belt('a', 0)]);
+    render(<Inspector className="flex" />);
+    expect(screen.queryByRole('region', { name: 'Plan status' })).toBeNull();
+  });
+
   it('carries the cost and the issues, in the phone layout only', () => {
     withPlacements([belt('a', 0), belt('b', 0)]);
     render(<Inspector className="flex" />);

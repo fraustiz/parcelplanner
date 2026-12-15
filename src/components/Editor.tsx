@@ -13,6 +13,7 @@ import MobileNotice from './MobileNotice';
 import OpenSourceNotice from './OpenSourceNotice';
 import Palette from './Palette';
 import { panelVisibility } from './panel-visibility';
+import { useIsPhone } from './use-is-phone';
 import SharedPlanPrompt from './SharedPlanPrompt';
 import StatusBar from './StatusBar';
 import TopBar from './TopBar';
@@ -31,6 +32,7 @@ export default function Editor() {
   const setPanelOpen = useEditor((s) => s.setPanelOpen);
   const phonePanels = useEditor((s) => s.phonePanels);
   const setPhonePanelOpen = useEditor((s) => s.setPhonePanelOpen);
+  const phone = useIsPhone();
   const [link, setLink] = useState<'none' | 'loading' | 'failed'>('none');
 
   useEffect(() => {
@@ -159,7 +161,9 @@ export default function Editor() {
           <Inspector className={panelVisibility(panels.inspector, phonePanels.inspector)} />
         )}
       </div>
-      <StatusBar />
+      {/* Mounted on a desktop only: on a phone it is hidden, and the
+          inspector works out the same figures. */}
+      {!phone && <StatusBar />}
       <SharedPlanPrompt />
       <OpenSourceNotice />
     </div>
