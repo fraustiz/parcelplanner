@@ -397,6 +397,11 @@ describe('GridCanvas touch: paste, screens, card and notes', () => {
     const { canvas } = setup([diverter]);
     tap(canvas, at!);
     expect(screen.getAllByRole('menuitemradio').length).toBeGreaterThan(0);
+    // The menu is the answer to that tap: no card under it, nor after it.
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
   it('a tap on an object shows its card; a pan hides it; a tap on bare ground hides it', () => {

@@ -1638,8 +1638,17 @@ export default function GridCanvas() {
         return;
       }
       const hit = drag ? undefined : hitTest(cell);
+      // A tap that opens a door's or a screen's picker (as onClick decides)
+      // shows no card under it.
+      const picker = !drag && (hit
+        ? !addMode && screenUnder(at, hit) !== undefined
+        : (countryDoorAt(plan.warehouse, floor, cell, doors) ?? cargoDoorAt(plan.warehouse, floor, cell)) !== undefined);
       onClick(left(at, addMode));
       if (!hit && !drag && area && !inBox(cell, area)) setArea(null);
+      if (picker) {
+        setHover(null);
+        return;
+      }
       // No hover on a phone: a tap on a selected object, or on a note, shows its card.
       const selected = hit && useEditor.getState().selectedIds.includes(hit.id) ? hit : undefined;
       const noted = drag ? undefined : (plan.notes ?? []).find(
