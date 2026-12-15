@@ -8,6 +8,7 @@ import { t } from '@/i18n';
 import { useEditor } from '@/store/editor';
 import { useDialog } from './use-dialog';
 import InBody from './InBody';
+import { BURGER_ROW } from './burger-row';
 
 /** How long the "thanks" stays up before the box closes itself. */
 const THANKS_MS = 1800;
@@ -60,7 +61,7 @@ export default function Suggest() {
         onClick={() => (open ? setOpen(false) : setNotice(true))}
         aria-label={t(locale, 'suggest.open')}
         title={t(locale, 'suggest.open')}
-        className="rounded bg-[var(--panel)] px-2 py-1 text-left hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)] phone:min-h-11 phone:px-3 desktop:text-center"
+        className={`rounded bg-[var(--panel)] px-2 py-1 hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)] ${BURGER_ROW}`}
       >
         {t(locale, 'suggest.open')}
       </button>

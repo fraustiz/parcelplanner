@@ -2,6 +2,8 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
 import TopBar from './TopBar';
+import { fakeLayout } from './fake-layout';
+import { BURGER_ROW } from './burger-row';
 import { useEditor } from '@/store/editor';
 import type { Placement } from '@/core/types';
 
@@ -87,6 +89,27 @@ describe('TopBar semantics', () => {
 });
 
 describe('TopBar on a phone', () => {
+  beforeEach(() => fakeLayout('phone'));
+  afterEach(() => fakeLayout(null));
+
+  it('never counts the burger as open in the desktop layout', () => {
+    fakeLayout('desktop');
+    render(<TopBar />);
+    const burger = screen.getByRole('button', { name: 'Menu' });
+    fireEvent.click(burger);
+    expect(burger.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('gives every row of the burger the same full-width row style', () => {
+    useEditor.setState((s) => ({ plan: { ...s.plan, placements: [belt('a', 0)] } }));
+    render(<TopBar />);
+    const menu = document.getElementById(screen.getByRole('button', { name: 'Menu' }).getAttribute('aria-controls')!)!;
+    for (const name of [/storage planner/i, /suggest/i, /clear the plan/i, /switch between/i, /change language/i, /^export$/i]) {
+      const row = within(menu).getAllByRole('button', { name })[0]!;
+      for (const cls of BURGER_ROW.split(' ')) expect(row.className, String(name)).toContain(cls);
+    }
+  });
+
   it('keeps one line on a phone: logo, warehouse, floor, burger', () => {
     useEditor.setState((s) => ({ locale: 'fr', plan: { ...s.plan, warehouse: 'second', placements: [] } }));
     const { container } = render(<TopBar />);

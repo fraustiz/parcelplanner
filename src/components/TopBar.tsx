@@ -14,6 +14,8 @@ import Share from './Share';
 import LocaleMenu from './LocaleMenu';
 import FooterLinks from './FooterLinks';
 import { useDialog } from './use-dialog';
+import { useIsPhone } from './use-is-phone';
+import { BURGER_ROW } from './burger-row';
 
 /**
  * Icons are drawn inline rather than set as emoji: an emoji looks different on
@@ -32,7 +34,11 @@ export default function TopBar() {
   const setTheme = useEditor((s) => s.setTheme);
   // The burger, in the phone layout only. Share actions leave it open, so
   // their messages ("link copied") stay in view.
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuWanted, setMenuOpen] = useState(false);
+  // Never open in the desktop layout, e.g. after a phone is rotated into it,
+  // so its Escape and outside-tap listeners never run there.
+  const phone = useIsPhone();
+  const menuOpen = menuWanted && phone;
   const menuRef = useRef<HTMLDivElement>(null);
   const burgerRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
@@ -72,7 +78,7 @@ export default function TopBar() {
         aria-label={t(locale, 'warehouse.label')}
         value={plan.warehouse}
         onChange={(e) => setWarehouse(e.target.value as WarehouseId)}
-        className="rounded bg-[var(--panel)] px-2 py-1 desktop:min-h-0 phone:h-8 phone:min-h-0 phone:min-w-0 phone:truncate"
+        className="rounded bg-[var(--panel)] px-2 py-1 desktop:min-h-0 phone:h-8 phone:min-h-0 phone:min-w-0"
       >
         <option value="main">{t(locale, 'warehouse.main')}</option>
         <option value="second">{t(locale, 'warehouse.second')}</option>
@@ -99,7 +105,7 @@ export default function TopBar() {
           aria-label={t(locale, 'warehouse.floor')}
           value={floor}
           onChange={(e) => setFloor(Number(e.target.value))}
-          className="shrink-0 rounded bg-[var(--panel)] px-2 py-1 desktop:hidden phone:h-8 phone:min-h-0 phone:min-w-0 phone:truncate"
+          className="shrink-0 rounded bg-[var(--panel)] px-2 py-1 desktop:hidden phone:h-8 phone:min-h-0 phone:min-w-0"
         >
           <option value={0}>{t(locale, 'warehouse.floor.groundShort')}</option>
           <option value={1}>{t(locale, 'warehouse.floor.upperShort')}</option>
@@ -113,7 +119,7 @@ export default function TopBar() {
       <button
         ref={burgerRef}
         type="button"
-        onClick={() => setMenuOpen((was) => !was)}
+        onClick={() => setMenuOpen(!menuOpen)}
         aria-expanded={menuOpen}
         aria-controls={menuId}
         aria-label={t(locale, 'topbar.menu')}
@@ -140,7 +146,7 @@ export default function TopBar() {
           href="/gallery"
           aria-label={t(locale, 'gallery.open')}
           title={t(locale, 'gallery.open')}
-          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded bg-[var(--panel)] px-2 py-1.5 leading-none hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)] desktop:min-h-0 desktop:min-w-0 phone:justify-start phone:gap-2 phone:px-3"
+          className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded bg-[var(--panel)] px-2 py-1.5 leading-none hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)] desktop:min-h-0 desktop:min-w-0 ${BURGER_ROW}`}
         >
           <Trophy size={16} aria-hidden />
           <span className="desktop:hidden" aria-hidden>{t(locale, 'gallery.open')}</span>
@@ -165,7 +171,7 @@ export default function TopBar() {
           onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
           aria-label={t(locale, 'theme.switch')}
           title={t(locale, 'theme.switch')}
-          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded bg-[var(--panel)] px-2 py-1.5 leading-none desktop:min-h-0 desktop:min-w-0 hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)] phone:justify-start phone:gap-2 phone:px-3"
+          className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded bg-[var(--panel)] px-2 py-1.5 leading-none desktop:min-h-0 desktop:min-w-0 hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)] ${BURGER_ROW}`}
         >
           {theme === 'dark' ? <Sun size={16} aria-hidden /> : <Moon size={16} aria-hidden />}
           <span className="desktop:hidden" aria-hidden>{t(locale, 'theme.switch')}</span>
@@ -173,7 +179,7 @@ export default function TopBar() {
 
         {/* Shows the flag of the language in use, as flags on language
             controls do; the accessible name spells out the action. */}
-        <LocaleMenu inMenu className="flex min-h-11 min-w-11 items-center justify-center rounded bg-[var(--panel)] px-2 py-1.5 leading-none desktop:min-h-0 desktop:min-w-0 hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)] phone:justify-start phone:gap-2 phone:px-3" />
+        <LocaleMenu inMenu className={`flex min-h-11 min-w-11 items-center justify-center rounded bg-[var(--panel)] px-2 py-1.5 leading-none desktop:min-h-0 desktop:min-w-0 hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)] ${BURGER_ROW}`} />
 
         <div className="border-t border-[var(--line)] px-2 pt-1 text-xs desktop:hidden">
           <FooterLinks />

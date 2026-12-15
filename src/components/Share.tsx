@@ -23,6 +23,7 @@ import { useSimStats } from '@/store/sim-stats';
 import { exportImage } from './export-image';
 import ImportPanel, { type ImportOutcome } from './ImportPanel';
 import Publish from './Publish';
+import { BURGER_ROW } from './burger-row';
 
 /** How long the "Link copied" confirmation stays up. */
 const CONFIRM_MS = 2000;
@@ -221,7 +222,7 @@ export default function Share() {
     'bad-file': 'share.badFile',
   }[state] as TranslationKey | null;
 
-  const TEXT_BUTTON = 'min-h-11 rounded bg-[var(--panel)] px-2 py-1 text-left hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)] desktop:min-h-0 desktop:text-center';
+  const TEXT_BUTTON = `min-h-11 rounded bg-[var(--panel)] px-2 py-1 text-left hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)] desktop:min-h-0 desktop:text-center ${BURGER_ROW}`;
 
   return (
     <>

@@ -19,6 +19,7 @@ import { useEditor } from '@/store/editor';
 import { useSimStats } from '@/store/sim-stats';
 import { useDialog } from './use-dialog';
 import InBody from './InBody';
+import { BURGER_ROW } from './burger-row';
 
 /**
  * What a warehouse sorts by: the main one's export doors are all cargo types;
@@ -140,7 +141,7 @@ export default function StoragePlanner() {
         onClick={() => setOpen((v) => !v)}
         aria-label={t(locale, 'planner.open')}
         title={t(locale, 'planner.open')}
-        className="rounded bg-[var(--panel)] px-2 py-1.5 leading-none hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)] phone:flex phone:min-h-11 phone:items-center phone:gap-2 phone:px-3"
+        className={`rounded bg-[var(--panel)] px-2 py-1.5 leading-none hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)] ${BURGER_ROW}`}
       >
         <Boxes size={16} aria-hidden />
         {/* Named in the phone's burger menu, where it is one row of many. */}
