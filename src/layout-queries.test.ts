@@ -37,3 +37,9 @@ describe('a tablet', () => {
     expect(css).toContain(`@custom-variant tablet (@media ${TABLET_QUERY});`);
   });
 });
+
+describe('a roomy menu', () => {
+  it('is a variant keyed on data-roomy, for the menu and what it holds', () => {
+    expect(css).toContain('@custom-variant roomy (&:where([data-roomy], [data-roomy] *));');
+  });
+});

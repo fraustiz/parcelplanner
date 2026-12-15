@@ -191,12 +191,12 @@ describe('the context menu on a phone', () => {
     expect(outer.className).toContain('touch-manipulation');
     const swatches = screen.getByRole('group');
     for (const row of screen.getAllByRole('menuitem').filter((r) => !swatches.contains(r))) {
-      expect(row.className).toContain('phone:min-h-11');
+      expect(row.className).toContain('roomy:min-h-11');
     }
     fireEvent.click(screen.getByRole('menuitem', { name: /replace/i }), { detail: 1 });
-    expect(screen.getByRole('menu', { name: /replace/i }).className).toContain('phone:static');
+    expect(screen.getByRole('menu', { name: /replace/i }).className).toContain('roomy:static');
     for (const row of within(screen.getByRole('menu', { name: /replace/i })).getAllByRole('menuitem')) {
-      expect(row.className).toContain('phone:min-h-11');
+      expect(row.className).toContain('roomy:min-h-11');
     }
   });
 
@@ -254,9 +254,24 @@ describe('the context menu on a phone', () => {
     }
   });
 
+  it('a long press on a desktop layout (a tablet) gets the roomy menu, Replace opening inside it', () => {
+    fakeLayout('desktop');
+    render(<ContextMenu anchor={at(100, { touch: true })} onClose={() => {}} onNote={() => {}} touch={{}} />);
+    const outer = screen.getAllByRole('menu')[0]!;
+    expect(outer.hasAttribute('data-roomy')).toBe(true);
+    fireEvent.click(screen.getByRole('menuitem', { name: /replace/i }), { detail: 1 });
+    expect(screen.getByRole('menu', { name: /replace/i }).className).toContain('roomy:static');
+  });
+
+  it('a mouse menu on a desktop is not roomy', () => {
+    fakeLayout('desktop');
+    menu();
+    expect(screen.getAllByRole('menu')[0]!.hasAttribute('data-roomy')).toBe(false);
+  });
+
   it('swatches are a 5-column grid on a phone', () => {
     menu();
     const swatches = screen.getByRole('group');
-    expect(swatches.querySelector('.phone\\:grid-cols-5')).not.toBeNull();
+    expect(swatches.querySelector('.roomy\\:grid-cols-5')).not.toBeNull();
   });
 });

@@ -30,8 +30,8 @@ export interface MenuAnchor {
 const MENU_W = 200;
 const MENU_H = 190;
 
-// 44 px tall on a phone, a finger's width.
-const ROW = 'flex w-full items-center justify-between gap-4 px-3 py-1.5 phone:min-h-11 text-left hover:bg-[var(--tint-accent)] focus-visible:bg-[var(--tint-accent)] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent';
+// 44 px tall in a roomy menu (a phone, or any long press), a finger's width.
+const ROW = 'flex w-full items-center justify-between gap-4 px-3 py-1.5 roomy:min-h-11 text-left hover:bg-[var(--tint-accent)] focus-visible:bg-[var(--tint-accent)] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent';
 
 /** The items that belong to `menu` itself, not to a submenu inside it. */
 function itemsOf(menu: HTMLElement | null): HTMLElement[] {
@@ -289,6 +289,7 @@ export default function ContextMenu({
         aria-label={t(locale, 'menu.label')}
         onKeyDown={onMenuKey}
         style={{ left, top }}
+        data-roomy={measured || undefined}
         className={frame}
       >
         {doorRow}
@@ -308,6 +309,7 @@ export default function ContextMenu({
         : t(locale, 'menu.label')}
       onKeyDown={onMenuKey}
       style={{ left, top }}
+      data-roomy={measured || undefined}
       className={frame}
     >
       {/* Not an item, so hidden here and said by the menu's own name. */}
@@ -412,8 +414,8 @@ export default function ContextMenu({
               role="menu"
               aria-label={t(locale, 'menu.replace')}
               onKeyDown={onSubmenuKey}
-              // On a phone it opens inside the menu: there is no room beside it.
-              className="absolute left-full top-0 max-h-64 w-56 overflow-y-auto phone:static phone:w-full phone:max-h-48 rounded border border-[var(--line-strong)] bg-[var(--panel)] py-1 shadow-lg"
+              // In a roomy menu it opens inside: the menu scrolls, and would clip it beside.
+              className="absolute left-full top-0 max-h-64 w-56 overflow-y-auto roomy:static roomy:w-full roomy:max-h-48 rounded border border-[var(--line-strong)] bg-[var(--panel)] py-1 shadow-lg"
             >
               {replacements.map((entry) => (
                 <button
@@ -440,7 +442,7 @@ export default function ContextMenu({
         <div role="group" aria-label={t(locale, 'menu.colour')} className="px-3 py-1.5">
           {/* Full strength, like Rotate and Mirror above it. */}
           <div aria-hidden="true" className="mb-1">{t(locale, 'menu.colour')}</div>
-          <div className="flex flex-wrap gap-1 phone:grid phone:grid-cols-5">
+          <div className="flex flex-wrap gap-1 roomy:grid roomy:grid-cols-5">
             {OBJECT_COLOURS.map((colour) => (
               <button
                 key={colour}
@@ -450,7 +452,7 @@ export default function ContextMenu({
                 title={t(locale, COLOUR_NAMES[colour]!)}
                 onClick={() => act((p) => ({ ...p, colour }))}
                 style={{ backgroundColor: colour }}
-                className="h-5 w-5 phone:h-11 phone:w-auto rounded border border-[var(--line-strong)] hover:border-[var(--text-strong)]"
+                className="h-5 w-5 roomy:h-11 roomy:w-auto rounded border border-[var(--line-strong)] hover:border-[var(--text-strong)]"
               />
             ))}
             {/* Back to the artwork as drawn, as one more swatch in the row. */}
@@ -460,7 +462,7 @@ export default function ContextMenu({
               aria-label={t(locale, 'menu.colourNone')}
               title={t(locale, 'menu.colourNone')}
               onClick={() => act(({ colour: _drop, ...rest }) => rest)}
-              className="flex h-5 w-5 phone:h-11 phone:w-auto items-center justify-center rounded border border-[var(--line-strong)] text-[var(--text-faint)] hover:border-[var(--text-strong)]"
+              className="flex h-5 w-5 roomy:h-11 roomy:w-auto items-center justify-center rounded border border-[var(--line-strong)] text-[var(--text-faint)] hover:border-[var(--text-strong)]"
             >
               {/* A slashed circle means "no colour"; a cross would read as
                   "remove this swatch". */}
