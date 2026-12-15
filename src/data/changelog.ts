@@ -30,6 +30,7 @@ export const RELEASES: Release[] = [
         items: [
           'Avec un planning aléatoire, indique combien de fois par semaine chaque pays ou type de fret revient au lieu de cocher des jours.',
           'Seules les portes de livraison des extensions cochées comptent : 1, 3, 5 puis 6 dans le second entrepôt.',
+          'Merci à Leonardo D. pour ces deux idées, envoyées par la boîte à suggestions.',
         ],
       },
       en: {
@@ -37,6 +38,7 @@ export const RELEASES: Release[] = [
         items: [
           'With a random schedule, give how many times a week each country or cargo type comes up instead of ticking days.',
           'Only the delivery doors of the expansions you ticked count: 1, 3, 5 then 6 in the second warehouse.',
+          'Thanks to Leonardo D. for both ideas, sent through the suggestion box.',
         ],
       },
       de: {
@@ -44,6 +46,7 @@ export const RELEASES: Release[] = [
         items: [
           'Bei einem zufälligen Zeitplan gibst du an, wie oft pro Woche jedes Land oder jede Frachtart drankommt, statt Tage anzuhaken.',
           'Es zählen nur die Liefertore der angehakten Erweiterungen: 1, 3, 5 und dann 6 im zweiten Lager.',
+          'Danke an Leonardo D. für beide Ideen, eingereicht über den Vorschlagskasten.',
         ],
       },
     },
