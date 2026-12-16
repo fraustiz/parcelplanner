@@ -36,6 +36,8 @@ const en = {
   'warehouse.floor.groundShort': 'Ground',
   'warehouse.floor.upperShort': 'Upper',
   'topbar.menu': 'Menu',
+  'topbar.fullscreen': 'Full screen',
+  'topbar.exitFullscreen': 'Exit full screen',
 
   'cost.total': 'Total cost',
   'cost.thisWarehouse': 'This warehouse',

@@ -187,4 +187,17 @@ describe('TopBar on a phone', () => {
     fireEvent.pointerDown(document.body);
     expect(burger.getAttribute('aria-expanded')).toBe('false');
   });
+
+  it('puts the full-screen button just before the burger, where the browser allows it', () => {
+    Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: true });
+    try {
+      render(<TopBar />);
+      const burger = screen.getByRole('button', { name: 'Menu' });
+      expect(burger.previousElementSibling).toBe(screen.getByRole('button', { name: 'Full screen' }));
+      // The burger gives its auto margin up, or the two would split the free space.
+      expect(burger.className).toContain('[[data-fullscreen]+&]:ml-0');
+    } finally {
+      delete (document as { fullscreenEnabled?: boolean }).fullscreenEnabled;
+    }
+  });
 });

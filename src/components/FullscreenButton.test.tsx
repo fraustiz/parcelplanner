@@ -1,0 +1,97 @@
+// @vitest-environment jsdom
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
+import FullscreenButton from './FullscreenButton';
+import { fakeLayout } from './fake-layout';
+import { useEditor } from '@/store/editor';
+
+let fullscreenElement: Element | null;
+let enabled: boolean;
+
+beforeEach(() => {
+  useEditor.setState({ locale: 'en' });
+  fullscreenElement = null;
+  enabled = true;
+  Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, get: () => enabled });
+  Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => fullscreenElement });
+  document.documentElement.requestFullscreen = vi.fn(() => Promise.resolve());
+  document.exitFullscreen = vi.fn(() => Promise.resolve());
+});
+
+afterEach(() => {
+  cleanup();
+  fakeLayout(null);
+});
+
+/** What the browser does once full screen starts or ends. */
+function enterFullscreen(on: boolean) {
+  fullscreenElement = on ? document.documentElement : null;
+  act(() => { document.dispatchEvent(new Event('fullscreenchange')); });
+}
+
+describe('FullscreenButton', () => {
+  it('is absent in the desktop layout', () => {
+    fakeLayout('desktop');
+    render(<FullscreenButton />);
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('is absent where the browser cannot go full screen', () => {
+    // An iPhone: Safari has no full screen for a page.
+    fakeLayout('phone');
+    enabled = false;
+    render(<FullscreenButton />);
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('on a phone, a tap asks for full screen on the whole page', () => {
+    fakeLayout('phone');
+    render(<FullscreenButton />);
+    fireEvent.click(screen.getByRole('button', { name: 'Full screen' }));
+    expect(document.documentElement.requestFullscreen).toHaveBeenCalledTimes(1);
+    expect(document.exitFullscreen).not.toHaveBeenCalled();
+  });
+
+  it('in full screen, it offers the way out and a tap leaves', () => {
+    fakeLayout('phone');
+    fullscreenElement = document.documentElement;
+    render(<FullscreenButton />);
+    fireEvent.click(screen.getByRole('button', { name: 'Exit full screen' }));
+    expect(document.exitFullscreen).toHaveBeenCalledTimes(1);
+    expect(document.documentElement.requestFullscreen).not.toHaveBeenCalled();
+  });
+
+  it('follows fullscreenchange, e.g. the back gesture leaving full screen', () => {
+    fakeLayout('phone');
+    render(<FullscreenButton />);
+    enterFullscreen(true);
+    expect(screen.getByRole('button', { name: 'Exit full screen' })).toBeTruthy();
+    enterFullscreen(false);
+    expect(screen.getByRole('button', { name: 'Full screen' })).toBeTruthy();
+  });
+
+  it('stays in the desktop layout while in full screen, so there is a way out', () => {
+    fakeLayout('desktop');
+    fullscreenElement = document.documentElement;
+    render(<FullscreenButton />);
+    expect(screen.getByRole('button', { name: 'Exit full screen' })).toBeTruthy();
+  });
+
+  it('a refused request is swallowed', async () => {
+    fakeLayout('phone');
+    const refused = Promise.reject(new TypeError('not allowed'));
+    const caught = vi.spyOn(refused, 'catch');
+    document.documentElement.requestFullscreen = vi.fn(() => refused);
+    render(<FullscreenButton />);
+    fireEvent.click(screen.getByRole('button', { name: 'Full screen' }));
+    expect(caught).toHaveBeenCalled();
+    await refused.catch(() => {});
+  });
+
+  it('speaks French', () => {
+    fakeLayout('phone');
+    useEditor.setState({ locale: 'fr' });
+    render(<FullscreenButton />);
+    expect(screen.getByRole('button', { name: 'Plein écran' })).toBeTruthy();
+  });
+});

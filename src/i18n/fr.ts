@@ -36,6 +36,8 @@ const fr: Record<keyof typeof en, string> = {
   'warehouse.floor.groundShort': 'RDC',
   'warehouse.floor.upperShort': 'Étage',
   'topbar.menu': 'Menu',
+  'topbar.fullscreen': 'Plein écran',
+  'topbar.exitFullscreen': 'Quitter le plein écran',
 
   'cost.total': 'Coût total',
   'cost.thisWarehouse': 'Cet entrepôt',

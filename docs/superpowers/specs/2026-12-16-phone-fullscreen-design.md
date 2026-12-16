@@ -1,0 +1,65 @@
+# Full screen on a phone
+
+Date: 2026-12-16. Requested by Jules: "il faudrait aussi une option pour mettre en plein écran sur tel", then "dans la top bar ?", design agreed with "ça me va".
+
+## Goal
+
+On a phone, the browser's bars take height away from the plan. Give players a way to remove them.
+
+## What browsers allow
+
+- Android browsers (Chrome, Samsung Internet, Firefox) and iPadOS Safari support `element.requestFullscreen()` from a tap.
+- iPhone Safari does not (only `<video>` goes full screen); `document.fullscreenEnabled` is false or missing there. The only way to lose Safari's bars on an iPhone is a site added to the home screen, which opens in standalone mode when the site has a web app manifest or `apple-mobile-web-app-capable`.
+
+## Design
+
+### 1. A full-screen button in the top bar
+
+- New client component `src/components/FullscreenButton.tsx`, rendered in `TopBar.tsx` just left of the burger. In landscape it sits after the action bar, before the burger.
+- It is a 36 px icon button, the same style as the burger. It uses lucide `Maximize` to enter and `Minimize` to leave, and the aria-label and title change with it:
+  - FR « Plein écran » / « Quitter le plein écran »
+  - EN "Full screen" / "Exit full screen"
+  - DE "Vollbild" / "Vollbild beenden"
+- It shows only when `document.fullscreenEnabled` is true and either the phone layout applies (`useIsPhone()`) or the page is in full screen already. The second case keeps the way out visible if the window lands in the desktop layout while in full screen.
+  - It is hidden on iPhone, on desktop and on the server, so the first render has no button and nothing shifts on desktop.
+- A tap calls `document.documentElement.requestFullscreen()`, or `document.exitFullscreen()` when `document.fullscreenElement` is set. A rejected promise is ignored: the page simply stays as it was.
+- The icon follows `fullscreenchange`, so leaving with the back gesture or the Escape key updates it.
+- The burger menu is unchanged.
+
+### 2. A home-screen app for iPhone (and Android)
+
+- `src/app/manifest.ts` (Next metadata route). It sets:
+  - `name` and `short_name` "ParcelPlanner", and `description` SITE_DESCRIPTION.
+  - `start_url` "/editor" and `display` "standalone".
+  - `background_color` #0f1115 (`--page`) and `theme_color` #171a20 (`--panel`).
+  - Icons at 192 and 512 px.
+- Root `metadata` gets `appleWebApp: { capable: true, title: 'ParcelPlanner', statusBarStyle: 'black' }`.
+- Home-screen icons are made from the existing 54 px logo (pixel art, 18 colours) by whole-number nearest-neighbour scaling, centred on an opaque white square. iOS shows transparency as black. This is drawn by code; no generated image.
+  - `src/app/apple-icon.png` is 180 px (logo ×3).
+  - `public/app-icon-192.png` is 192 px (logo ×3).
+  - `public/app-icon-512.png` is 512 px (logo ×9).
+- No on-screen hint telling iPhone players to add the site to the home screen. The changelog says it once.
+
+### 3. Changelog
+
+Add one item to the 2026-12-16 entry (FR/EN/DE). It assumes this goes live today; if it ships later, it gets that day's entry.
+- FR: « Sur téléphone, un bouton en haut passe l'éditeur en plein écran. Sur iPhone, Safari ne le permet pas : ajoute le site à l'écran d'accueil, il s'ouvrira sans les barres de Safari. »
+- EN: "On a phone, a button at the top puts the editor in full screen. Safari on iPhone does not allow it: add the site to your home screen and it opens without Safari's bars."
+- DE: « Auf dem Handy schaltet ein Knopf oben den Editor in den Vollbildmodus. Safari auf dem iPhone erlaubt das nicht: Füge die Seite zum Home-Bildschirm hinzu, dann öffnet sie sich ohne Safaris Leisten. »
+
+## Out of scope
+
+- A button on desktop (F11 exists), and a language flag in the top bar (Jules: no).
+- An install prompt and offline support (no service worker).
+
+## Tests
+
+- FullscreenButton:
+  - Absent on desktop, and absent when `fullscreenEnabled` is false.
+  - On a phone, a tap requests full screen on `<html>`.
+  - In full screen, it shows the exit label and a tap exits.
+  - The label follows `fullscreenchange`.
+  - It stays shown in the desktop layout while in full screen.
+  - A rejected request does not throw.
+- manifest: `display` standalone, `start_url` /editor, and icons whose files exist at the stated sizes.
+- changelog test stays green.

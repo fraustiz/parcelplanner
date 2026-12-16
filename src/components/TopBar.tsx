@@ -17,6 +17,7 @@ import { useDialog } from './use-dialog';
 import { useIsPhone } from './use-is-phone';
 import { BURGER_ROW } from './burger-row';
 import ActionBar from './ActionBar';
+import FullscreenButton from './FullscreenButton';
 
 /**
  * Icons are drawn inline rather than set as emoji: an emoji looks different on
@@ -126,6 +127,8 @@ export default function TopBar() {
           in its desktop top bar. */}
       <ActionBar className="hidden phone-landscape:flex tablet:flex min-w-0 flex-1 justify-end-safe" />
 
+      <FullscreenButton />
+
       <button
         ref={burgerRef}
         type="button"
@@ -134,7 +137,7 @@ export default function TopBar() {
         aria-controls={menuId}
         aria-label={t(locale, 'topbar.menu')}
         title={t(locale, 'topbar.menu')}
-        className="ml-auto inline-flex h-9 w-9 shrink-0 items-center justify-center rounded bg-[var(--panel)] hover:bg-[var(--raised)] active:bg-[var(--raised-hover)] desktop:hidden"
+        className="ml-auto inline-flex h-9 w-9 shrink-0 items-center justify-center rounded bg-[var(--panel)] hover:bg-[var(--raised)] active:bg-[var(--raised-hover)] desktop:hidden [[data-fullscreen]+&]:ml-0"
       >
         <Menu size={16} aria-hidden />
       </button>
