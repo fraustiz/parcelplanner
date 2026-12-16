@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { SITE_DESCRIPTION } from '@/site';
+import { PAGE } from '@/theme-page';
 
 /**
  * Lets the site be added to a phone's home screen as an app that opens the
@@ -15,8 +16,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: SITE_DESCRIPTION,
     start_url: '/editor',
     display: 'standalone',
-    background_color: '#0f1115',
-    theme_color: '#0f1115',
+    background_color: PAGE.dark,
+    theme_color: PAGE.dark,
     icons: [
       { src: '/app-icon-192.png', sizes: '192x192', type: 'image/png' },
       { src: '/app-icon-512.png', sizes: '512x512', type: 'image/png' },

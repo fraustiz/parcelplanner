@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach } from 'vitest';
 import { render, cleanup, act } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import ThemeColor from './ThemeColor';
+import { PAGE } from '@/theme-page';
 
 afterEach(() => {
   cleanup();
@@ -29,5 +32,12 @@ describe('ThemeColor', () => {
     await switchTheme('dark');
     expect(barColour()).toBe('#0f1115');
     expect(document.head.querySelectorAll('meta[name="theme-color"]')).toHaveLength(1);
+  });
+
+  it('uses the --page of src/app/globals.css, so a new page colour reaches the status bar', () => {
+    const css = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8');
+    const page = (block: string) => css.slice(css.indexOf(block)).match(/--page:\s*(#[0-9a-f]+)/i)![1];
+    expect(PAGE.dark).toBe(page(':root {'));
+    expect(PAGE.light).toBe(page(":root[data-theme='light'] {"));
   });
 });
