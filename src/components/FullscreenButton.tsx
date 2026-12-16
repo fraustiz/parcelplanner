@@ -13,6 +13,22 @@ function onFullscreenChange(onChange: () => void) {
 
 const never = () => () => {};
 
+const shown = (element: Element) => element.getClientRects().length > 0;
+
+/**
+ * Pressing the button can remove it: leaving full screen hides it on desktop,
+ * and entering it can widen a narrow window into the desktop layout, where the
+ * other copy shows. Focus then fell to the page's start; give it the copy in
+ * view, else the last control of the top bar.
+ */
+function keepFocus() {
+  const active = document.activeElement;
+  if (active && active !== document.body && shown(active)) return;
+  const copy = [...document.querySelectorAll<HTMLElement>('[data-fullscreen]')].find(shown);
+  const controls = [...(document.querySelector('header')?.querySelectorAll<HTMLElement>('button, a[href], select') ?? [])];
+  (copy ?? controls.filter(shown).pop())?.focus();
+}
+
 /**
  * Puts the whole page in full screen, so a phone's browser bars stop taking the
  * plan's height. Only where the browser allows it: Safari on an iPhone does
@@ -32,6 +48,8 @@ export default function FullscreenButton({ className = '' }: { className?: strin
 
   const label = t(locale, active ? 'topbar.exitFullscreen' : 'topbar.fullscreen');
   const toggle = () => {
+    // After React has shown the new layout.
+    document.addEventListener('fullscreenchange', () => setTimeout(keepFocus), { once: true });
     // A refusal (no user gesture, a policy) leaves the page as it was.
     const asked = active ? document.exitFullscreen() : document.documentElement.requestFullscreen();
     asked.catch(() => {});

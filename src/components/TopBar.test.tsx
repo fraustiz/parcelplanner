@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { render, screen, cleanup, fireEvent, within, act } from '@testing-library/react';
 import TopBar from './TopBar';
 import { fakeLayout } from './fake-layout';
 import { BURGER_ROW } from './burger-row';
@@ -238,6 +238,40 @@ describe('TopBar on a phone', () => {
     } finally {
       delete (document as { fullscreenEnabled?: boolean }).fullscreenEnabled;
       delete (document as { fullscreenElement?: Element | null }).fullscreenElement;
+    }
+  });
+
+  it('keeps keyboard focus in the bar when the way out of full screen goes away', async () => {
+    fakeLayout('desktop');
+    let inFullscreen: Element | null = document.documentElement;
+    Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: true });
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => inFullscreen });
+    document.exitFullscreen = () => {
+      inFullscreen = null;
+      document.dispatchEvent(new Event('fullscreenchange'));
+      return Promise.resolve();
+    };
+    // jsdom lays nothing out: in the desktop layout, `desktop:hidden` is what hides.
+    const rects = vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function (this: Element) {
+      const hidden = this.closest('[class*="desktop:hidden"]') !== null;
+      return (hidden ? [] : [{}]) as unknown as DOMRectList;
+    });
+    try {
+      render(<TopBar />);
+      const [, row] = screen.getAllByRole('button', { name: 'Exit full screen' });
+      row!.focus();
+      await act(async () => {
+        fireEvent.click(row!);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+      expect(screen.queryByRole('button', { name: /full screen/i })).toBeNull();
+      expect(document.activeElement).not.toBe(document.body);
+      expect(document.querySelector('header')!.contains(document.activeElement)).toBe(true);
+    } finally {
+      rects.mockRestore();
+      delete (document as { fullscreenEnabled?: boolean }).fullscreenEnabled;
+      delete (document as { fullscreenElement?: Element | null }).fullscreenElement;
+      delete (document as { exitFullscreen?: unknown }).exitFullscreen;
     }
   });
 });
