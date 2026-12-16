@@ -1,6 +1,6 @@
 import { doorsOf } from '@/core/door-cargo';
-import type { WarehouseGeometry } from '@/core/grid';
-import type { Door, Plan } from '@/core/types';
+import { isBuildable, type WarehouseGeometry } from '@/core/grid';
+import type { Door, Plan, WarehouseId } from '@/core/types';
 import { withWorkshop, workshopDoors } from '@/core/workshop';
 import { DOORS } from './doors';
 import { ownedGeometry, ownedTiersOf } from './warehouse-tiers';
@@ -28,3 +28,15 @@ export function allDoors(plan: Pick<Plan, 'workshop'>): readonly Door[] {
 /** Every door as `plan` has it: the workshop's included, cargo doors with the types set. */
 export const planDoors = (plan: Pick<Plan, 'workshop' | 'doorCargo'>): readonly Door[] =>
   doorsOf(allDoors(plan), plan);
+
+/**
+ * The delivery doors of `warehouse` the plan's expansions have unlocked: a door counts once its
+ * cell is owned. In the second warehouse that gives 1, 3, 5 then 6 doors for tiers 15 to 18.
+ */
+export function ownedDeliveryDoors(
+  plan: Pick<Plan, 'workshop' | 'ownedTiers'>, warehouse: WarehouseId,
+): Door[] {
+  const unlocked = planUnlocked(plan);
+  return allDoors(plan).filter((door) => door.warehouse === warehouse && door.kind === 'delivery'
+    && isBuildable(warehouse, door.floor, door.cell, unlocked));
+}

@@ -254,3 +254,57 @@ describe('the storage planner and the keyboard', () => {
     expect(document.activeElement).toBe(button);
   });
 });
+
+describe('the doors of the expansions the plan owns', () => {
+  it.each([
+    [[], 1], [[16], 3], [[16, 17], 5], [[16, 17, 18], 6],
+  ])('second warehouse with tiers %j: %i delivery doors', (ownedTiers, doors) => {
+    // As players count them: tier 15 gives 1 door, then 3, 5 and 6.
+    useEditor.setState({
+      plan: { gameVersion: 'test', warehouse: 'second', placements: [], ownedTiers },
+      locale: 'en',
+    });
+    render(<StoragePlanner />);
+    open();
+    expect(screen.getByRole('dialog').textContent).toContain(`${doors} × 33`);
+  });
+});
+
+describe('a random schedule, given as times a week', () => {
+  const resultRow = (name: string) => [...screen.getByRole('dialog').querySelectorAll('tr')]
+    .map((r) => [...r.querySelectorAll('td')])
+    .find((cells) => cells.length === 4 && cells[0]?.textContent === name)!;
+
+  it('turns once a week into six days to store, with no day to tick', () => {
+    useEditor.setState({
+      plan: { gameVersion: 'test', warehouse: 'second', placements: [] },
+      locale: 'en',
+    });
+    render(<StoragePlanner />);
+    open();
+    fireEvent.click(screen.getByRole('radio', { name: 'Times a week' }));
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.querySelectorAll('input[type="checkbox"]').length).toBe(0);
+    // Every day by default: nothing piles up.
+    expect(resultRow('Cristin')[1]?.textContent).toBe('0');
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Cristin, Times a week' }), { target: { value: '1' } });
+    expect(resultRow('Cristin')[1]?.textContent).toBe('6');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Cristin, Times a week' }), { target: { value: '2' } });
+    expect(resultRow('Cristin')[1]?.textContent).toBe('3');
+    // The other countries keep their own count.
+    expect(resultRow('Impland')[1]?.textContent).toBe('0');
+  });
+
+  it('keeps the ticked days when switching back to fixed days', () => {
+    render(<StoragePlanner />);
+    open();
+    const first = () => screen.getByRole('dialog').querySelector('input[type="checkbox"]') as HTMLInputElement;
+    fireEvent.click(first());
+    expect(first().checked).toBe(false);
+    fireEvent.click(screen.getByRole('radio', { name: 'Times a week' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Fixed days' }));
+    expect(first().checked).toBe(false);
+  });
+});

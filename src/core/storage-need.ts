@@ -22,6 +22,16 @@ export function longestClosedRun(accepted: ReadonlySet<number>, weekLength: numb
   return longest;
 }
 
+/**
+ * The days a type is accepted when the game picks them at random, known only by how often:
+ * `times` days spread as evenly as the week allows. Random days can bunch up, so this is the
+ * smallest pile such a schedule makes, not the largest.
+ */
+export function spreadDays(times: number, weekLength: number): Set<number> {
+  const count = Math.min(Math.max(0, Math.round(times)), weekLength);
+  return new Set(Array.from({ length: count }, (_, i) => Math.floor((i * weekLength) / count)));
+}
+
 export interface StorageNeed {
   /** Parcels of this type arriving each day. */
   perDay: number;

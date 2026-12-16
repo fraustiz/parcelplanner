@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Boxes, X } from 'lucide-react';
 import { buildGraph, doorNodeId } from '@/core/graph';
 import { feedingDoors } from '@/core/simulate';
-import { storageNeeded } from '@/core/storage-need';
+import { spreadDays, storageNeeded } from '@/core/storage-need';
 import type { WarehouseId } from '@/core/types';
 import { getCatalogue } from '@/data/catalogue';
 import {
@@ -12,6 +12,7 @@ import {
 } from '@/data/deliveries';
 import { COUNTRIES, countryName } from '@/data/countries';
 import { DOORS } from '@/data/doors';
+import { ownedDeliveryDoors } from '@/data/plan-geometry';
 import { doorsOf } from '@/core/door-cargo';
 import { warehouseTierOf } from '@/data/warehouse-tiers';
 import { t, type TranslationKey } from '@/i18n';
@@ -42,6 +43,13 @@ function sortedBy(warehouse: WarehouseId, warehouseTier: number): {
     };
 }
 const WEEK = 7;
+const EVERY_DAY = new Set(Array.from({ length: WEEK }, (_, i) => i));
+
+/**
+ * How the player gives the schedule: the days of a fixed schedule, or for a random one, how many
+ * times a week each type comes up (the game draws the days, so only the count is known).
+ */
+type ScheduleMode = 'days' | 'weekly';
 
 
 /**
@@ -79,9 +87,19 @@ export default function StoragePlanner() {
   useEffect(() => {
     setAccepted((was) => new Map(axis.kinds.map((kind) => [
       kind,
-      was.get(kind) ?? new Set(Array.from({ length: WEEK }, (_, i) => i)),
+      was.get(kind) ?? new Set(EVERY_DAY),
     ])));
   }, [axis]);
+
+  const [mode, setMode] = useState<ScheduleMode>('days');
+  // Times a week per type, for a random schedule. Missing means every day.
+  const [timesAWeek, setTimesAWeek] = useState<Map<string, number>>(new Map());
+  const schedule = useMemo(
+    () => mode === 'days'
+      ? accepted
+      : new Map(axis.kinds.map((kind) => [kind, spreadDays(timesAWeek.get(kind) ?? WEEK, WEEK)])),
+    [mode, accepted, timesAWeek, axis],
+  );
 
   // Day names come from Intl rather than translation keys.
   const days = useMemo(() => {
@@ -90,10 +108,10 @@ export default function StoragePlanner() {
     return Array.from({ length: WEEK }, (_, i) => format.format(new Date(2024, 0, 1 + i)));
   }, [locale]);
 
-  const allDoors = useMemo(
-    () => DOORS.filter((d) => d.warehouse === warehouse && d.kind === 'delivery').length,
-    [warehouse],
-  );
+  // Only the doors of expansions the plan owns bring trucks: the second warehouse has 1, 3, 5
+  // then 6 from tier 15 to 18.
+  const ownedDoors = useMemo(() => ownedDeliveryDoors(plan, warehouse), [plan, warehouse]);
+  const allDoors = ownedDoors.length;
 
   /**
    * The doors this plan actually feeds from, not every door the building has.
@@ -101,13 +119,10 @@ export default function StoragePlanner() {
    * building's capacity rather than zero.
    */
   const connected = useMemo(() => {
-    const ids = new Set(
-      DOORS.filter((d) => d.warehouse === warehouse && d.kind === 'delivery')
-        .map((d) => doorNodeId(d)),
-    );
+    const ids = new Set(ownedDoors.map((d) => doorNodeId(d)));
     const graph = buildGraph(plan, getCatalogue(), doorsOf(DOORS, plan));
     return feedingDoors(graph.edges, ids).size;
-  }, [plan, warehouse]);
+  }, [plan, ownedDoors]);
 
   const doors = connected > 0 ? connected : allDoors;
   const intake = doors * dailyIntakePerDoor(sizeLevel, speedLevel);
@@ -119,10 +134,10 @@ export default function StoragePlanner() {
       // Both read from the game (see src/data/deliveries.ts).
       ...(axis.share ? { share: axis.share } : {}),
       validShare: VALID_SHARE,
-      accepted,
+      accepted: schedule,
       weekLength: WEEK,
     }),
-    [intake, accepted],
+    [intake, schedule, axis],
   );
 
   const toggle = (type: string, day: number) =>
@@ -210,8 +225,48 @@ export default function StoragePlanner() {
             </span>
           </div>
 
+          <div role="radiogroup" aria-label={t(locale, 'planner.schedule')} className="mb-2 flex gap-1 text-xs">
+            {(['days', 'weekly'] as const).map((m) => (
+              <button
+                key={m}
+                role="radio"
+                aria-checked={mode === m}
+                onClick={() => setMode(m)}
+                className={`rounded px-2 py-0.5 ${mode === m
+                  ? 'bg-[var(--tint-accent)] text-[var(--accent)]'
+                  : 'text-[var(--text-dim)] hover:bg-[var(--raised)]'}`}
+              >
+                {t(locale, m === 'days' ? 'planner.schedule.days' : 'planner.schedule.weekly')}
+              </button>
+            ))}
+          </div>
+
+          {mode === 'weekly' && (
+            <>
+              <p className="mb-2 text-xs leading-relaxed text-[var(--text-faint)]">{t(locale, 'planner.weeklyNote')}</p>
+              <div className="mb-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                {axis.kinds.map((type) => (
+                  <label key={type} className="flex items-center justify-between gap-2">
+                    <span>{shown(type)}</span>
+                    <select translate="no"
+                      aria-label={`${shown(type)}, ${t(locale, 'planner.schedule.weekly')}`}
+                      value={timesAWeek.get(type) ?? WEEK}
+                      onChange={(e) => {
+                        const n = Number(e.target.value);
+                        setTimesAWeek((was) => new Map(was).set(type, n));
+                      }}
+                      className="rounded bg-[var(--sunken)] px-1 py-0.5"
+                    >
+                      {Array.from({ length: WEEK + 1 }, (_, n) => <option key={n} value={n}>{n}</option>)}
+                    </select>
+                  </label>
+                ))}
+              </div>
+            </>
+          )}
+
           {/* Which days each type is accepted. Ticked is open. */}
-          <table className="mb-3 w-full text-xs">
+          {mode === 'days' && <table className="mb-3 w-full text-xs">
             <thead>
               <tr className="text-[var(--text-faint)]">
                 <th className="text-left font-normal">{t(locale, 'planner.accepted')}</th>
@@ -235,7 +290,7 @@ export default function StoragePlanner() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table>}
 
           <table className="w-full text-xs">
             <thead>
