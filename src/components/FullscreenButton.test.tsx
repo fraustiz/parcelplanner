@@ -101,12 +101,10 @@ describe('FullscreenButton', () => {
     }
   });
 
-  it('in the desktop layout, goes last at the desktop controls\' height', () => {
-    fakeLayout('desktop');
-    fullscreenElement = document.documentElement;
-    render(<FullscreenButton />);
-    const button = screen.getByRole('button', { name: 'Exit full screen' });
-    for (const cls of ['desktop:order-last', 'desktop:h-7', 'desktop:w-7']) expect(button.className).toContain(cls);
+  it('takes its place from the caller', () => {
+    fakeLayout('phone');
+    render(<FullscreenButton className="desktop:hidden" />);
+    expect(screen.getByRole('button', { name: 'Full screen' }).className).toContain('desktop:hidden');
   });
 
   it('leaves a touch tablet in full screen to its back gesture, so the bar keeps its edit tools', () => {

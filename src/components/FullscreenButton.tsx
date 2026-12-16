@@ -22,7 +22,7 @@ const never = () => () => {};
  * keeps its way out. Not on a touch tablet: its bar is already short of room
  * for the edit tools, and its back gesture leaves full screen.
  */
-export default function FullscreenButton() {
+export default function FullscreenButton({ className = '' }: { className?: string }) {
   const locale = useEditor((s) => s.locale);
   const phone = useIsPhone();
   const tablet = useIsTablet();
@@ -44,7 +44,7 @@ export default function FullscreenButton() {
       aria-label={label}
       title={label}
       data-fullscreen
-      className="phone:ml-auto desktop:order-last desktop:h-7 desktop:w-7 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded bg-[var(--panel)] hover:bg-[var(--raised)] active:bg-[var(--raised-hover)]"
+      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded bg-[var(--panel)] hover:bg-[var(--raised)] active:bg-[var(--raised-hover)] ${className}`}
     >
       <Icon size={16} aria-hidden />
     </button>

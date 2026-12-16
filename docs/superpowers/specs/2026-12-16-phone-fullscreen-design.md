@@ -27,19 +27,19 @@ On a phone, the browser's bars take height away from the plan. Give players a wa
 - A tap calls `document.documentElement.requestFullscreen()`, or `document.exitFullscreen()` when `document.fullscreenElement` is set. A rejected promise is ignored: the page simply stays as it was.
 - The icon follows `fullscreenchange`, so leaving with the back gesture or the Escape key updates it.
 - The burger menu is unchanged.
-- A short warehouse name on phones (phone-only copy of the select: EN Main / Second / Workshop, FR Principal / Second / Atelier, DE Hauptlager / Lager 2 / Werkstatt), so the bar keeps one line at 360 px beside the button.
+- A short warehouse name on phones (phone-only copy of the select: EN Main / 2nd / Workshop, FR Principal / Second / Atelier, DE Hauptlager / Lager 2 / Werkstatt), so the bar keeps one line at 360 px beside the button.
 - In phone landscape the logo is hidden (`phone-landscape:sr-only` on the h1, Jules's choice), so the edit tools keep their room beside the button down to 667 px. It comes back while its link has keyboard focus (`phone-landscape:focus-within:not-sr-only`).
 - "Phone" means the existing phone layout (`useIsPhone()`), which also covers a desktop window narrower than 768 px: there too the button shows and the logo hides in landscape, as the rest of the phone layout already does.
-- In the desktop layout while in full screen, the button goes last in the bar at the desktop controls' height (`desktop:order-last desktop:h-7 desktop:w-7`).
+- In the desktop layout while in full screen, the way out is a second instance at the end of the action row (`phone:hidden desktop:h-7 desktop:w-7`), the desktop controls' size; the bar's instance is `desktop:hidden`. `FullscreenButton` takes a `className` for its place.
 
 ### 2. A home-screen app for iPhone (and Android)
 
 - `src/app/manifest.ts` (Next metadata route). It sets:
   - `name` and `short_name` "ParcelPlanner", and `description` SITE_DESCRIPTION.
   - `start_url` "/editor" and `display` "standalone".
-  - `background_color` #0f1115 (`--page`) and `theme_color` #171a20 (`--panel`).
+  - `background_color` and `theme_color` #0f1115 (dark `--page`, which shows through the transparent top bar).
   - Icons at 192 and 512 px.
-- `ThemeColor` (root layout) keeps `<meta name="theme-color">` at the top bar's colour of the theme in use (#171a20 dark, #ffffff light) and follows a theme change, so Chrome's status bar and the installed app's match the page; the manifest's fixed colour holds only until the page loads.
+- `ThemeColor` (root layout) keeps `<meta name="theme-color">` at the `--page` colour of the theme in use, which shows through the transparent top bar (#0f1115 dark, #f6f7f9 light), and follows a theme change, so Chrome's status bar and the installed app's match the page; the manifest's fixed colour holds only until the page loads.
 - Root `metadata` gets `appleWebApp: { title: 'ParcelPlanner', statusBarStyle: 'black' }` and `other: { 'apple-mobile-web-app-capable': 'yes' }` for iOS before 16.4. Next's `appleWebApp.capable` writes only `mobile-web-app-capable`.
 - Home-screen icons are made from the existing 54 px logo (pixel art, 18 colours) by whole-number nearest-neighbour scaling, centred on an opaque white square. iOS shows transparency as black. This is drawn by code; no generated image.
   - `src/app/apple-icon.png` is 180 px (logo ×3).
@@ -58,7 +58,7 @@ Add one item to the 2026-12-16 entry (FR/EN/DE). It assumes this goes live today
 ## Out of scope
 
 - A button on desktop (F11 exists), and a language flag in the top bar (Jules: no).
-- An install prompt and offline support (no service worker). The manifest makes the site installable for Chrome on Android, which could then show its own install banner over the action bar: `NoInstallBanner` (root layout) cancels `beforeinstallprompt`. Installing from the browser's menu still works.
+- An install prompt and offline support (no service worker). The manifest makes the site installable for Chrome on Android, which could then show its own install banner over the action bar: `NoInstallBanner`, an inline script in the root layout's head (like ThemeScript, so it runs before hydration), cancels `beforeinstallprompt`. Installing from the browser's menu still works.
 
 ## Tests
 

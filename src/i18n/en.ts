@@ -11,7 +11,7 @@ const en = {
   'warehouse.second': 'Second warehouse',
   'warehouse.workshop': 'Workshop (sandbox)',
   'warehouse.mainShort': 'Main',
-  'warehouse.secondShort': 'Second',
+  'warehouse.secondShort': '2nd',
   'warehouse.workshopShort': 'Workshop',
   'workshop.title': 'Custom warehouse',
   'workshop.intro': "Like the game's sandbox custom warehouse: pick its size and put import, export and reject doors in its wall slots. Exports sort parcels by country.",

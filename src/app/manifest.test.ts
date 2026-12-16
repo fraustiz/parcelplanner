@@ -16,6 +16,8 @@ describe('web app manifest', () => {
     expect(m.display).toBe('standalone');
     expect(m.start_url).toBe('/editor');
     expect(m.name).toBe('ParcelPlanner');
+    // The page behind the top bar (`--page`), until the page sets theme-color.
+    expect(m.theme_color).toBe('#0f1115');
   });
 
   it('lists icons that exist at the sizes it states', () => {

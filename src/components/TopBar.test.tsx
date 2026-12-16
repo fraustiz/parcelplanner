@@ -204,11 +204,40 @@ describe('TopBar on a phone', () => {
     try {
       render(<TopBar />);
       const burger = screen.getByRole('button', { name: 'Menu' });
-      expect(burger.previousElementSibling).toBe(screen.getByRole('button', { name: 'Full screen' }));
+      // The action row has the desktop's copy, hidden on a phone.
+      const [bar, row] = screen.getAllByRole('button', { name: 'Full screen' });
+      expect(burger.previousElementSibling).toBe(bar);
+      expect(row!.className).toContain('phone:hidden');
       // The burger gives its auto margin up, or the two would split the free space.
       expect(burger.className).toContain('[[data-fullscreen]+&]:ml-0');
     } finally {
       delete (document as { fullscreenEnabled?: boolean }).fullscreenEnabled;
+    }
+  });
+
+  it('names the second warehouse 2nd in English, so it fits a 320 px phone beside the floor', () => {
+    render(<TopBar />);
+    const phoneWarehouse = screen.getAllByRole('combobox', { name: 'Warehouse' })
+      .find((select) => select.className.includes('desktop:hidden'))!;
+    expect([...phoneWarehouse.querySelectorAll('option')].map((o) => o.textContent)).toEqual(['Main', '2nd', 'Workshop']);
+  });
+
+  it('in the desktop layout while in full screen, puts the way out last in the action row', () => {
+    fakeLayout('desktop');
+    Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: true });
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: document.documentElement });
+    try {
+      render(<TopBar />);
+      const [bar, row] = screen.getAllByRole('button', { name: 'Exit full screen' });
+      // The bar's copy is for the phone layout; the row's copy sits with the
+      // desktop controls, so it never wraps alone onto a line of its own.
+      expect(bar!.className).toContain('desktop:hidden');
+      expect(row!.className).toContain('phone:hidden');
+      expect(row!.parentElement!.lastElementChild).toBe(row);
+      expect(row!.parentElement!.id).toBe(screen.getByRole('button', { name: 'Menu' }).getAttribute('aria-controls'));
+    } finally {
+      delete (document as { fullscreenEnabled?: boolean }).fullscreenEnabled;
+      delete (document as { fullscreenElement?: Element | null }).fullscreenElement;
     }
   });
 });

@@ -2,8 +2,8 @@
 
 import { useEffect } from 'react';
 
-/** `--panel` of each theme (src/app/globals.css): the top bar's colour. */
-const BAR = { dark: '#171a20', light: '#ffffff' } as const;
+/** `--page` of each theme (src/app/globals.css), which shows through the top bar. */
+const BAR = { dark: '#0f1115', light: '#f6f7f9' } as const;
 
 /**
  * Gives Chrome on Android, and the installed app (src/app/manifest.ts), a

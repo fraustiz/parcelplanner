@@ -139,7 +139,8 @@ export default function TopBar() {
           in its desktop top bar. */}
       <ActionBar className="hidden phone-landscape:flex tablet:flex min-w-0 flex-1 justify-end-safe" />
 
-      <FullscreenButton />
+      {/* The phone's; the desktop's sits last in the action row below. */}
+      <FullscreenButton className="phone:ml-auto desktop:hidden" />
 
       <button
         ref={burgerRef}
@@ -209,6 +210,10 @@ export default function TopBar() {
         <div className="border-t border-[var(--line)] px-2 pt-1 text-xs desktop:hidden">
           <FooterLinks />
         </div>
+
+        {/* In full screen in the desktop layout, the way out sits with the
+            desktop controls. */}
+        <FullscreenButton className="phone:hidden desktop:h-7 desktop:w-7" />
       </div>
     </header>
   );

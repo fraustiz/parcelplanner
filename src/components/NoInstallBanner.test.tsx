@@ -1,24 +1,17 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach } from 'vitest';
-import { render, cleanup } from '@testing-library/react';
+import { describe, it, expect } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
 import NoInstallBanner from './NoInstallBanner';
 
-afterEach(cleanup);
-
-function offerInstall(): Event {
-  const offer = new Event('beforeinstallprompt', { cancelable: true });
-  window.dispatchEvent(offer);
-  return offer;
-}
-
 describe('NoInstallBanner', () => {
-  it('keeps Chrome from showing its install banner over the action bar', () => {
-    render(<NoInstallBanner />);
-    expect(offerInstall().defaultPrevented).toBe(true);
-  });
-
-  it('lets go once unmounted', () => {
-    render(<NoInstallBanner />).unmount();
-    expect(offerInstall().defaultPrevented).toBe(false);
+  it('is a script in the head, so it listens before Chrome can offer the install, even on a slow phone', () => {
+    const holder = document.createElement('div');
+    holder.innerHTML = renderToStaticMarkup(<NoInstallBanner />);
+    const script = holder.querySelector('script');
+    expect(script).not.toBeNull();
+    new Function(script!.textContent!)();
+    const offer = new Event('beforeinstallprompt', { cancelable: true });
+    window.dispatchEvent(offer);
+    expect(offer.defaultPrevented).toBe(true);
   });
 });

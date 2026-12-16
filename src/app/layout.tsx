@@ -66,7 +66,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       {/* Set the theme, and hide a page about to change language (a choice saved
           before the language cookie), before the first paint, so light mode never
           flashes dark and no text jumps. */}
-      <head><ThemeScript /><LocaleScript /></head>
+      <head><ThemeScript /><LocaleScript /><NoInstallBanner /></head>
       <body>
         {/* Schema.org description of the site (src/structured-data.ts). */}
         <script
@@ -74,7 +74,6 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           dangerouslySetInnerHTML={{ __html: structuredDataScript() }}
         />
         <LocaleReady locale={locale}>{children}</LocaleReady>
-        <NoInstallBanner />
         <ThemeColor />
         {/* Visitor counting (src/analytics.ts). Both exclusions are required:
             the fragment carries plans (#p=) and link ids (#s=), and the query

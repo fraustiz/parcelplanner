@@ -17,17 +17,17 @@ async function switchTheme(theme: string) {
 }
 
 describe('ThemeColor', () => {
-  it('paints the phone status bar like the top bar of the theme in use', () => {
+  it('paints the phone status bar like the page behind the top bar, in the theme in use', () => {
     document.documentElement.dataset.theme = 'light';
     render(<ThemeColor />);
-    expect(barColour()).toBe('#ffffff');
+    expect(barColour()).toBe('#f6f7f9');
   });
 
   it('follows a change of theme', async () => {
     document.documentElement.dataset.theme = 'light';
     render(<ThemeColor />);
     await switchTheme('dark');
-    expect(barColour()).toBe('#171a20');
+    expect(barColour()).toBe('#0f1115');
     expect(document.head.querySelectorAll('meta[name="theme-color"]')).toHaveLength(1);
   });
 });
