@@ -19,7 +19,11 @@ beforeEach(() => {
   document.exitFullscreen = vi.fn(() => Promise.resolve());
 });
 
-afterEach(() => {
+afterEach(async () => {
+  // A tap waits for the browser's fullscreenchange to look after focus; the
+  // fakes never send one, so send it, and let its timer run, before the next test.
+  document.dispatchEvent(new Event('fullscreenchange'));
+  await new Promise((resolve) => setTimeout(resolve, 0));
   cleanup();
   fakeLayout(null);
   // jsdom has no Fullscreen API: leave none behind for other tests.
@@ -88,6 +92,11 @@ describe('FullscreenButton', () => {
     const unhandled: unknown[] = [];
     const listen = (reason: unknown) => { unhandled.push(reason); };
     process.on('unhandledRejection', listen);
+    const removed: string[] = [];
+    const remove = vi.spyOn(document, 'removeEventListener').mockImplementation(function (this: Document, type: string, ...rest: unknown[]) {
+      removed.push(type);
+      return EventTarget.prototype.removeEventListener.call(this, type, ...(rest as [EventListener]));
+    });
     try {
       // Not vi.fn: a mock tracks its promises' results, which handles the rejection.
       document.documentElement.requestFullscreen = () => Promise.reject(new TypeError('not allowed'));
@@ -96,7 +105,10 @@ describe('FullscreenButton', () => {
       // Node reports an unhandled rejection after the microtasks, by the next macrotask.
       await new Promise((resolve) => setTimeout(resolve, 10));
       expect(unhandled).toEqual([]);
+      // Nor a listener left waiting for a change that will not come.
+      expect(removed).toContain('fullscreenchange');
     } finally {
+      remove.mockRestore();
       process.off('unhandledRejection', listen);
     }
   });

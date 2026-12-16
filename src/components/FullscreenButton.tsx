@@ -49,10 +49,11 @@ export default function FullscreenButton({ className = '' }: { className?: strin
   const label = t(locale, active ? 'topbar.exitFullscreen' : 'topbar.fullscreen');
   const toggle = () => {
     // After React has shown the new layout.
-    document.addEventListener('fullscreenchange', () => setTimeout(keepFocus), { once: true });
+    const changed = () => setTimeout(keepFocus);
+    document.addEventListener('fullscreenchange', changed, { once: true });
     // A refusal (no user gesture, a policy) leaves the page as it was.
     const asked = active ? document.exitFullscreen() : document.documentElement.requestFullscreen();
-    asked.catch(() => {});
+    asked.catch(() => document.removeEventListener('fullscreenchange', changed));
   };
   const Icon = active ? Minimize : Maximize;
   return (

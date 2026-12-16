@@ -207,6 +207,8 @@ describe('TopBar on a phone', () => {
       // The action row has the desktop's copy, hidden on a phone.
       const [bar, row] = screen.getAllByRole('button', { name: 'Full screen' });
       expect(burger.previousElementSibling).toBe(bar);
+      // Directly: the burger's `[data-fullscreen]+&` margin rule needs the button as its sibling.
+      expect(burger.previousElementSibling!.hasAttribute('data-fullscreen')).toBe(true);
       expect(row!.className).toContain('phone:hidden');
       // The burger gives its auto margin up, or the two would split the free space.
       expect(burger.className).toContain('[[data-fullscreen]+&]:ml-0');
@@ -267,6 +269,43 @@ describe('TopBar on a phone', () => {
       expect(screen.queryByRole('button', { name: /full screen/i })).toBeNull();
       expect(document.activeElement).not.toBe(document.body);
       expect(document.querySelector('header')!.contains(document.activeElement)).toBe(true);
+    } finally {
+      rects.mockRestore();
+      delete (document as { fullscreenEnabled?: boolean }).fullscreenEnabled;
+      delete (document as { fullscreenElement?: Element | null }).fullscreenElement;
+      delete (document as { exitFullscreen?: unknown }).exitFullscreen;
+    }
+  });
+
+  it('gives focus to the copy in view when leaving full screen returns a narrow window to the phone layout', async () => {
+    fakeLayout('desktop');
+    let layout: 'desktop' | 'phone' = 'desktop';
+    let inFullscreen: Element | null = document.documentElement;
+    Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: true });
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => inFullscreen });
+    document.exitFullscreen = () => {
+      inFullscreen = null;
+      layout = 'phone';
+      fakeLayout('phone');
+      document.dispatchEvent(new Event('fullscreenchange'));
+      return Promise.resolve();
+    };
+    // jsdom lays nothing out: hidden is what the layout's `hidden` class says.
+    const rects = vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function (this: Element) {
+      const hidden = this.closest(`[class*="${layout}:hidden"]`) !== null;
+      return (hidden ? [] : [{}]) as unknown as DOMRectList;
+    });
+    try {
+      render(<TopBar />);
+      const [, row] = screen.getAllByRole('button', { name: 'Exit full screen' });
+      row!.focus();
+      await act(async () => {
+        fireEvent.click(row!);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+      const burger = screen.getByRole('button', { name: 'Menu' });
+      expect(document.activeElement).toBe(burger.previousElementSibling);
+      expect(document.activeElement!.getAttribute('aria-label')).toBe('Full screen');
     } finally {
       rects.mockRestore();
       delete (document as { fullscreenEnabled?: boolean }).fullscreenEnabled;
