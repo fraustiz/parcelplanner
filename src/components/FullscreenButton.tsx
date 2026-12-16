@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { Maximize, Minimize } from 'lucide-react';
 import { t } from '@/i18n';
 import { useEditor } from '@/store/editor';
-import { useIsPhone } from './use-is-phone';
+import { useIsPhone, useIsTablet } from './use-is-phone';
 
 function onFullscreenChange(onChange: () => void) {
   document.addEventListener('fullscreenchange', onChange);
@@ -18,15 +18,17 @@ const never = () => () => {};
  * plan's height. Only where the browser allows it: Safari on an iPhone does
  * not, and there the site goes full screen once added to the home screen
  * (src/app/manifest.ts). Desktop browsers have F11; the button still shows
- * there while in full screen, so a phone turned into the desktop layout keeps
- * its way out.
+ * there while in full screen, so a window resized into the desktop layout
+ * keeps its way out. Not on a touch tablet: its bar is already short of room
+ * for the edit tools, and its back gesture leaves full screen.
  */
 export default function FullscreenButton() {
   const locale = useEditor((s) => s.locale);
   const phone = useIsPhone();
+  const tablet = useIsTablet();
   const supported = useSyncExternalStore(never, () => document.fullscreenEnabled === true, () => false);
   const active = useSyncExternalStore(onFullscreenChange, () => document.fullscreenElement != null, () => false);
-  if (!supported || !(phone || active)) return null;
+  if (!supported || !(phone || (active && !tablet))) return null;
 
   const label = t(locale, active ? 'topbar.exitFullscreen' : 'topbar.fullscreen');
   const toggle = () => {

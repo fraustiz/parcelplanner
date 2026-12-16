@@ -109,6 +109,13 @@ describe('FullscreenButton', () => {
     for (const cls of ['desktop:order-last', 'desktop:h-7', 'desktop:w-7']) expect(button.className).toContain(cls);
   });
 
+  it('leaves a touch tablet in full screen to its back gesture, so the bar keeps its edit tools', () => {
+    fakeLayout('tablet');
+    fullscreenElement = document.documentElement;
+    render(<FullscreenButton />);
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
   it('is not in the server render, so hydration matches whatever the browser allows', () => {
     fakeLayout('phone');
     expect(renderToString(<FullscreenButton />)).toBe('');

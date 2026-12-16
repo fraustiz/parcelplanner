@@ -13,6 +13,9 @@ import sharp from 'sharp';
  *
  * Not part of `npm run build`, since the logo rarely changes:
  *   node scripts/build-app-icons.mjs
+ *
+ * sharp is not in package.json: it comes with Next (an optional dependency),
+ * as for scripts/build-og-card.mjs. Run `npm i -D sharp` if it is missing.
  */
 
 const LOGO = 'src/app/icon.png';

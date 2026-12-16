@@ -21,7 +21,7 @@ On a phone, the browser's bars take height away from the plan. Give players a wa
   - FR « Plein écran » / « Quitter le plein écran »
   - EN "Full screen" / "Exit full screen"
   - DE "Vollbild" / "Vollbild beenden"
-- It shows only when `document.fullscreenEnabled` is true and either the phone layout applies (`useIsPhone()`) or the page is in full screen already. The second case keeps the way out visible if the window lands in the desktop layout while in full screen.
+- It shows only when `document.fullscreenEnabled` is true and either the phone layout applies (`useIsPhone()`) or the page is in full screen already. The second case keeps the way out visible if the window lands in the desktop layout while in full screen, except on a touch tablet (`useIsTablet()`): its top bar is already short of room for the edit tools, and its back gesture leaves full screen.
   - It is hidden on iPhone, on desktop and on the server, so the first render has no button and nothing shifts on desktop. On a phone that allows full screen, it appears just after hydration and the selects narrow by its width.
 - Opening another page (logo, gallery) is a full page load, which ends full screen: expected, the button is there again.
 - A tap calls `document.documentElement.requestFullscreen()`, or `document.exitFullscreen()` when `document.fullscreenElement` is set. A rejected promise is ignored: the page simply stays as it was.
