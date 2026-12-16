@@ -25,6 +25,8 @@ afterEach(() => {
   // jsdom has no Fullscreen API: leave none behind for other tests.
   delete (document as { fullscreenEnabled?: boolean }).fullscreenEnabled;
   delete (document as { fullscreenElement?: Element | null }).fullscreenElement;
+  delete (document.documentElement as { requestFullscreen?: unknown }).requestFullscreen;
+  delete (document as { exitFullscreen?: unknown }).exitFullscreen;
 });
 
 /** What the browser does once full screen starts or ends. */
@@ -83,13 +85,28 @@ describe('FullscreenButton', () => {
 
   it('a refused request is swallowed', async () => {
     fakeLayout('phone');
-    const refused = Promise.reject(new TypeError('not allowed'));
-    const caught = vi.spyOn(refused, 'catch');
-    document.documentElement.requestFullscreen = vi.fn(() => refused);
+    const unhandled: unknown[] = [];
+    const listen = (reason: unknown) => { unhandled.push(reason); };
+    process.on('unhandledRejection', listen);
+    try {
+      // Not vi.fn: a mock tracks its promises' results, which handles the rejection.
+      document.documentElement.requestFullscreen = () => Promise.reject(new TypeError('not allowed'));
+      render(<FullscreenButton />);
+      fireEvent.click(screen.getByRole('button', { name: 'Full screen' }));
+      // Node reports an unhandled rejection after the microtasks, by the next macrotask.
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off('unhandledRejection', listen);
+    }
+  });
+
+  it('in the desktop layout, goes last at the desktop controls\' height', () => {
+    fakeLayout('desktop');
+    fullscreenElement = document.documentElement;
     render(<FullscreenButton />);
-    fireEvent.click(screen.getByRole('button', { name: 'Full screen' }));
-    expect(caught).toHaveBeenCalled();
-    await refused.catch(() => {});
+    const button = screen.getByRole('button', { name: 'Exit full screen' });
+    for (const cls of ['desktop:order-last', 'desktop:h-7', 'desktop:w-7']) expect(button.className).toContain(cls);
   });
 
   it('is not in the server render, so hydration matches whatever the browser allows', () => {

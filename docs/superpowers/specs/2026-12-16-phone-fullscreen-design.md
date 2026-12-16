@@ -27,6 +27,8 @@ On a phone, the browser's bars take height away from the plan. Give players a wa
 - A tap calls `document.documentElement.requestFullscreen()`, or `document.exitFullscreen()` when `document.fullscreenElement` is set. A rejected promise is ignored: the page simply stays as it was.
 - The icon follows `fullscreenchange`, so leaving with the back gesture or the Escape key updates it.
 - The burger menu is unchanged.
+- A short warehouse name on phones (phone-only copy of the select: EN Main / Second / Workshop, FR Principal / Second / Atelier, DE Hauptlager / Lager 2 / Werkstatt), so the bar keeps one line at 360 px beside the button.
+- In the desktop layout while in full screen, the button goes last in the bar at the desktop controls' height (`desktop:order-last desktop:h-7 desktop:w-7`).
 
 ### 2. A home-screen app for iPhone (and Android)
 
@@ -44,16 +46,16 @@ On a phone, the browser's bars take height away from the plan. Give players a wa
 
 ### 3. Changelog
 
-Add one item to the 2026-12-16 entry (FR/EN/DE). It assumes this goes live today; if it ships later, it gets that day's entry.
-- FR: « Sur téléphone, un bouton en haut passe l'éditeur en plein écran. Safari sur iPhone ne le permet pas : ajoute le site à l'écran d'accueil, il s'ouvrira sans les barres de Safari. Ton plan ne suit pas : exporte-le dans Safari, puis importe-le dans l'app. »
-- EN: "On a phone, a button at the top puts the editor in full screen. Safari on iPhone does not allow it: add the site to your home screen and it opens without Safari's bars. Your plan does not follow: export it in Safari, then import it in the app."
-- DE: « Auf dem Handy schaltet ein Knopf oben den Editor in den Vollbildmodus. Safari auf dem iPhone erlaubt das nicht: Füge die Seite zum Home-Bildschirm hinzu, dann öffnet sie sich ohne Safaris Leisten. Dein Plan kommt nicht mit: Exportiere ihn in Safari und importiere ihn dann in der App. »
+Add one item to the 2026-12-16 entry (FR/EN/DE). It assumes this goes live today; if it ships later, it gets that day's entry. Every browser on an iPhone runs Safari's engine, so the text speaks of browsers, not Safari.
+- FR: « Sur téléphone, un bouton en haut passe l'éditeur en plein écran. Sur iPhone, les navigateurs ne le permettent pas : ajoute le site à l'écran d'accueil, il s'ouvrira sans barres. Ton plan ne suit pas : exporte-le dans le navigateur, puis importe-le dans l'app. »
+- EN: "On a phone, a button at the top puts the editor in full screen. Browsers on iPhone do not allow it: add the site to your home screen and it opens without their bars. Your plan does not follow: export it in the browser, then import it in the app."
+- DE: « Auf dem Handy schaltet ein Knopf oben den Editor in den Vollbildmodus. Auf dem iPhone erlauben die Browser das nicht: Füge die Seite zum Home-Bildschirm hinzu, dann öffnet sie sich ohne Leisten. Dein Plan kommt nicht mit: Exportiere ihn im Browser und importiere ihn dann in der App. »
 - The entry's first item said a phone in landscape shows the plan "full screen"; it now says it gets the phone layout, so the two items do not clash.
 
 ## Out of scope
 
 - A button on desktop (F11 exists), and a language flag in the top bar (Jules: no).
-- An install prompt and offline support (no service worker).
+- An install prompt and offline support (no service worker). The manifest makes the site installable for Chrome on Android, which could then show its own install banner over the action bar: `NoInstallBanner` (root layout) cancels `beforeinstallprompt`. Installing from the browser's menu still works.
 
 ## Tests
 

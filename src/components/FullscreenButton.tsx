@@ -42,7 +42,7 @@ export default function FullscreenButton() {
       aria-label={label}
       title={label}
       data-fullscreen
-      className="phone:ml-auto inline-flex h-9 w-9 shrink-0 items-center justify-center rounded bg-[var(--panel)] hover:bg-[var(--raised)] active:bg-[var(--raised-hover)]"
+      className="phone:ml-auto desktop:order-last desktop:h-7 desktop:w-7 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded bg-[var(--panel)] hover:bg-[var(--raised)] active:bg-[var(--raised-hover)]"
     >
       <Icon size={16} aria-hidden />
     </button>
