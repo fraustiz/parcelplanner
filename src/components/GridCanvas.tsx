@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { FastForward, Pause, Play, Square } from 'lucide-react';
 import { cellsBetween, centredAnchor, coveredCells, displayColumn, displayRow, emitDirection, joinerOrientation, orientationFor, rotatedAboutCentre, splitterOrientation, warehouseDimensions, type Orientation, type Step } from '@/core/grid';
-import { flippedShape, pastedAt, turnedShape } from '@/core/clipboard';
+import { centredCorner, flippedShape, pastedAt, turnedShape } from '@/core/clipboard';
 import { clampedCell, floorBounds, pickedSelection, placementAt, steppedCursor } from '@/core/cursor';
 import { CARGO_DIVERTER, COUNTRY_DIVERTER, diverterScreens, screenAt, type Way } from '@/core/diverters';
 import { deadEnds } from '@/core/dead-ends';
@@ -31,6 +32,8 @@ import { cameraShowing, cameraZoomedAt, CELL_PX, screenToCell, worldToScreen, ty
 import { createFrameScheduler } from '@/render/frame-scheduler';
 import { blackenIcon, toDraw2D } from '@/render/canvas-draw';
 import { cameraAfterTouch, MAX_ZOOM, MIN_ZOOM, type TouchPoint } from '@/render/touch-gestures';
+import { createTouchRecognizer, HOLD_MS, type Gesture } from '@/render/touch-recognizer';
+import { edgeScroll } from '@/render/edge-scroll';
 import { drawScene, DARK_SCENE, LIGHT_SCENE, type HighlightState } from '@/render/renderer';
 import { draggedPlacement, useEditor, type MarqueeState } from '@/store/editor';
 import { isPauserOpen, LIVE_PREVIEW, PAUSERS, useSimStats } from '@/store/sim-stats';
@@ -43,6 +46,36 @@ import HoverCard from './HoverCard';
 /** A point in client (viewport) pixel coordinates, as carried by both React
  * mouse and drag events. */
 interface ClientPoint { clientX: number; clientY: number }
+/** What the pointer handlers read from an event: a mouse event, or one built
+ * from a touch gesture (see `left`). */
+type PointerInput = ClientPoint & {
+  button: number;
+  altKey: boolean;
+  shiftKey: boolean;
+  ctrlKey: boolean;
+  preventDefault: () => void;
+};
+/** A left click at `at`, as a touch gesture plays it. `add` stands for Shift. */
+const left = (at: ClientPoint, add = false): PointerInput => ({
+  clientX: at.clientX,
+  clientY: at.clientY,
+  button: 0,
+  altKey: false,
+  shiftKey: add,
+  ctrlKey: false,
+  preventDefault() {},
+});
+/** What a touch gesture does, one handler per kind; points are client coordinates. */
+interface TouchHandlers {
+  pan: (from: TouchPoint[], to: TouchPoint[]) => void;
+  tap: (at: ClientPoint) => void;
+  held: (at: ClientPoint) => void;
+  dragStart: (at: ClientPoint) => void;
+  dragMove: (at: ClientPoint) => void;
+  dragEnd: (at: ClientPoint) => void;
+  press: (at: ClientPoint) => void;
+  cancel: () => void;
+}
 
 /** Game seconds the preview advances per step. Each parcel keeps its own
  * timing inside a step (see stepSim), so this only sets how often the belts
@@ -166,10 +199,11 @@ export default function GridCanvas() {
   const pointerCellRef = useRef<Cell>({ x: 0, y: 0 });
 
   /**
-   * The cell a pending paste is hovering over, or null. State, so the
-   * silhouette redraws; local, since it only exists while this canvas is mounted.
+   * The corner of a pending paste, or null. In the store, so the action bar can
+   * aim, commit and cancel it; cleared when this canvas goes.
    */
-  const [pasteCell, setPasteCell] = useState<Cell | null>(null);
+  const pasteCell = useEditor((s) => s.pasteAt);
+  const setPasteCell = useEditor((s) => s.setPasteAt);
   /** The cell whose note is being written, if any. The box opens over that cell. */
   const [noteAt, setNoteAt] = useState<Cell | null>(null);
   const [noteText, setNoteText] = useState('');
@@ -265,6 +299,10 @@ export default function GridCanvas() {
   const paste = useEditor((s) => s.paste);
   const deleteSelection = useEditor((s) => s.deleteSelection);
   const collapseUndo = useEditor((s) => s.collapseUndo);
+  const addMode = useEditor((s) => s.addMode);
+  const setGestureBusy = useEditor((s) => s.setGestureBusy);
+  const markHistory = useEditor((s) => s.markHistory);
+  const rollBack = useEditor((s) => s.rollBack);
   const notice = useEditor((s) => s.notice);
   const refuse = useEditor((s) => s.refuse);
 
@@ -291,17 +329,6 @@ export default function GridCanvas() {
   type ScreenRef = { placementId: string; cell: number; way: Way };
   const [screenMenu, setScreenMenu] = useState<{ screen: ScreenRef; at: { x: number; y: number } } | null>(null);
   const [overScreen, setOverScreen] = useState<ScreenRef | null>(null);
-  // Whether a mouse or trackpad can click a door. Touch is view-only (see the touch effect
-  // below), so on a phone the doors carry no drop-down chip that a tap would not open.
-  const [finePointer, setFinePointer] = useState(false);
-  useEffect(() => {
-    const query = window.matchMedia?.('(hover: hover) and (pointer: fine)');
-    if (!query) return;
-    const update = () => setFinePointer(query.matches);
-    update();
-    query.addEventListener('change', update);
-    return () => query.removeEventListener('change', update);
-  }, []);
   // The keyboard cursor: UI state only, never in the plan or the undo history.
   // It keeps its cell while hidden, so focus coming back resumes where it was.
   const [cursor, setCursor] = useState<Cell | null>(null);
@@ -314,12 +341,19 @@ export default function GridCanvas() {
    * press, Escape, arming an object, or changing floor or building.
    */
   const [area, setArea] = useState<MarqueeState | null>(null);
+  /** The cell a finger is held on, with nothing armed: lit until the next gesture. */
+  const [heldCell, setHeldCell] = useState<Cell | null>(null);
+  /** The ring that fills under a finger while it is held, in canvas pixels. */
+  const [holdRing, setHoldRing] = useState<{ x: number; y: number; held: boolean } | null>(null);
   const reserveArea = useEditor((s) => s.reserveArea);
   /** What the pointer is resting on: an object, a note, or both. `placement`
    * is optional because a note can sit on floor nothing is built on. */
   const [hover, setHover] = useState<
     { placement?: Placement; note?: string; at: ClientPoint } | null
   >(null);
+  // The cell of a card opened by a tap rather than a mouse resting on it: such
+  // a card follows what is on that cell, and goes when the view moves.
+  const tapCardRef = useRef<Cell | null>(null);
 
   const catalogue = getCatalogue();
   // Exits that lead nowhere. Not on the bare workshop bench, where a module
@@ -410,6 +444,9 @@ export default function GridCanvas() {
       return { cells, valid: fits, preview };
     }
 
+    // A finger held with nothing armed lights the cell it will act on.
+    if (!drag && heldCell) return { cells: [heldCell], valid: true, preview: [] };
+
     if (!drag || !drag.cell) return null;
     const entry = catalogue.get(drag.objectId);
     if (!entry) return null;
@@ -425,7 +462,7 @@ export default function GridCanvas() {
       valid: canPlace(plan, candidate, catalogue, unlocked) === null,
       preview: [{ objectId: drag.objectId, cell, rotation: drag.rotation, mirrored: drag.mirrored }],
     };
-  }, [drag, floor, plan, catalogue, unlocked, pasteCell, clipboard, pendingMove, selectedIds]);
+  }, [drag, floor, plan, catalogue, unlocked, pasteCell, clipboard, pendingMove, selectedIds, heldCell]);
 
   /** Writes the pending move to the ref the release reads and the state the
    * silhouette redraws from: the one place either is set. */
@@ -597,7 +634,7 @@ export default function GridCanvas() {
         floor, highlight, selectedIds,
         geometry, unlocked,
         shapes, shapeDivisor: SHAPE_DIVISOR,
-        icons, cargoIcons, countryIcon: COUNTRY_DOOR_ICON, countryFlags, hoveredDoorId: overDoor ?? undefined, doorChips: finePointer, screenSlots: finePointer, hoveredScreen: overScreen ?? undefined, parcelIcon: PARCEL_ICON,
+        icons, cargoIcons, countryIcon: COUNTRY_DOOR_ICON, countryFlags, hoveredDoorId: overDoor ?? undefined, doorChips: true, screenSlots: true, hoveredScreen: overScreen ?? undefined, parcelIcon: PARCEL_ICON,
         notes: plan.notes,
         doors, marquee: marquee ?? area,
         cursor: showCursor ? cursor : null,
@@ -614,7 +651,7 @@ export default function GridCanvas() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- getImage is a
     // closure over a ref; imageTick is the deliberate "icon loaded, redraw"
     // trigger and must stay though it is unread.
-  }, [plan, catalogue, camera, floor, highlight, selectedIds, marquee, area, icons, cargoIcons, countryFlags, overDoor, overScreen, finePointer, unlocked, geometry, imageTick, sizeTick, scheduler, palette, parcelsNow, trailNow, showCursor, cursor, deadEndMarks]);
+  }, [plan, catalogue, camera, floor, highlight, selectedIds, marquee, area, icons, cargoIcons, countryFlags, overDoor, overScreen, unlocked, geometry, imageTick, sizeTick, scheduler, palette, parcelsNow, trailNow, showCursor, cursor, deadEndMarks]);
 
   // Brings a cell another component asked for into view (the status bar's
   // dead-end warning), with room around it.
@@ -632,6 +669,18 @@ export default function GridCanvas() {
     setCursor((c) => (c && bounds ? clampedCell(c, bounds) : c));
   }, [bounds]);
   useEffect(() => { if (drag) setArea(null); }, [drag]);
+
+  // The cell in the middle of the view, where the action bar's Paste aims.
+  const setViewCentre = useEditor((s) => s.setViewCentre);
+  useEffect(() => {
+    const { width, height } = sizeRef.current;
+    setViewCentre(screenToCell(camera, width / 2, height / 2));
+  }, [camera, sizeTick, setViewCentre]);
+  // A pending paste, the Add toggle and a gesture belong to this canvas.
+  useEffect(() => () => {
+    stopEdgeScroll();
+    useEditor.setState({ pasteAt: null, addMode: false, gestureBusy: false });
+  }, []);
 
   // Watches the canvas's own box, not the window: side panels can change its
   // size without the window resizing.
@@ -671,10 +720,10 @@ export default function GridCanvas() {
 
   /**
    * The diverter screen under the pointer, if `hit` is a diverter and the pointer is on one of
-   * its screens. Only with a mouse: touch is view-only, and the side panel sets the same thing.
+   * its screens.
    */
   const screenUnder = (point: ClientPoint, hit: Placement | undefined): { placementId: string; cell: number; way: Way } | undefined => {
-    if (!finePointer || !hit || (hit.objectId !== COUNTRY_DIVERTER && hit.objectId !== CARGO_DIVERTER)) return undefined;
+    if (!hit || (hit.objectId !== COUNTRY_DIVERTER && hit.objectId !== CARGO_DIVERTER)) return undefined;
     const entry = catalogue.get(hit.objectId);
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!entry || !rect) return undefined;
@@ -962,6 +1011,14 @@ export default function GridCanvas() {
     setPlaying(false);
   };
 
+  // With nothing left on the plan, the controls go; so does the run, or it
+  // would keep going where no one can stop it.
+  const emptyPlan = plan.placements.length === 0;
+  useEffect(() => {
+    if (emptyPlan) stopParcels();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- stopParcels only sets state.
+  }, [emptyPlan]);
+
   // A plan loaded whole replaces the layout the parcels were on: they would
   // keep running where belts no longer are and pile up as fallen. Edits keep
   // the preview going (see contextRef above); a new plan stops it.
@@ -1012,7 +1069,7 @@ export default function GridCanvas() {
     });
   };
 
-  const onMouseDown = (event: React.MouseEvent) => {
+  const onMouseDown = (event: PointerInput) => {
     setShowCursor(false);
     if (event.button === 1) {
       event.preventDefault(); // stop the browser's middle-click autoscroll icon
@@ -1074,7 +1131,7 @@ export default function GridCanvas() {
     startMarquee(cellAt(event));
   };
 
-  const onMouseMove = (event: React.MouseEvent) => {
+  const onMouseMove = (event: PointerInput) => {
     pointerCellRef.current = cellAt(event);
     // Keeps the pending paste under the cursor. Compared first, so moving
     // within one cell does not re-render.
@@ -1098,7 +1155,9 @@ export default function GridCanvas() {
       }));
       return;
     }
-    if (marquee) {
+    // Read from the store: a touch drag starts the box and moves it in one
+    // batch, before this closure's `marquee` is re-rendered.
+    if (useEditor.getState().marquee) {
       moveMarquee(cellAt(event));
       // Hide the hover card during a box selection, or it would freeze over it.
       setHover(null);
@@ -1172,6 +1231,7 @@ export default function GridCanvas() {
       (note) => note.warehouse === plan.warehouse && note.floor === floor
         && note.cell.x === cell.x && note.cell.y === cell.y,
     );
+    tapCardRef.current = null;
     setHover(over || noted
       ? {
         placement: over,
@@ -1181,7 +1241,7 @@ export default function GridCanvas() {
       : null);
   };
 
-  const onMouseUp = (event: React.MouseEvent) => {
+  const onMouseUp = (event: PointerInput) => {
     // Middle button: a press that travelled was a pan; one that stayed put picks.
     if (event.button === 1) {
       const pan = panRef.current;
@@ -1245,7 +1305,8 @@ export default function GridCanvas() {
     // A drag that never left its starting cell is a click; leave it to onClick.
     if (box.from.x === box.to.x && box.from.y === box.to.y) return;
     const caught = placementsIn(box).map((p) => p.id);
-    const adding = event.shiftKey || event.ctrlKey;
+    // The action bar's Add counts as shift, for a mouse in a phone layout too.
+    const adding = event.shiftKey || event.ctrlKey || addMode;
     select(adding ? [...new Set([...selectedIds, ...caught])] : caught);
     // A box over nothing stays on screen, for the menu's "Reserve this area".
     setArea(caught.length === 0 && !adding ? box : null);
@@ -1273,7 +1334,7 @@ export default function GridCanvas() {
     if (drag) moveDrag(null);
   };
 
-  const onClick = (event: React.MouseEvent) => {
+  const onClick = (event: PointerInput) => {
     // The tail of a box selection or drag (see onMouseUp), not a click.
     if (swallowNextClickRef.current) {
       swallowNextClickRef.current = false;
@@ -1306,15 +1367,16 @@ export default function GridCanvas() {
     }
     // A diverter's screen is set by clicking it, as in the game. The diverter is selected too,
     // so the side panel shows all its screens.
-    const screen = event.shiftKey || event.ctrlKey ? undefined : screenUnder(event, hit);
+    const adding = event.shiftKey || event.ctrlKey || addMode;
+    const screen = adding ? undefined : screenUnder(event, hit);
     if (screen) {
       select([screen.placementId]);
       setScreenMenu({ screen, at: { x: event.clientX, y: event.clientY } });
       return;
     }
-    // Shift/ctrl-click toggles an object in the selection. On empty ground it
-    // does nothing rather than clearing the selection.
-    if (event.shiftKey || event.ctrlKey) {
+    // Shift/ctrl-click (or Add) toggles an object in the selection. On empty
+    // ground it does nothing rather than clearing the selection.
+    if (adding) {
       if (hit) toggleSelected(hit.id);
       return;
     }
@@ -1518,56 +1580,300 @@ export default function GridCanvas() {
     return () => canvas.removeEventListener('wheel', onWheelNative);
   }, []);
 
-  // Touch: pan with one finger, pinch with two. Native { passive: false }
-  // listeners, like the wheel. preventDefault() also stops the synthetic
-  // mouse events that follow a touch, which would place and select, so touch
-  // stays view-only.
+  // Touch, read by the native listeners below. Reassigned on every render, so
+  // the listeners, attached once, always run this render's closures.
+  // The history as it stood when a hold-drag began, so a second finger or a
+  // touchcancel can call off the run it laid.
+  const gestureMarkRef = useRef<ReturnType<typeof markHistory> | null>(null);
+  // Edge scrolling during a hold-drag: the last finger point (client
+  // coordinates), the frame loop, and whether the finger has been outside the
+  // edge band since the drag began (one started near an edge waits for that).
+  const edgeRef = useRef<{ last: ClientPoint; frame: number; lastFrame: number | null; outside: boolean } | null>(null);
+  const canvasSize = (): DOMRect | undefined => {
+    const rect = canvasRef.current?.getBoundingClientRect();
+    return rect && rect.width > 0 && rect.height > 0 ? rect : undefined;
+  };
+  const edgeSpeed = (at: ClientPoint, elapsed?: number): { dx: number; dy: number } => {
+    const rect = canvasSize();
+    if (!rect) return { dx: 0, dy: 0 };
+    return edgeScroll({ x: at.clientX - rect.left, y: at.clientY - rect.top }, rect, elapsed);
+  };
+  const inEdgeBand = (at: ClientPoint): boolean => {
+    const { dx, dy } = edgeSpeed(at);
+    return dx !== 0 || dy !== 0;
+  };
+  function stopEdgeScroll(): void {
+    if (edgeRef.current) cancelAnimationFrame(edgeRef.current.frame);
+    edgeRef.current = null;
+  }
+  const edgeFrame = (now: number): void => {
+    const edge = edgeRef.current;
+    if (!edge) return;
+    const elapsed = edge.lastFrame === null ? undefined : now - edge.lastFrame;
+    edge.lastFrame = now;
+    edge.frame = requestAnimationFrame(edgeFrame);
+    if (!edge.outside) return;
+    const { dx, dy } = edgeSpeed(edge.last, elapsed);
+    if (dx === 0 && dy === 0) return;
+    // The cell under the finger first, with the camera as last rendered.
+    touchRef.current.dragMove(edge.last);
+    // Drawn now, not in a later task: a lift that comes before that task
+    // would replay its cell with the camera one frame behind.
+    flushSync(() => {
+      setCamera((c) => ({ ...c, x: c.x + dx / (CELL_PX * c.zoom), y: c.y + dy / (CELL_PX * c.zoom) }));
+    });
+  };
+  const startEdgeScroll = (at: ClientPoint): void => {
+    stopEdgeScroll();
+    edgeRef.current = { last: at, frame: requestAnimationFrame(edgeFrame), lastFrame: null, outside: !inEdgeBand(at) };
+  };
+  const clientOf = (point: TouchPoint): ClientPoint => ({ clientX: point.x, clientY: point.y });
+  const pastingCell = (at: ClientPoint): Cell =>
+    clipboard ? centredCorner(clipboard, catalogue, cellAt(at)) : cellAt(at);
+  const endGesture = (): void => {
+    stopEdgeScroll();
+    gestureMarkRef.current = null;
+    moveDrag(null);
+    setGestureBusy(false);
+  };
+  const touchHandlers: TouchHandlers = {
+    pan: (from, to) => {
+      const rect = canvasRef.current?.getBoundingClientRect();
+      const inside = (points: TouchPoint[]): TouchPoint[] =>
+        points.map((p) => ({ x: p.x - (rect?.left ?? 0), y: p.y - (rect?.top ?? 0) }));
+      setCamera((c) => cameraAfterTouch(c, inside(from), inside(to)));
+      setHover(null);
+    },
+    tap: (at) => {
+      const cell = cellAt(at);
+      // A pending paste: a tap on the ghost commits it, anywhere else moves it there.
+      if (pasteCell) {
+        if (highlight?.cells.some((c) => c.x === cell.x && c.y === cell.y)) onClick(left(at));
+        else setPasteCell(pastingCell(at));
+        return;
+      }
+      const hit = drag ? undefined : hitTest(cell);
+      // A tap that opens a door's or a screen's picker (as onClick decides)
+      // shows no card under it.
+      const picker = !drag && (hit
+        ? !addMode && screenUnder(at, hit) !== undefined
+        : (countryDoorAt(plan.warehouse, floor, cell, doors) ?? cargoDoorAt(plan.warehouse, floor, cell)) !== undefined);
+      onClick(left(at, addMode));
+      if (!hit && !drag && area && !inBox(cell, area)) setArea(null);
+      if (picker) {
+        setHover(null);
+        return;
+      }
+      // No hover on a phone: a tap on a selected object, or on a note, shows its card.
+      const selected = hit && useEditor.getState().selectedIds.includes(hit.id) ? hit : undefined;
+      const noted = drag ? undefined : (plan.notes ?? []).find(
+        (note) => note.warehouse === plan.warehouse && note.floor === floor
+          && note.cell.x === cell.x && note.cell.y === cell.y,
+      );
+      tapCardRef.current = selected || noted ? cell : null;
+      setHover(selected || noted ? { placement: selected, note: noted?.text, at } : null);
+    },
+    held: (at) => {
+      setHover(null);
+      navigator.vibrate?.(15);
+      const cell = cellAt(at);
+      if (drag) moveDrag(cell);
+      else setHeldCell(cell);
+    },
+    dragStart: (at) => {
+      setGestureBusy(true);
+      gestureMarkRef.current = markHistory();
+      startEdgeScroll(at);
+      if (!pasteCell) onMouseDown(left(at, addMode));
+    },
+    dragMove: (at) => {
+      const edge = edgeRef.current;
+      if (edge) {
+        edge.last = at;
+        edge.outside ||= !inEdgeBand(at);
+      }
+      // While pasting, a drag only aims the ghost: onMouseMove's idle branch
+      // would bring back the hover card.
+      if (pasteCell) {
+        setPasteCell(pastingCell(at));
+        return;
+      }
+      onMouseMove(left(at));
+    },
+    dragEnd: (at) => {
+      stopEdgeScroll();
+      // Edge scrolling may have moved the plan since the last move, so the
+      // cell under the lifted finger is reached first.
+      touchRef.current.dragMove(at);
+      if (!pasteCell) {
+        onMouseUp(left(at, addMode));
+        // A hold-drag that never left its cell acts as a tap.
+        if (swallowNextClickRef.current) swallowNextClickRef.current = false;
+        else onClick(left(at, addMode));
+      }
+      endGesture();
+    },
+    press: (at) => {
+      moveDrag(null);
+      if (pasteCell) {
+        setPasteCell(null);
+        return;
+      }
+      const cell = cellAt(at);
+      const hit = drag ? undefined : hitTest(cell);
+      // Never disarms or clears: the menu's own rows do that.
+      if (hit && !selectedIds.includes(hit.id)) select([hit.id]);
+      if (area && !inBox(cell, area)) setArea(null);
+      setMenu({ x: at.clientX, y: at.clientY, cell, touch: true, ground: hit === undefined });
+    },
+    cancel: () => {
+      const mark = gestureMarkRef.current;
+      if (paintRef.current) {
+        paintRef.current = null;
+        if (mark) rollBack(mark);
+      }
+      if (moveRef.current) cancelMove();
+      if (useEditor.getState().marquee) endMarquee();
+      swallowNextClickRef.current = false;
+      endGesture();
+    },
+  };
+  const touchRef = useRef(touchHandlers);
+  touchRef.current = touchHandlers;
+
+  // A tap-made card follows its cell: Delete, Cut or Undo from the action bar
+  // takes its object or note away, an edit shows them as they now are.
+  useEffect(() => {
+    const cell = tapCardRef.current;
+    if (!cell) return;
+    setHover((card) => {
+      if (!card) return card;
+      const id = card.placement?.id;
+      const now = id === undefined ? undefined : plan.placements.find((p) => p.id === id);
+      const placement = now && selectedIds.includes(now.id) ? now : undefined;
+      const note = (plan.notes ?? []).find(
+        (n) => n.warehouse === plan.warehouse && n.floor === floor && n.cell.x === cell.x && n.cell.y === cell.y,
+      )?.text;
+      if (!placement && note === undefined) {
+        tapCardRef.current = null;
+        return null;
+      }
+      return placement === card.placement && note === card.note ? card : { ...card, placement, note };
+    });
+  }, [selectedIds, plan.placements, plan.notes, plan.warehouse, floor]);
+  // It is pinned to the point tapped, so it goes when the view moves under it
+  // (a jump to a dead end, a resize, a turned phone).
+  useEffect(() => {
+    if (!tapCardRef.current) return;
+    tapCardRef.current = null;
+    setHover(null);
+  }, [camera, sizeTick]);
+
+  // Touch, approach "1b": one finger pans, a tap clicks, a hold then a drag
+  // lays a run, moves the selection or draws a box, a hold and lift opens the
+  // menu, two fingers pinch. Native { passive: false } listeners, like the
+  // wheel: preventDefault() also stops the mouse events a browser fakes after
+  // a touch, which would click a second time.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    const recognizer = createTouchRecognizer();
+    let timer: ReturnType<typeof setTimeout> | null = null;
 
-    // Where the fingers were at the last event. Null between gestures.
-    let previous: TouchPoint[] | null = null;
-    const pointsOf = (event: TouchEvent): TouchPoint[] => {
-      const rect = canvas.getBoundingClientRect();
-      return Array.from(event.touches).map((touch) => ({
-        x: touch.clientX - rect.left,
-        y: touch.clientY - rect.top,
-      }));
+    // Only the fingers that started on the canvas: a thumb resting on the
+    // action bar must not turn a tap into a pinch.
+    const pointsOf = (list: TouchList): TouchPoint[] =>
+      Array.from(list).map((touch) => ({ x: touch.clientX, y: touch.clientY }));
+
+    const play = (gestures: Gesture[]): void => {
+      const handlers = touchRef.current;
+      for (const gesture of gestures) {
+        // The ring and the lit cell last only as long as the hold itself.
+        if (gesture.kind === 'held') setHoldRing((r) => r && { ...r, held: true });
+        else {
+          setHoldRing(null);
+          setHeldCell(null);
+        }
+        switch (gesture.kind) {
+          case 'pan': handlers.pan(gesture.from, gesture.to); break;
+          case 'tap': handlers.tap(clientOf(gesture.at)); break;
+          case 'held': handlers.held(clientOf(gesture.at)); break;
+          case 'dragStart': handlers.dragStart(clientOf(gesture.at)); break;
+          case 'dragMove': handlers.dragMove(clientOf(gesture.at)); break;
+          case 'dragEnd': handlers.dragEnd(clientOf(gesture.at)); break;
+          case 'press': handlers.press(clientOf(gesture.at)); break;
+          case 'cancel': handlers.cancel(); break;
+        }
+      }
+      // The hold timer runs while the recogniser waits, and is never restarted
+      // by a finger that jitters within the slop.
+      if (recognizer.waiting && timer === null) {
+        timer = setTimeout(() => {
+          timer = null;
+          play(recognizer.elapse());
+        }, HOLD_MS);
+      } else if (!recognizer.waiting && timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      if (!recognizer.waiting) setHoldRing((r) => (r?.held ? r : null));
     };
 
     const onStart = (event: TouchEvent) => {
       event.preventDefault();
-      previous = pointsOf(event);
+      // preventDefault() keeps focus where it was: an open note would not be
+      // saved, nor a field closed, by touching the plan.
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && active !== canvas && active !== document.body) active.blur();
+      const points = pointsOf(event.targetTouches);
+      play(recognizer.down(points));
+      const [only] = points;
+      if (points.length === 1 && only && recognizer.waiting) {
+        const rect = canvas.getBoundingClientRect();
+        setHoldRing({ x: only.x - rect.left, y: only.y - rect.top, held: false });
+      } else setHoldRing(null);
     };
-
     const onMove = (event: TouchEvent) => {
       event.preventDefault();
-      const next = pointsOf(event);
-      if (previous !== null) {
-        const from = previous;
-        setCamera((c) => cameraAfterTouch(c, from, next));
-      }
-      previous = next;
+      const points = pointsOf(event.targetTouches);
+      play(recognizer.move(points));
+      if (points.length !== 1) setHoldRing(null);
     };
-
-    // Re-anchored rather than cleared: lifting one finger of a pinch leaves the
-    // other panning, and cameraAfterTouch ignores finger-count changes.
     const onEnd = (event: TouchEvent) => {
-      previous = event.touches.length > 0 ? pointsOf(event) : null;
+      const points = pointsOf(event.targetTouches);
+      play(recognizer.up(points));
+      if (points.length !== 1) setHoldRing(null);
+    };
+    const onCancel = () => {
+      play(recognizer.abort());
+      setHoldRing(null);
+    };
+    // A page sent to the background mid-gesture may never get its touchend:
+    // the gesture is called off rather than left running. So is one still
+    // running when a mouse or pen presses (a lost touchend on a touch laptop).
+    const onHidden = () => {
+      if (document.hidden) onCancel();
+    };
+    const onOtherPointer = (event: PointerEvent) => {
+      if (event.pointerType !== 'touch') onCancel();
     };
 
     canvas.addEventListener('touchstart', onStart, { passive: false });
     canvas.addEventListener('touchmove', onMove, { passive: false });
     canvas.addEventListener('touchend', onEnd);
-    canvas.addEventListener('touchcancel', onEnd);
+    canvas.addEventListener('touchcancel', onCancel);
+    document.addEventListener('visibilitychange', onHidden);
+    window.addEventListener('pointerdown', onOtherPointer, true);
     return () => {
+      document.removeEventListener('visibilitychange', onHidden);
+      window.removeEventListener('pointerdown', onOtherPointer, true);
+      if (timer !== null) clearTimeout(timer);
       canvas.removeEventListener('touchstart', onStart);
       canvas.removeEventListener('touchmove', onMove);
       canvas.removeEventListener('touchend', onEnd);
-      canvas.removeEventListener('touchcancel', onEnd);
+      canvas.removeEventListener('touchcancel', onCancel);
     };
-  }, [setCamera]);
+  }, []);
 
   // The refusal message, cleared after a moment. Keyed on `notice.at`, not the
   // reason, so the same refusal twice re-shows.
@@ -1620,8 +1926,17 @@ export default function GridCanvas() {
         title={hover ? undefined : t(locale, 'canvas.panHint')}
         // touch-none tells the browser up front that this element handles its
         // gestures, so a pan does not stick while it decides whether to scroll.
-        className={`h-full w-full touch-none ${overDoor || overScreen ? 'cursor-pointer' : ''} focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)]`}
+        className={`h-full w-full touch-none select-none [-webkit-touch-callout:none] ${overDoor || overScreen ? 'cursor-pointer' : ''} focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)]`}
       />
+      {holdRing && (
+        <div
+          data-hold-ring
+          data-held={holdRing.held ? 'true' : 'false'}
+          aria-hidden
+          className="hold-ring pointer-events-none absolute"
+          style={{ left: holdRing.x, top: holdRing.y }}
+        />
+      )}
       <p id={hintId} className="sr-only">{t(locale, 'canvas.keysHint')}</p>
       <div role="status" aria-live="polite" data-cursor-status className="sr-only">{said}</div>
       {/* An object needs its catalogue entry; a note-only hover still shows. */}
@@ -1644,34 +1959,35 @@ export default function GridCanvas() {
         </div>
       )}
 
-      {/* Play, pause and speed, at the foot of the canvas. */}
-      {/* Not on a phone: the site only shows a plan there, and the counts
-          live in the inspector, which a phone does not get either. */}
-      {LIVE_PREVIEW && (
-      <div className="absolute bottom-3 left-1/2 z-30 hidden -translate-x-1/2 md:flex items-center gap-1 rounded border border-[var(--line-strong)] bg-[var(--panel)]/95 px-1.5 py-1 shadow-lg">
+      {/* Play, pause and speed, at the foot of the canvas. Small on a phone,
+          where every pixel of plan counts; each button still has a 44px touch
+          area, growing up and down only so it takes no taps meant for the plan. */}
+      {/* Nothing to send parcels through on an empty plan. */}
+      {LIVE_PREVIEW && plan.placements.length > 0 && (
+      <div className="absolute bottom-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded border border-[var(--line-strong)] bg-[var(--panel)]/95 px-1.5 py-1 shadow-lg phone:bottom-2 phone:gap-1 phone:px-0.5 phone:py-0.5">
         <button
           onClick={() => (playing ? setPlaying(false) : parcels.length > 0 ? setPlaying(true) : sendParcels())}
           aria-label={t(locale, playing ? 'sim.pause' : 'sim.play')}
           title={t(locale, playing ? 'sim.pause' : 'sim.play')}
-          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded px-2 py-1 leading-none text-[var(--text-faint)] hover:bg-[var(--raised)] hover:text-[var(--text-strong)] active:bg-[var(--raised-hover)] md:min-h-0 md:min-w-0"
+          className="inline-flex items-center justify-center rounded px-2 py-1 leading-none text-[var(--text-faint)] hover:bg-[var(--raised)] hover:text-[var(--text-strong)] active:bg-[var(--raised-hover)] relative phone:h-7 phone:min-w-8 phone:px-1 phone:before:absolute phone:before:inset-x-0 phone:before:-inset-y-2 phone:before:content-['']"
         >
-          {playing ? <Pause size={16} aria-hidden /> : <Play size={16} aria-hidden />}
+          {playing ? <Pause size={16} className="size-[13px] desktop:size-4" aria-hidden /> : <Play size={16} className="size-[13px] desktop:size-4" aria-hidden />}
         </button>
         <button
           onClick={stopParcels}
           aria-label={t(locale, 'sim.stop')}
           title={t(locale, 'sim.stop')}
-          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded px-2 py-1 leading-none text-[var(--text-faint)] hover:bg-[var(--raised)] hover:text-[var(--text-strong)] active:bg-[var(--raised-hover)] md:min-h-0 md:min-w-0"
+          className="inline-flex items-center justify-center rounded px-2 py-1 leading-none text-[var(--text-faint)] hover:bg-[var(--raised)] hover:text-[var(--text-strong)] active:bg-[var(--raised-hover)] relative phone:h-7 phone:min-w-8 phone:px-1 phone:before:absolute phone:before:inset-x-0 phone:before:-inset-y-2 phone:before:content-['']"
         >
-          <Square size={16} aria-hidden />
+          <Square size={16} className="size-[13px] desktop:size-4" aria-hidden />
         </button>
         <button
           onClick={() => setSpeed((s) => SPEEDS[(SPEEDS.indexOf(s as typeof SPEEDS[number]) + 1) % SPEEDS.length]!)}
           aria-label={t(locale, 'sim.speed')}
           title={t(locale, 'sim.speed')}
-          className="flex min-h-11 items-center gap-1 rounded px-2 py-1 font-mono text-xs leading-none text-[var(--text-faint)] hover:bg-[var(--raised)] hover:text-[var(--text-strong)] active:bg-[var(--raised-hover)] md:min-h-0"
+          className="flex items-center gap-1 rounded px-2 py-1 font-mono text-xs leading-none text-[var(--text-faint)] hover:bg-[var(--raised)] hover:text-[var(--text-strong)] active:bg-[var(--raised-hover)] phone:text-[10px] relative phone:h-7 phone:min-w-8 phone:px-1 phone:before:absolute phone:before:inset-x-0 phone:before:-inset-y-2 phone:before:content-['']"
         >
-          <FastForward size={16} aria-hidden />{speed}×
+          <FastForward size={16} className="size-[13px] desktop:size-4" aria-hidden />{speed}×
         </button>
       </div>
       )}
@@ -1692,9 +2008,11 @@ export default function GridCanvas() {
           aria-label={t(locale, 'note.label')}
           placeholder={t(locale, 'note.placeholder')}
           className="absolute z-40 h-24 w-48 resize-none rounded border border-[var(--line-strong)] bg-[var(--panel)] p-2 text-xs shadow-lg outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+          // Kept inside the canvas (the box is w-48 h-24), so a note by an
+          // edge, or on a small screen, is never cut off.
           style={{
-            left: worldToScreen(camera, noteAt).px,
-            top: worldToScreen(camera, noteAt).py,
+            left: Math.max(0, Math.min(worldToScreen(camera, noteAt).px, sizeRef.current.width - 192)),
+            top: Math.max(0, Math.min(worldToScreen(camera, noteAt).py, sizeRef.current.height - 96)),
           }}
         />
       )}
@@ -1731,6 +2049,18 @@ export default function GridCanvas() {
           onReserve={area && inBox(menu.cell, area)
             ? () => { reserveArea(area, catalogue, unlocked); setArea(null); }
             : undefined}
+          touch={menu.touch ? (() => {
+            // What a finger cannot do with keys or the middle button. Pick
+            // looks past an armed object, so it also offers the one under it.
+            const top = hitTest(menu.cell);
+            const under = hitTest(menu.cell, true);
+            const at = (act: () => void) => () => { pointerCellRef.current = menu.cell; act(); };
+            return {
+              onPick: top ? at(pickUnderPointer) : undefined,
+              onDeleteHere: !menu.ground && top && selectedIds.length > 1 ? at(deleteUnderPointer) : undefined,
+              onUnder: !menu.ground && under && under.id !== top?.id ? () => select([under.id]) : undefined,
+            };
+          })() : undefined}
           onNote={(cell) => {
             const here = (plan.notes ?? []).find(
               (note) => note.warehouse === plan.warehouse && note.floor === floor

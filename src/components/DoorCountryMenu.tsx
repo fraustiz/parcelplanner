@@ -10,14 +10,17 @@ import { t } from '@/i18n';
 import { useEditor } from '@/store/editor';
 import { moveFocus } from './ContextMenu';
 import { useDialog } from './use-dialog';
+import { useFittedTop } from './use-fitted-top';
 
-/** Roughly the menu's size, to keep it inside the viewport near an edge. */
+/** Roughly the menu's size, to keep it inside the viewport near an edge until
+ * it is measured (see useFittedTop). */
 const MENU_W = 200;
 const MENU_H = 440;
 
 // Hover and focus share a tint; the focus also gets the accent outline, since the tint alone is
 // too close to the panel to find while moving with the arrow keys. Pressed is the warm tint.
-const ROW = 'flex w-full items-center gap-2 px-3 py-1 text-left hover:bg-[var(--tint-accent)] focus-visible:bg-[var(--tint-accent)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)] active:bg-[var(--tint-warm)]';
+// 44 px on a phone and a tablet, where a finger taps it open.
+const ROW = 'flex w-full items-center gap-2 px-3 py-1 phone:min-h-11 tablet:min-h-11 text-left hover:bg-[var(--tint-accent)] focus-visible:bg-[var(--tint-accent)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)] active:bg-[var(--tint-warm)]';
 
 /**
  * The country of one country door, picked on the plan: opened by clicking the door's bay
@@ -82,10 +85,10 @@ export function CountryMenu({
       if (ref.current?.contains(e.target as Node)) return;
       onClose();
     };
-    window.addEventListener('mousedown', onPointerDown, true);
+    window.addEventListener('pointerdown', onPointerDown, true);
     window.addEventListener('resize', onClose);
     return () => {
-      window.removeEventListener('mousedown', onPointerDown, true);
+      window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('resize', onClose);
     };
   }, [onClose]);
@@ -104,7 +107,7 @@ export function CountryMenu({
   };
 
   const left = Math.max(8, Math.min(at.x, window.innerWidth - MENU_W - 8));
-  const top = Math.max(8, Math.min(at.y, window.innerHeight - MENU_H - 8));
+  const top = useFittedTop(ref, at.y, MENU_H);
 
   const option = (country: string | null) => {
     const chosen = (current ?? null) === country;
@@ -138,7 +141,7 @@ export function CountryMenu({
       role="menu"
       aria-label={title}
       onKeyDown={onKey}
-      className="fixed z-50 max-h-[80vh] w-[200px] overflow-y-auto rounded border border-[var(--line-strong)] bg-[var(--panel)] py-1 text-sm shadow-lg"
+      className="fixed z-50 max-h-[calc(100dvh-1rem)] w-[200px] overflow-y-auto rounded border border-[var(--line-strong)] bg-[var(--panel)] py-1 text-sm shadow-lg"
       style={{ left, top }}
     >
       <p className="px-3 pb-1 pt-0.5 text-xs text-[var(--text-faint)]">{title}</p>

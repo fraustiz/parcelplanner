@@ -1,5 +1,14 @@
 @import 'tailwindcss';
 
+/* Phone or desktop layout for the editor; the queries live in src/layout-queries.ts. Joined with
+ * `or`, never a comma: Tailwind reads a comma here as a selector list and emits broken CSS. */
+@custom-variant phone (@media (width < 48rem) or ((height <= 500px) and (pointer: coarse)));
+@custom-variant desktop (@media (width >= 48rem) and ((height > 500px) or (not (pointer: coarse))));
+@custom-variant phone-portrait (@media ((width < 48rem) or ((height <= 500px) and (pointer: coarse))) and (orientation: portrait));
+@custom-variant phone-landscape (@media ((width < 48rem) or ((height <= 500px) and (pointer: coarse))) and (orientation: landscape));
+@custom-variant tablet (@media ((width >= 48rem) and ((height > 500px) or (not (pointer: coarse)))) and (hover: none) and (pointer: coarse));
+@custom-variant roomy (&:where([data-roomy], [data-roomy] *));
+
 /*
  * One palette per theme, named by role rather than by shade, so components
  * never hard-code a colour. `--panel` is the chrome around the canvas;
@@ -103,3 +112,44 @@ html[data-theme='light'] { color-scheme: light; }
 
 /* Hidden until the reader's language is applied (src/components/LocaleScript.tsx). */
 html[data-locale-pending] body { visibility: hidden; }
+
+/* The ring that fills under a finger held on the plan (GridCanvas): it waits
+   a moment, so a tap shows nothing, then fills until the hold counts. */
+.hold-ring {
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border: 3px solid var(--accent);
+  border-radius: 9999px;
+  opacity: 0;
+  transform: scale(0.5);
+  animation: hold-ring-fill 380ms ease-out 120ms forwards;
+}
+.hold-ring[data-held='true'] {
+  opacity: 1;
+  transform: none;
+  animation: none;
+}
+@keyframes hold-ring-fill {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hold-ring {
+    animation: none;
+  }
+}
+
+/* unlayered: beats utilities */
+/* On a phone, a field or a select under 16px makes iOS zoom the page when it
+   takes focus, and the zoom stays after the picker closes. Outside any
+   @layer, so it wins over text-xs and text-sm. */
+@media (width < 48rem) or ((height <= 500px) and (pointer: coarse)) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}

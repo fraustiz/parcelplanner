@@ -7,6 +7,8 @@ import { Button, Modal } from '@/components/ConfirmDialog';
 import { t } from '@/i18n';
 import { useEditor } from '@/store/editor';
 import { useDialog } from './use-dialog';
+import InBody from './InBody';
+import { BURGER_ROW } from './burger-row';
 
 /** How long the "thanks" stays up before the box closes itself. */
 const THANKS_MS = 1800;
@@ -59,7 +61,7 @@ export default function Suggest() {
         onClick={() => (open ? setOpen(false) : setNotice(true))}
         aria-label={t(locale, 'suggest.open')}
         title={t(locale, 'suggest.open')}
-        className="rounded bg-[var(--panel)] px-2 py-1 hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)]"
+        className={`rounded bg-[var(--panel)] px-2 py-1 hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)] ${BURGER_ROW}`}
       >
         {t(locale, 'suggest.open')}
       </button>
@@ -77,11 +79,12 @@ export default function Suggest() {
       )}
 
       {open && (
+        <InBody>
         <div
           ref={panel}
           role="dialog"
           aria-label={t(locale, 'suggest.title')}
-          className="fixed right-4 top-14 z-50 w-80 rounded border border-[var(--line-strong)] bg-[var(--panel)] p-3 text-sm shadow-lg"
+          className="fixed right-4 top-14 z-50 w-80 phone:inset-x-2 phone:top-12 phone:w-auto phone:max-h-[calc(100dvh-3.5rem)] phone:overflow-y-auto rounded border border-[var(--line-strong)] bg-[var(--panel)] p-3 text-sm shadow-lg"
         >
           <div className="mb-2 flex items-baseline justify-between">
             <h2 className="font-semibold">{t(locale, 'suggest.title')}</h2>
@@ -121,6 +124,7 @@ export default function Suggest() {
             </button>
           </div>
         </div>
+        </InBody>
       )}
     </>
   );

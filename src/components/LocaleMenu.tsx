@@ -13,9 +13,11 @@ const ROW = 'flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-[var(
 /**
  * The language control: the flag of the language in use, opening a list of
  * the site's languages, each named in itself. `className` styles the button,
- * so it matches the bar it sits in.
+ * so it matches the bar it sits in. `inMenu`: it sits in the editor's burger
+ * menu on a phone, so it names itself and opens its list in place rather than
+ * as a dropdown the menu's scrolling would clip.
  */
-export default function LocaleMenu({ className }: { className: string }) {
+export default function LocaleMenu({ className, inMenu = false }: { className: string; inMenu?: boolean }) {
   const locale = useEditor((s) => s.locale);
   const setLocale = useEditor((s) => s.setLocale);
   const [open, setOpen] = useState(false);
@@ -31,8 +33,8 @@ export default function LocaleMenu({ className }: { className: string }) {
     const onPointerDown = (e: MouseEvent) => {
       if (!root.current?.contains(e.target as Node)) setOpen(false);
     };
-    window.addEventListener('mousedown', onPointerDown, true);
-    return () => window.removeEventListener('mousedown', onPointerDown, true);
+    window.addEventListener('pointerdown', onPointerDown, true);
+    return () => window.removeEventListener('pointerdown', onPointerDown, true);
   }, [open]);
 
   const onKey = (event: KeyboardEvent) => {
@@ -42,7 +44,7 @@ export default function LocaleMenu({ className }: { className: string }) {
 
   return (
     // data-snap: on the floor pages, the control is a whole number of cells wide.
-    <div ref={root} data-snap="w" className="relative flex max-md:items-stretch">
+    <div ref={root} data-snap="w" className={`relative flex max-md:items-stretch ${inMenu ? 'phone:flex-col' : ''}`}>
       <button
         type="button"
         aria-haspopup="menu"
@@ -53,6 +55,7 @@ export default function LocaleMenu({ className }: { className: string }) {
         className={`flex-1 ${className}`}
       >
         <LocaleFlag locale={locale} />
+        {inMenu && <span className="desktop:hidden" aria-hidden>{t(locale, 'locale.switch')}</span>}
       </button>
       {open && (
         <div
@@ -60,7 +63,7 @@ export default function LocaleMenu({ className }: { className: string }) {
           role="menu"
           aria-label={t(locale, 'locale.switch')}
           onKeyDown={onKey}
-          className="absolute right-0 top-full z-50 mt-1 w-40 rounded border border-[var(--line-strong)] bg-[var(--panel)] py-1 text-sm shadow-lg"
+          className={`absolute right-0 top-full z-50 mt-1 w-40 rounded border border-[var(--line-strong)] bg-[var(--panel)] py-1 text-sm shadow-lg ${inMenu ? 'phone:static phone:mt-0 phone:w-auto phone:border-0 phone:shadow-none' : ''}`}
         >
           {LOCALES.map((option) => (
             <button

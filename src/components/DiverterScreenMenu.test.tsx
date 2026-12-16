@@ -23,6 +23,31 @@ const start = (placement: Placement) => {
 const placed = () => useEditor.getState().plan.placements[0]!;
 
 describe('the screen picker on a diverter', () => {
+
+  it('is placed by its real height, so its last rows stay on screen', () => {
+    // jsdom's window is 768 px high; the rows on a phone make the menu this tall.
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const height = this.getAttribute('role') === 'menu' ? 600 : 0;
+      return { left: 0, top: 0, right: 200, bottom: height, width: 200, height, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+    });
+    try {
+      start(diverter(COUNTRY_DIVERTER));
+      render(<DiverterScreenMenu placementId="d" screen={{ cell: 0, way: 'left' }} at={{ x: 10, y: 700 }} onClose={vi.fn()} />);
+      expect(screen.getByRole('menu').style.top).toBe(`${window.innerHeight - 600 - 8}px`);
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
+  it('rows are a finger tall on a phone and a tablet, where a tap opens it', () => {
+    render(<DiverterScreenMenu placementId="d" screen={{ cell: 0, way: 'left' }} at={{ x: 10, y: 10 }} onClose={vi.fn()} />);
+    const rows = screen.getAllByRole('menuitemradio');
+    expect(rows.length).toBeGreaterThan(1);
+    for (const row of rows) {
+      expect(row.className).toContain('phone:min-h-11');
+      expect(row.className).toContain('tablet:min-h-11');
+    }
+  });
   beforeEach(() => start(diverter(CARGO_DIVERTER, { diverterCargo: { left: 'Road' } })));
 
   it('offers "any type" and every cargo setting, the current one checked', () => {
@@ -56,5 +81,16 @@ describe('the screen picker on a diverter', () => {
     cleanup();
     render(<DiverterScreenMenu placementId="d" screen={{ cell: 0, way: 'left' }} at={{ x: 10, y: 10 }} onClose={vi.fn()} />);
     expect(document.activeElement?.textContent).toBe('Road');
+  });
+});
+
+describe('closing the screen menu on a phone', () => {
+  beforeEach(() => start(diverter(CARGO_DIVERTER, { diverterCargo: { left: 'Road' } })));
+
+  it('closes on a tap elsewhere', () => {
+    const onClose = vi.fn();
+    render(<DiverterScreenMenu placementId="d" screen={{ cell: 0, way: 'left' }} at={{ x: 10, y: 10 }} onClose={onClose} />);
+    fireEvent.pointerDown(document.body);
+    expect(onClose).toHaveBeenCalled();
   });
 });

@@ -1,7 +1,7 @@
 import { canPlace } from './occupancy';
 import { flippedAbout, turnedGroup, type FlipAxis } from './transform';
 import type { TransformResult } from './transform';
-import type { WarehouseGeometry } from './grid';
+import { coveredCells, type WarehouseGeometry } from './grid';
 import type { CatalogEntry, Cell, Placement, Plan, WarehouseId } from './types';
 
 /**
@@ -140,4 +140,33 @@ export function flippedShape(
 ): ClipboardEntry[] {
   const flipped = flippedAbout(asPlacements(shape), catalogue, axis);
   return flipped ? reanchor(flipped, shape) : [...shape];
+}
+
+/**
+ * The corner that puts the clipboard's footprint centred on `centre`:
+ * centre − ⌊width/2⌋, centre − ⌊height/2⌋, measured on the covered cells. A
+ * paste aimed from a touch screen has no pointer to hang its corner on, so it is
+ * aimed by its middle. Objects the catalogue does not know count as one cell.
+ */
+export function centredCorner(
+  clipboard: readonly ClipboardEntry[],
+  catalogue: Map<string, CatalogEntry>,
+  centre: Cell,
+): Cell {
+  let maxX = 0;
+  let maxY = 0;
+  for (const entry of clipboard) {
+    const catalogued = catalogue.get(entry.objectId);
+    const cells = catalogued
+      ? coveredCells({
+        id: '', objectId: entry.objectId, warehouse: 'main', floor: 0,
+        cell: entry.cell, rotation: entry.rotation, mirrored: entry.mirrored, tier: entry.tier,
+      }, catalogued)
+      : [entry.cell];
+    for (const c of cells) {
+      maxX = Math.max(maxX, c.x);
+      maxY = Math.max(maxY, c.y);
+    }
+  }
+  return { x: centre.x - Math.floor((maxX + 1) / 2), y: centre.y - Math.floor((maxY + 1) / 2) };
 }

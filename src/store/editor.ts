@@ -238,6 +238,31 @@ interface EditorState {
   /** The object list (left) and the inspector (right), each closable. Saved per browser. */
   panels: Panels;
   setPanelOpen: (panel: keyof Panels, open: boolean) => void;
+  /** The same panels in the phone layout: never saved, so they start closed on every load. */
+  phonePanels: Panels;
+  setPhonePanelOpen: (panel: keyof Panels, open: boolean) => void;
+
+  /** The corner a pending paste is aimed at, or null. Shared with the action bar. Never saved. */
+  pasteAt: Cell | null;
+  setPasteAt: (cell: Cell | null) => void;
+  /** The cell in the middle of the plan's view, where the action bar's Paste aims. */
+  viewCentre: Cell;
+  /** Same cell: no change, no re-render (it is written on every camera move). */
+  setViewCentre: (cell: Cell) => void;
+  /** The action bar's sticky "Add": taps and boxes add to the selection, as Shift does. */
+  addMode: boolean;
+  setAddMode: (on: boolean) => void;
+  /** A touch run, move or box is in progress: the action bar keeps its hands off. */
+  gestureBusy: boolean;
+  setGestureBusy: (on: boolean) => void;
+  /** Where the history stands, so a gesture can be called off (see rollBack). */
+  markHistory: () => HistoryMark;
+  /**
+   * Puts the plan and both stacks back as they were at `mark`: undoes what was
+   * pushed since, restores the redo stack, and on a shared plan the held edit.
+   * Saved like `undo`, so a called-off run is not left in storage.
+   */
+  rollBack: (mark: HistoryMark) => void;
   loadPlan: (plan: Plan) => void;
   /**
    * Counts the plans loaded whole (an import, a shared link, a cleared plan),
@@ -307,6 +332,17 @@ function withBenchDoors(plan: Plan, doors: readonly WorkshopDoor[]): Plan {
   };
 }
 
+/** Where the history stood before a gesture. */
+export interface HistoryMark {
+  /** The undo stack itself: a gesture only ever pushes onto it. */
+  undo: Command[];
+  redo: Command[];
+  held: (() => void) | null;
+  shared: boolean;
+  /** Which loaded plan this was taken on (see `loads` in the store). */
+  load: number;
+}
+
 const store = create<EditorState>((set, get) => {
   /**
    * The only place this store writes to storage, so no action can forget that
@@ -316,6 +352,8 @@ const store = create<EditorState>((set, get) => {
     if (get().sharedOverWork) return;
     persist(plan);
   };
+  /** Bumped by every whole-plan load, so a mark taken on another plan is refused. */
+  let loads = 0;
 
   return ({
   plan: emptyPlan(),
@@ -718,6 +756,48 @@ const store = create<EditorState>((set, get) => {
       // Storage refused: the choice still applies for this visit.
     }
   },
+  phonePanels: { palette: false, inspector: false },
+  setPhonePanelOpen: (panel, open) => {
+    // Every palette pick calls this: no new object, so no re-render, when nothing changes.
+    if (get().phonePanels[panel] === open) return;
+    set({ phonePanels: { ...get().phonePanels, [panel]: open } });
+  },
+
+  pasteAt: null,
+  setPasteAt: (cell) => set({ pasteAt: cell }),
+  viewCentre: { x: 0, y: 0 },
+  setViewCentre: (cell) => set((s) => (
+    s.viewCentre.x === cell.x && s.viewCentre.y === cell.y ? s : { viewCentre: cell }
+  )),
+  addMode: false,
+  setAddMode: (on) => set({ addMode: on }),
+  gestureBusy: false,
+  setGestureBusy: (on) => set({ gestureBusy: on }),
+
+  markHistory: () => {
+    const { undoStack, redoStack, heldEdit, sharedOverWork } = get();
+    return { undo: undoStack, redo: redoStack, held: heldEdit, shared: sharedOverWork, load: loads };
+  },
+  rollBack: (mark) => {
+    const { undoStack, plan, sharedOverWork } = get();
+    // Anything else since the mark (a plan loaded, the shared plan answered, an
+    // undo past it) makes the mark meaningless: leave everything as it is.
+    if (mark.load !== loads || mark.shared !== sharedOverWork) return;
+    if (sharedOverWork) {
+      // Edits are only held here: dropping the gesture's is enough.
+      set({ heldEdit: mark.held });
+      return;
+    }
+    const extendsMark = undoStack.length >= mark.undo.length
+      && mark.undo.every((command, i) => undoStack[i] === command);
+    if (!extendsMark) return;
+    let next = plan;
+    for (let i = undoStack.length - 1; i >= mark.undo.length; i--) {
+      next = applyCommand(next, invertCommand(undoStack[i]!));
+    }
+    write(next);
+    set({ plan: next, undoStack: mark.undo, redoStack: mark.redo });
+  },
 
   realCountries: false,
   setRealCountries: (on) => {
@@ -750,10 +830,12 @@ const store = create<EditorState>((set, get) => {
   setClipboard: (shape) => set({ clipboard: shape }),
 
   loadPlan: (plan) => {
+    loads++;
     persist(plan);
     set((s) => ({
       plan, undoStack: [], redoStack: [], selectedIds: [], floor: 0,
       drag: null, marquee: null, sharedOverWork: false, heldEdit: null,
+      pasteAt: null, addMode: false,
       planLoads: s.planLoads + 1,
     }));
   },
@@ -767,9 +849,11 @@ const store = create<EditorState>((set, get) => {
     if (savedWork() === null) { get().loadPlan(plan); return; }
 
     // Their layout stays in storage; `write` refuses until they confirm.
+    loads++;
     set({
       plan, undoStack: [], redoStack: [], selectedIds: [], floor: 0,
       drag: null, marquee: null, sharedOverWork: true, heldEdit: null,
+      pasteAt: null, addMode: false,
     });
   },
 

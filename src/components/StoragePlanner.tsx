@@ -18,6 +18,8 @@ import { t, type TranslationKey } from '@/i18n';
 import { useEditor } from '@/store/editor';
 import { useSimStats } from '@/store/sim-stats';
 import { useDialog } from './use-dialog';
+import InBody from './InBody';
+import { BURGER_ROW } from './burger-row';
 
 /**
  * What a warehouse sorts by: the main one's export doors are all cargo types;
@@ -139,17 +141,20 @@ export default function StoragePlanner() {
         onClick={() => setOpen((v) => !v)}
         aria-label={t(locale, 'planner.open')}
         title={t(locale, 'planner.open')}
-        className="rounded bg-[var(--panel)] px-2 py-1.5 leading-none hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)]"
+        className={`rounded bg-[var(--panel)] px-2 py-1.5 leading-none hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)] ${BURGER_ROW}`}
       >
         <Boxes size={16} aria-hidden />
+        {/* Named in the phone's burger menu, where it is one row of many. */}
+        <span className="desktop:hidden" aria-hidden>{t(locale, 'planner.open')}</span>
       </button>
 
       {open && (
+        <InBody>
         <div
           ref={panel}
           role="dialog"
           aria-label={t(locale, 'planner.title')}
-          className="fixed right-4 top-14 z-50 max-h-[80vh] w-[26rem] overflow-y-auto rounded border border-[var(--line-strong)] bg-[var(--panel)] p-3 text-sm shadow-lg"
+          className="fixed right-4 top-14 z-50 max-h-[80vh] w-[26rem] overflow-y-auto phone:inset-x-2 phone:top-12 phone:w-auto phone:max-h-[calc(100dvh-3.5rem)] rounded border border-[var(--line-strong)] bg-[var(--panel)] p-3 text-sm shadow-lg"
         >
           <div className="mb-2 flex items-baseline justify-between">
             <h2 className="font-semibold">{t(locale, 'planner.title')}</h2>
@@ -261,6 +266,7 @@ export default function StoragePlanner() {
             </tbody>
           </table>
         </div>
+        </InBody>
       )}
     </>
   );
