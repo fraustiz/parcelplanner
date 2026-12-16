@@ -4,6 +4,7 @@ import Script from 'next/script';
 import LocaleReady from '@/components/LocaleReady';
 import LocaleScript from '@/components/LocaleScript';
 import NoInstallBanner from '@/components/NoInstallBanner';
+import ThemeColor from '@/components/ThemeColor';
 import ThemeScript from '@/components/ThemeScript';
 import { ANALYTICS_ENABLED, COUNTED_DOMAIN, STATS_PATH, UMAMI_WEBSITE_ID } from '@/analytics';
 import { acceptedLanguages, detectLocale, isLocale, type Locale } from '@/i18n';
@@ -74,6 +75,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         />
         <LocaleReady locale={locale}>{children}</LocaleReady>
         <NoInstallBanner />
+        <ThemeColor />
         {/* Visitor counting (src/analytics.ts). Both exclusions are required:
             the fragment carries plans (#p=) and link ids (#s=), and the query
             carries the admin key on /suggestions?key=. */}

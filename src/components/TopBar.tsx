@@ -68,7 +68,7 @@ export default function TopBar() {
           not by the file's own 54px. */}
       {/* The page's one h1, at the bar's own size: preflight leaves it unstyled.
           The name leads back to the home page, as on every other page. */}
-      <h1 className="shrink-0 font-bold phone-landscape:sr-only">
+      <h1 className="shrink-0 font-bold phone-landscape:sr-only phone-landscape:focus-within:not-sr-only">
         <a href="/" className="flex items-center gap-2 rounded hover:text-[var(--text-strong)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo.png" alt="" width={20} height={20} className="h-5 w-5" />

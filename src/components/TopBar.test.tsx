@@ -87,6 +87,8 @@ describe('TopBar semantics', () => {
     // Held sideways, the logo gives its room to the edit tools (Jules); the
     // heading stays for screen readers.
     expect(screen.getByRole('heading', { level: 1 }).className).toContain('phone-landscape:sr-only');
+    // Back in view while its link has keyboard focus.
+    expect(screen.getByRole('heading', { level: 1 }).className).toContain('phone-landscape:focus-within:not-sr-only');
     // Twice each: the phone's copies have short names.
     expect(screen.getAllByRole('combobox', { name: 'Warehouse' })).toHaveLength(2);
     expect(screen.getAllByRole('combobox', { name: 'Floor' })).toHaveLength(2);

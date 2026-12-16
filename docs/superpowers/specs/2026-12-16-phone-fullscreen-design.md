@@ -28,7 +28,8 @@ On a phone, the browser's bars take height away from the plan. Give players a wa
 - The icon follows `fullscreenchange`, so leaving with the back gesture or the Escape key updates it.
 - The burger menu is unchanged.
 - A short warehouse name on phones (phone-only copy of the select: EN Main / Second / Workshop, FR Principal / Second / Atelier, DE Hauptlager / Lager 2 / Werkstatt), so the bar keeps one line at 360 px beside the button.
-- In phone landscape the logo is hidden (`phone-landscape:sr-only` on the h1, Jules's choice), so the edit tools keep their room beside the button down to 667 px.
+- In phone landscape the logo is hidden (`phone-landscape:sr-only` on the h1, Jules's choice), so the edit tools keep their room beside the button down to 667 px. It comes back while its link has keyboard focus (`phone-landscape:focus-within:not-sr-only`).
+- "Phone" means the existing phone layout (`useIsPhone()`), which also covers a desktop window narrower than 768 px: there too the button shows and the logo hides in landscape, as the rest of the phone layout already does.
 - In the desktop layout while in full screen, the button goes last in the bar at the desktop controls' height (`desktop:order-last desktop:h-7 desktop:w-7`).
 
 ### 2. A home-screen app for iPhone (and Android)
@@ -38,6 +39,7 @@ On a phone, the browser's bars take height away from the plan. Give players a wa
   - `start_url` "/editor" and `display` "standalone".
   - `background_color` #0f1115 (`--page`) and `theme_color` #171a20 (`--panel`).
   - Icons at 192 and 512 px.
+- `ThemeColor` (root layout) keeps `<meta name="theme-color">` at the top bar's colour of the theme in use (#171a20 dark, #ffffff light) and follows a theme change, so Chrome's status bar and the installed app's match the page; the manifest's fixed colour holds only until the page loads.
 - Root `metadata` gets `appleWebApp: { title: 'ParcelPlanner', statusBarStyle: 'black' }` and `other: { 'apple-mobile-web-app-capable': 'yes' }` for iOS before 16.4. Next's `appleWebApp.capable` writes only `mobile-web-app-capable`.
 - Home-screen icons are made from the existing 54 px logo (pixel art, 18 colours) by whole-number nearest-neighbour scaling, centred on an opaque white square. iOS shows transparency as black. This is drawn by code; no generated image.
   - `src/app/apple-icon.png` is 180 px (logo ×3).
