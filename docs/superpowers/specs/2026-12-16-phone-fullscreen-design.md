@@ -28,6 +28,7 @@ On a phone, the browser's bars take height away from the plan. Give players a wa
 - The icon follows `fullscreenchange`, so leaving with the back gesture or the Escape key updates it.
 - The burger menu is unchanged.
 - A short warehouse name on phones (phone-only copy of the select: EN Main / Second / Workshop, FR Principal / Second / Atelier, DE Hauptlager / Lager 2 / Werkstatt), so the bar keeps one line at 360 px beside the button.
+- In phone landscape the logo is hidden (`phone-landscape:sr-only` on the h1, Jules's choice), so the edit tools keep their room beside the button down to 667 px.
 - In the desktop layout while in full screen, the button goes last in the bar at the desktop controls' height (`desktop:order-last desktop:h-7 desktop:w-7`).
 
 ### 2. A home-screen app for iPhone (and Android)

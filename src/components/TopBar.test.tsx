@@ -84,6 +84,9 @@ describe('TopBar semantics', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('ParcelPlanner');
     // The selects give way first, so a 320 px phone never squashes the logo.
     expect(screen.getByRole('heading', { level: 1 }).className).toContain('shrink-0');
+    // Held sideways, the logo gives its room to the edit tools (Jules); the
+    // heading stays for screen readers.
+    expect(screen.getByRole('heading', { level: 1 }).className).toContain('phone-landscape:sr-only');
     // Twice each: the phone's copies have short names.
     expect(screen.getAllByRole('combobox', { name: 'Warehouse' })).toHaveLength(2);
     expect(screen.getAllByRole('combobox', { name: 'Floor' })).toHaveLength(2);
