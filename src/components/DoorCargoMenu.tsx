@@ -11,11 +11,13 @@ import { t, type TranslationKey } from '@/i18n';
 import { useEditor } from '@/store/editor';
 import { moveFocus } from './ContextMenu';
 import { useDialog } from './use-dialog';
+import { useFittedTop } from './use-fitted-top';
 
 const MENU_W = 220;
 const MENU_H = 260;
 
-const ROW = 'flex w-full items-center gap-2 px-3 py-1 text-left hover:bg-[var(--tint-accent)] focus-visible:bg-[var(--tint-accent)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)] active:bg-[var(--tint-warm)] aria-disabled:cursor-not-allowed aria-disabled:text-[var(--text-faint)] aria-disabled:hover:bg-transparent';
+// 44 px on a phone and a tablet, where a finger taps it open.
+const ROW = 'flex w-full items-center gap-2 px-3 py-1 phone:min-h-11 tablet:min-h-11 text-left hover:bg-[var(--tint-accent)] focus-visible:bg-[var(--tint-accent)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)] active:bg-[var(--tint-warm)] aria-disabled:cursor-not-allowed aria-disabled:text-[var(--text-faint)] aria-disabled:hover:bg-transparent';
 
 const CARGO_NAME: Readonly<Record<string, TranslationKey>> = {
   Road: 'export.cargo.Road',
@@ -58,10 +60,10 @@ export default function DoorCargoMenu({
       if (ref.current?.contains(e.target as Node)) return;
       onClose();
     };
-    window.addEventListener('mousedown', onPointerDown, true);
+    window.addEventListener('pointerdown', onPointerDown, true);
     window.addEventListener('resize', onClose);
     return () => {
-      window.removeEventListener('mousedown', onPointerDown, true);
+      window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('resize', onClose);
     };
   }, [onClose]);
@@ -89,7 +91,7 @@ export default function DoorCargoMenu({
   const title = `${t(locale, 'cargoDoors.door')}, ${t(locale, 'countryDoors.columnShort')} ${displayColumn(door.cell.x)}`
     + (door.side === 'E' || door.side === 'W' ? `, ${t(locale, 'cargoDoors.rowShort')} ${displayRow(door.cell.y, dims)}` : '');
   const left = Math.max(8, Math.min(at.x, window.innerWidth - MENU_W - 8));
-  const top = Math.max(8, Math.min(at.y, window.innerHeight - MENU_H - 8));
+  const top = useFittedTop(ref, at.y, MENU_H);
 
   return (
     <div
@@ -97,7 +99,7 @@ export default function DoorCargoMenu({
       role="menu"
       aria-label={title}
       onKeyDown={onKey}
-      className="fixed z-50 w-[220px] rounded border border-[var(--line-strong)] bg-[var(--panel)] py-1 text-sm shadow-lg"
+      className="fixed z-50 max-h-[calc(100dvh-1rem)] w-[220px] overflow-y-auto rounded border border-[var(--line-strong)] bg-[var(--panel)] py-1 text-sm shadow-lg"
       style={{ left, top }}
     >
       <p className="px-3 pb-1 pt-0.5 text-xs text-[var(--text-faint)]">{title}</p>

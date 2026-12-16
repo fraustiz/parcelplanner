@@ -2,14 +2,13 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { getCatalogue } from '@/data/catalogue';
-import { OBJECT_ICONS, PALETTE_ICON_OVERRIDES } from '@/data/icons';
-import { shapesFor, SHAPE_DIVISOR } from '@/data/shapes';
 import type { Category } from '@/core/types';
 import { t } from '@/i18n';
 import { useEditor } from '@/store/editor';
 import Expansions from './Expansions';
+import PaletteIcon from './PaletteIcon';
+import { useIsPhone, useIsTablet } from './use-is-phone';
 import WorkshopSettings from './WorkshopSettings';
-import ObjectIcon from './ObjectIcon';
 import ScrollingLabel from './ScrollingLabel';
 
 /**
@@ -46,13 +45,31 @@ function rememberFolded(folded: ReadonlySet<string>): void {
   }
 }
 
-export default function Palette() {
+/** `className` shows or hides it per layout (see panel-visibility.ts). */
+export default function Palette({ className = 'flex' }: { className?: string }) {
   const locale = useEditor((s) => s.locale);
   const warehouse = useEditor((s) => s.plan.warehouse);
   const startDrag = useEditor((s) => s.startDrag);
+  const setPhonePanelOpen = useEditor((s) => s.setPhonePanelOpen);
+  /** Picks an object by a click; on a phone the list then gets out of the way
+   * of the plan. Not on a drag start: hiding a drag's source cancels the drag. */
   // The armed object's id, if any. The tool stays armed after a drop, so its
   // palette row is highlighted to show what a click will place.
   const armedObjectId = useEditor((s) => s.drag?.objectId);
+  const endDrag = useEditor((s) => s.endDrag);
+  // No Escape without a keyboard: a phone, or a tablet in the desktop layout.
+  const phone = useIsPhone();
+  const tablet = useIsTablet();
+  const noKeys = phone || tablet;
+  const pick = (id: string) => {
+    // Tapping the armed row again puts it down.
+    if (noKeys && armedObjectId === id) {
+      endDrag();
+      return;
+    }
+    startDrag(id);
+    setPhonePanelOpen('palette', false);
+  };
 
   const [query, setQuery] = useState('');
   // Read on mount, not during render: the server has no localStorage, and
@@ -71,7 +88,9 @@ export default function Palette() {
   }, [locale, query]);
 
   return (
-    <aside className="hidden w-72 shrink-0 overflow-y-auto border-r border-[var(--line)] p-3 md:block">
+    // The inner block keeps the desktop layout of the former block-level aside.
+    <aside data-panel="palette" className={`${className} w-72 shrink-0 flex-col overflow-y-auto border-r border-[var(--line)] p-3 phone:absolute phone:inset-y-0 phone:left-0 phone:z-[45] phone:w-[min(18rem,85vw)] phone:bg-[var(--panel)] phone:shadow-lg`}>
+      <div>
       {/* Above the objects, since what you own decides where you may build.
           Collapsed by default: it is set once. */}
       <Expansions />
@@ -119,35 +138,14 @@ export default function Palette() {
                     event.dataTransfer.setData('text/plain', entry.id);
                     startDrag(entry.id);
                   }}
-                  onClick={() => startDrag(entry.id)}
+                  onClick={() => pick(entry.id)}
                   aria-pressed={armedObjectId === entry.id}
-                  className={`flex w-full cursor-grab items-center justify-between rounded px-2 py-1 text-left text-sm hover:bg-[var(--panel)] ${
+                  className={`flex w-full cursor-grab items-center justify-between rounded px-2 py-1 phone:min-h-11 text-left text-sm hover:bg-[var(--panel)] ${
                     armedObjectId === entry.id ? 'bg-[var(--tint-accent)] ring-1 ring-inset ring-[var(--accent)]' : ''
                   }`}
                 >
                   <span className="flex min-w-0 items-center gap-2">
-                    {/* A hand-drawn override in public/objects/, else the
-                        object's grid artwork (the usual case), else nothing. */}
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center">
-                      {PALETTE_ICON_OVERRIDES[entry.id] ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={PALETTE_ICON_OVERRIDES[entry.id]}
-                          alt=""
-                          width={24}
-                          height={24}
-                          className="h-6 w-6"
-                        />
-                      ) : shapesFor(entry.id, { locale })?.length ? (
-                        <ObjectIcon
-                          shapes={shapesFor(entry.id, { locale })!}
-                          divisor={SHAPE_DIVISOR}
-                          footprint={entry.footprint}
-                          iconPath={OBJECT_ICONS[entry.id]}
-                          className="h-6 w-6"
-                        />
-                      ) : null}
-                    </span>
+                    <PaletteIcon entry={entry} locale={locale} />
                     <ScrollingLabel text={entry.displayName[locale]} />
                   </span>
                   <span className="text-[var(--text-faint)]">
@@ -159,6 +157,7 @@ export default function Palette() {
           </ul>
         </details>
       ))}
+      </div>
     </aside>
   );
 }

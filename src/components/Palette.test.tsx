@@ -4,6 +4,7 @@ import { render, screen, within, cleanup, fireEvent } from '@testing-library/rea
 import Palette from './Palette';
 import { getShapes } from '@/data/shapes';
 import { useEditor } from '@/store/editor';
+import { fakeLayout } from './fake-layout';
 
 // The real catalogue has no unpriced object, so one synthetic entry is added
 // to exercise the "—" shown for an unknown price. `vi.mock` is hoisted above
@@ -45,6 +46,21 @@ describe('Palette', () => {
     render(<Palette />);
     const row = screen.getByText('Synthetic Unpriced').closest('li')!;
     expect(within(row).getByText('?')).toBeTruthy();
+  });
+
+  it('stays open while an object is dragged out of it, so the drag is not cancelled', () => {
+    useEditor.setState({ phonePanels: { palette: true, inspector: false } });
+    render(<Palette />);
+    const row = screen.getByText('Straight Conveyor').closest('button')!;
+    fireEvent.dragStart(row, { dataTransfer: { setData: () => {} } });
+    expect(useEditor.getState().phonePanels.palette).toBe(true);
+  });
+
+  it('gets out of the way of the plan on a phone once an object is picked', () => {
+    useEditor.setState({ phonePanels: { palette: true, inspector: false } });
+    render(<Palette />);
+    fireEvent.click(screen.getByText('Straight Conveyor'));
+    expect(useEditor.getState().phonePanels.palette).toBe(false);
   });
 
   it('starts a drag when an item is clicked', () => {
@@ -202,5 +218,40 @@ describe('the order and folding of the categories', () => {
     } finally {
       window.localStorage.setItem = original;
     }
+  });
+});
+
+describe('Palette on a phone', () => {
+  afterEach(() => fakeLayout(null));
+  const row = () => screen.getByText('Straight Conveyor').closest('button')!;
+
+  it('tapping the armed object again puts it down', () => {
+    fakeLayout('phone');
+    render(<Palette />);
+    fireEvent.click(row());
+    expect(useEditor.getState().drag?.objectId).toBe('BP_ConveyorBelt_Straight_Tier1');
+    fireEvent.click(row());
+    expect(useEditor.getState().drag).toBeNull();
+  });
+
+  it('on a tablet, tapping the armed object again puts it down too', () => {
+    fakeLayout('tablet');
+    render(<Palette />);
+    fireEvent.click(row());
+    fireEvent.click(row());
+    expect(useEditor.getState().drag).toBeNull();
+  });
+
+  it('on a desktop it stays armed', () => {
+    fakeLayout('desktop');
+    render(<Palette />);
+    fireEvent.click(row());
+    fireEvent.click(row());
+    expect(useEditor.getState().drag?.objectId).toBe('BP_ConveyorBelt_Straight_Tier1');
+  });
+
+  it('palette rows are 44 px on a phone', () => {
+    render(<Palette />);
+    expect(row().className).toContain('phone:min-h-11');
   });
 });

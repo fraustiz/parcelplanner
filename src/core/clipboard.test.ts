@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { copiedShape, pastedAt, turnedShape, flippedShape, type ClipboardEntry } from './clipboard';
+import { centredCorner, copiedShape, pastedAt, turnedShape, flippedShape, type ClipboardEntry } from './clipboard';
 import type { TransformResult } from './transform';
 import type { CatalogEntry, Placement, Plan } from './types';
 
@@ -193,5 +193,32 @@ describe('turning and flipping a shape being aimed', () => {
     const odd: ClipboardEntry[] = [{ objectId: 'nope', cell: { x: 0, y: 0 }, rotation: 0, tier: 1 }];
     expect(turnedShape(odd, catalogue, 1)).toEqual(odd);
     expect(flippedShape(odd, catalogue)).toEqual(odd);
+  });
+});
+
+describe('centredCorner', () => {
+  const tall: CatalogEntry = { ...belt, id: 'tall', footprint: { w: 1, h: 3 } };
+  const withTall = new Map([...catalogue, [tall.id, tall]]);
+  const entry = (objectId: string, x = 0, y = 0): ClipboardEntry => ({ objectId, cell: { x, y }, rotation: 0, tier: 1 });
+
+  it("puts a 1×3 rack's middle on the cell", () => {
+    expect(centredCorner([entry('tall')], withTall, { x: 4, y: 4 })).toEqual({ x: 4, y: 3 });
+  });
+
+  it('puts a 1×1 belt on the cell itself', () => {
+    expect(centredCorner([entry('belt')], withTall, { x: 4, y: 4 })).toEqual({ x: 4, y: 4 });
+  });
+
+  it('centres a turned rack by its turned footprint', () => {
+    expect(centredCorner([{ ...entry('tall'), rotation: 90 }], withTall, { x: 4, y: 4 })).toEqual({ x: 3, y: 4 });
+  });
+
+  it('counts an object the catalogue does not know as one cell', () => {
+    expect(centredCorner([entry('ghost')], withTall, { x: 4, y: 4 })).toEqual({ x: 4, y: 4 });
+  });
+
+  it('centres a row of belts by its width', () => {
+    expect(centredCorner([entry('belt'), entry('belt', 1), entry('belt', 2), entry('belt', 3)], withTall, { x: 10, y: 5 }))
+      .toEqual({ x: 8, y: 5 });
   });
 });

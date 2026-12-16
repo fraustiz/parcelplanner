@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, fireEvent, cleanup, act, screen } from '@testing-library/react';
 import GridCanvas from './GridCanvas';
 import { useEditor } from '@/store/editor';
@@ -58,6 +58,7 @@ beforeEach(() => {
     floor: 0, locale: 'en', selectedIds: [], drag: null, marquee: null, clipboard: [], budget: null,
     notice: null,
     undoStack: [], redoStack: [],
+    pasteAt: null, addMode: false, gestureBusy: false,
   });
 });
 
@@ -2423,17 +2424,27 @@ describe('GridCanvas following parcels', () => {
   const play = () => fireEvent.click(screen.getByRole('button', { name: /play/i }));
 
   it('offers the controls at the foot of the canvas', () => {
+    useEditor.setState((s) => ({ plan: { ...s.plan, placements: fedLine(1) } }));
     render(<GridCanvas />);
     expect(screen.getByRole('button', { name: /play/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /speed/i })).toBeTruthy();
   });
 
-  it('keeps the controls off a phone, which only shows a plan', () => {
+  it('shows small controls on a phone too, each with a 44px touch area', () => {
+    useEditor.setState((s) => ({ plan: { ...s.plan, placements: fedLine(1) } }));
     render(<GridCanvas />);
-    const bar = screen.getByRole('button', { name: /play/i }).parentElement!;
-    // Hidden below the md breakpoint, shown from it up.
-    expect(bar.className.split(' ')).toEqual(expect.arrayContaining(['hidden', 'md:flex']));
-    expect(bar.className.split(' ')).not.toContain('flex');
+    const play = screen.getByRole('button', { name: /play/i });
+    const bar = play.parentElement!;
+    expect(bar.className.split(' ')).toContain('flex');
+    expect(bar.className.split(' ')).not.toContain('hidden');
+    expect(play.className).toContain('phone:h-7');
+    // 28px tall plus 8px above and below: 44px to tap, growing only up and down.
+    expect(play.className).toContain('phone:before:-inset-y-2');
+    expect(play.className).toContain('phone:before:inset-x-0');
+    expect(play.className).not.toMatch(/(^| )min-h-11( |$)/);
+    // Wide enough, and apart, so a thumb aimed at play does not stop the run.
+    expect(play.className).toContain('phone:min-w-8');
+    expect(bar.className).toContain('phone:gap-1');
   });
 
   it('changes nothing in the plan, it only looks', () => {
@@ -2483,13 +2494,27 @@ describe('GridCanvas following parcels', () => {
     expect(simStats()).toBeNull();
   });
 
-  it('does nothing at all on an empty plan', () => {
+  it('no simulation controls on an empty plan', () => {
+    render(<GridCanvas />);
+    expect(screen.queryByRole('button', { name: /play/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /speed/i })).toBeNull();
+    expect(simStats()).toBeNull();
+  });
+
+  it('emptying the plan while it plays stops the simulation', () => {
+    useEditor.setState((s) => ({ plan: { ...s.plan, placements: fedLine(4) } }));
     render(<GridCanvas />);
     play();
+    expect(screen.getByRole('button', { name: /pause/i })).toBeTruthy();
+    act(() => { useEditor.setState((s) => ({ plan: { ...s.plan, placements: [] } })); });
+    expect(screen.queryByRole('button', { name: /pause|play/i })).toBeNull();
+    act(() => { useEditor.setState((s) => ({ plan: { ...s.plan, placements: fedLine(4) } })); });
+    expect(screen.getByRole('button', { name: /play/i })).toBeTruthy();
     expect(simStats()).toBeNull();
   });
 
   it('cycles the speed, and says which one it is on', () => {
+    useEditor.setState((s) => ({ plan: { ...s.plan, placements: fedLine(1) } }));
     render(<GridCanvas />);
     const speed = screen.getByRole('button', { name: /speed/i });
     expect(speed.textContent).toContain('1');
@@ -3038,5 +3063,70 @@ describe('GridCanvas reserving a zone', () => {
     expect(card).toContain('4×2');
     expect(card).not.toMatch(/ports/i);
     expect(card).not.toMatch(/tier/i);
+  });
+});
+
+describe('GridCanvas state the action bar shares', () => {
+  it('Ctrl+V arms the paste in the store, at the pointer cell', () => {
+    useEditor.setState({ clipboard: [{ objectId: 'BP_ConveyorBelt_Straight_Tier1', cell: { x: 0, y: 0 }, rotation: 0, tier: 1 }] });
+    const { container } = render(<GridCanvas />);
+    const canvas = container.querySelector('canvas')!;
+    fireEvent.mouseMove(canvas, pointFor({ x: 4, y: 2 }));
+    fireEvent.keyDown(window, { key: 'v', ctrlKey: true });
+    expect(useEditor.getState().pasteAt).toEqual({ x: 4, y: 2 });
+  });
+
+  it('the view centre is the middle of the canvas and follows the camera', () => {
+    const rect = vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      { left: 0, top: 0, right: 320, bottom: 320, width: 320, height: 320, x: 0, y: 0, toJSON: () => ({}) } as DOMRect,
+    );
+    try {
+      const { container } = render(<GridCanvas />);
+      const canvas = container.querySelector('canvas')!;
+      expect(useEditor.getState().viewCentre).toEqual({ x: 4, y: 4 });
+      fireEvent.mouseDown(canvas, { button: 1, clientX: 200, clientY: 200 });
+      fireEvent.mouseMove(canvas, { button: 1, clientX: 136, clientY: 200 });
+      fireEvent.mouseUp(canvas, { button: 1, clientX: 136, clientY: 200 });
+      expect(useEditor.getState().viewCentre).toEqual({ x: 6, y: 4 });
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
+  it('a pending paste, the Add toggle and a gesture are dropped when the canvas goes', () => {
+    useEditor.setState({ pasteAt: { x: 3, y: 3 }, addMode: true, gestureBusy: true });
+    const { unmount } = render(<GridCanvas />);
+    unmount();
+    expect(useEditor.getState()).toMatchObject({ pasteAt: null, addMode: false, gestureBusy: false });
+  });
+});
+
+describe('GridCanvas and the action bar\'s Add', () => {
+  it('a mouse click adds to the selection while Add is on', () => {
+    const belt = (id: string, x: number) => ({
+      id, objectId: 'BP_ConveyorBelt_Straight_Tier1', warehouse: 'main' as const, floor: 0,
+      cell: { x, y: 3 }, rotation: 0 as const, tier: 1,
+    });
+    useEditor.setState((s) => ({ plan: { ...s.plan, placements: [belt('a', 2), belt('b', 5)] }, selectedIds: ['a'], addMode: true }));
+    const { container } = render(<GridCanvas />);
+    const canvas = container.querySelector('canvas')!;
+    fireEvent.mouseDown(canvas, { button: 0, ...pointFor({ x: 5, y: 3 }) });
+    fireEvent.mouseUp(canvas, { button: 0, ...pointFor({ x: 5, y: 3 }) });
+    fireEvent.click(canvas, { button: 0, ...pointFor({ x: 5, y: 3 }) });
+    expect(useEditor.getState().selectedIds).toEqual(['a', 'b']);
+  });
+
+  it('a mouse box adds to the selection while Add is on', () => {
+    const belt = (id: string, x: number) => ({
+      id, objectId: 'BP_ConveyorBelt_Straight_Tier1', warehouse: 'main' as const, floor: 0,
+      cell: { x, y: 3 }, rotation: 0 as const, tier: 1,
+    });
+    useEditor.setState((s) => ({ plan: { ...s.plan, placements: [belt('a', 2), belt('b', 8)] }, selectedIds: ['a'], addMode: true }));
+    const { container } = render(<GridCanvas />);
+    const canvas = container.querySelector('canvas')!;
+    fireEvent.mouseDown(canvas, { button: 0, ...pointFor({ x: 7, y: 2 }) });
+    fireEvent.mouseMove(canvas, { button: 0, ...pointFor({ x: 9, y: 4 }) });
+    fireEvent.mouseUp(canvas, { button: 0, ...pointFor({ x: 9, y: 4 }) });
+    expect([...useEditor.getState().selectedIds].sort()).toEqual(['a', 'b']);
   });
 });

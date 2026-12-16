@@ -20,10 +20,10 @@ const open = () => fireEvent.click(screen.getByRole('button', { name: /storage/i
 
 describe('the storage planner', () => {
   it('opens from its button', () => {
-    const { container } = render(<StoragePlanner />);
-    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    render(<StoragePlanner />);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     open();
-    expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
   });
 
   it("states the game's cargo split for the plan's warehouse tier", () => {
@@ -106,10 +106,10 @@ describe('the storage planner', () => {
   });
 
   it('closes again', () => {
-    const { container } = render(<StoragePlanner />);
+    render(<StoragePlanner />);
     open();
     fireEvent.click(screen.getByRole('button', { name: /close/i }));
-    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 });
 

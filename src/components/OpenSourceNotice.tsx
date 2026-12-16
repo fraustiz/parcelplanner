@@ -69,7 +69,7 @@ export default function OpenSourceNotice() {
   return (
     <section
       aria-labelledby="open-source-title"
-      className="fixed bottom-10 left-3 z-50 w-[min(24rem,calc(100%-1.5rem))] rounded border border-[var(--line-strong)] bg-[var(--panel)] p-3 text-sm shadow-lg"
+      className="fixed bottom-10 phone:bottom-16 left-3 z-50 w-[min(24rem,calc(100%-1.5rem))] rounded border border-[var(--line-strong)] bg-[var(--panel)] p-3 text-sm shadow-lg"
     >
       <div className="mb-1.5 flex items-start justify-between gap-2">
         <h2 id="open-source-title" className="pt-0.5 font-semibold text-[var(--text-strong)]">
@@ -80,7 +80,7 @@ export default function OpenSourceNotice() {
           onClick={() => setOpen(false)}
           aria-label={t(locale, 'controls.close')}
           title={t(locale, 'controls.close')}
-          className="-mr-1 -mt-1 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded text-[var(--text-faint)] hover:bg-[var(--raised)] hover:text-[var(--text-strong)] active:bg-[var(--raised-hover)] md:min-h-7 md:min-w-7"
+          className="-mr-1 -mt-1 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded text-[var(--text-faint)] hover:bg-[var(--raised)] hover:text-[var(--text-strong)] active:bg-[var(--raised-hover)] desktop:min-h-7 desktop:min-w-7"
         >
           <X size={16} aria-hidden />
         </button>
@@ -91,7 +91,7 @@ export default function OpenSourceNotice() {
         href={REPOSITORY_URL}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-h-11 items-center rounded bg-[var(--raised)] px-3 font-medium text-[var(--text-strong)] hover:bg-[var(--raised-hover)] md:min-h-8"
+        className="inline-flex min-h-11 items-center rounded bg-[var(--raised)] px-3 font-medium text-[var(--text-strong)] hover:bg-[var(--raised-hover)] desktop:min-h-8"
       >
         {t(locale, 'openSource.link')}
       </a>

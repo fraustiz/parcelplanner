@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, fireEvent, cleanup } from '@testing-library/react';
 import Controls, { CONTROLS_SEEN_KEY } from './Controls';
+import { fakeLayout } from './fake-layout';
 import { useEditor } from '@/store/editor';
 
 // See TopBar.test.tsx: RTL's auto-cleanup needs a global `afterEach`, which
@@ -17,11 +18,11 @@ describe('the controls panel', () => {
   it('opens from its button', () => {
     window.localStorage.setItem(CONTROLS_SEEN_KEY, '1');
     const { container, getByRole } = render(<Controls />);
-    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
 
     fireEvent.click(getByRole('button', { name: /controls/i }));
 
-    expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
   });
 
   it('lists the gestures a player cannot guess', () => {
@@ -39,8 +40,15 @@ describe('the controls panel', () => {
 
   it('opens by itself on a first visit', () => {
     // Nothing in localStorage: a first visit, often from a shared link.
-    const { container } = render(<Controls />);
-    expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+    render(<Controls />);
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+  });
+
+  it('does not open by itself on a phone, where mouse and keys mean nothing', () => {
+    fakeLayout('phone');
+    render(<Controls />);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    fakeLayout(null);
   });
 
   it('stays shut on every visit after the first', () => {
@@ -48,8 +56,8 @@ describe('the controls panel', () => {
     fireEvent.click(first.getByRole('button', { name: /close/i }));
     cleanup();
 
-    const second = render(<Controls />);
-    expect(second.container.querySelector('[role="dialog"]')).toBeNull();
+    render(<Controls />);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
   it('remembers it was seen even if dismissed with Escape', () => {

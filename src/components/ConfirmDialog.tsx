@@ -2,6 +2,7 @@
 
 import { useRef } from 'react';
 import { useDialog } from './use-dialog';
+import InBody from './InBody';
 
 /** The shell every confirmation in this app uses, so they all look alike. */
 export function Modal(
@@ -16,6 +17,7 @@ export function Modal(
   const ref = useRef<HTMLDivElement>(null);
   useDialog(ref, true, { onClose, modal: true });
   return (
+    <InBody>
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
       <div
         ref={ref}
@@ -29,6 +31,7 @@ export function Modal(
         <div className="flex flex-wrap justify-end gap-2">{children}</div>
       </div>
     </div>
+    </InBody>
   );
 }
 

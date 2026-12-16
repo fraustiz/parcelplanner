@@ -1,11 +1,11 @@
 import sharp from 'sharp';
 
 /**
- * Builds the social card and the mobile preview from the contributed screenshot.
+ * Builds the social card and the structured-data screenshot from the contributed screenshot.
  *
  *   assets/social/og-card-source.png  (the clean source, kept untouched)
  *     -> public/og-card.png    1200x630, with the credit written on it
- *     -> public/preview.webp   760px wide, for the mobile empty state
+ *     -> public/preview.webp   760px wide, the screenshot in the site's structured data
  *
  * Not part of `npm run build`, since the inputs rarely change:
  *   node scripts/build-og-card.mjs

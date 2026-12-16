@@ -5,6 +5,7 @@ import { Trash2 } from 'lucide-react';
 import { t } from '@/i18n';
 import { useEditor } from '@/store/editor';
 import { Button, Modal } from './ConfirmDialog';
+import { BURGER_ROW } from './burger-row';
 
 /**
  * Empties the plan after asking, with the way out as the plainer answer.
@@ -28,9 +29,11 @@ export default function ClearPlan() {
         onClick={() => setAsking(true)}
         aria-label={t(locale, 'clear.open')}
         title={t(locale, 'clear.open')}
-        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded bg-[var(--panel)] px-2 py-1.5 leading-none text-[var(--text-faint)] md:min-h-0 md:min-w-0 hover:text-[var(--danger)] hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)]"
+        className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded bg-[var(--panel)] px-2 py-1.5 leading-none text-[var(--text-faint)] desktop:min-h-0 desktop:min-w-0 hover:text-[var(--danger)] hover:bg-[var(--raised)] active:translate-y-px active:bg-[var(--raised-hover)] ${BURGER_ROW}`}
       >
         <Trash2 size={16} aria-hidden />
+        {/* Named in the phone's burger menu, where it is one row of many. */}
+        <span className="desktop:hidden" aria-hidden>{t(locale, 'clear.open')}</span>
       </button>
 
       {asking && (

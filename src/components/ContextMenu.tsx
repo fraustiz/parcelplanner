@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Ban, ChevronRight } from 'lucide-react';
 import type { CatalogEntry, Cell, Placement } from '@/core/types';
 import { getCatalogue } from '@/data/catalogue';
@@ -9,6 +9,7 @@ import { planUnlocked } from '@/data/plan-geometry';
 import { t } from '@/i18n';
 import { useEditor } from '@/store/editor';
 import { useDialog } from './use-dialog';
+import { useIsPhone } from './use-is-phone';
 
 /** Where the menu was opened, in client (viewport) pixels. */
 export interface MenuAnchor {
@@ -17,14 +18,20 @@ export interface MenuAnchor {
   /** The grid cell it was opened over. A note belongs to a cell, not to the
    * selection, so it can go on empty floor too. */
   cell: Cell;
+  /** Opened by a long press: the menu grows the rows a phone has no keys for. */
+  touch?: boolean;
+  /** Opened over empty ground rather than an object. */
+  ground?: boolean;
 }
 
 /** Roughly the menu's size, to keep it inside the viewport near an edge. An
- * estimate, since measuring would show it misplaced for one frame. */
+ * estimate, since measuring would show it misplaced for one frame. On a phone
+ * and for a long press the menu is measured instead (see `measuredTop`). */
 const MENU_W = 200;
 const MENU_H = 190;
 
-const ROW = 'flex w-full items-center justify-between gap-4 px-3 py-1.5 text-left hover:bg-[var(--tint-accent)] focus-visible:bg-[var(--tint-accent)] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent';
+// 44 px tall in a roomy menu (a phone, or any long press), a finger's width.
+const ROW = 'flex w-full items-center justify-between gap-4 px-3 py-1.5 roomy:min-h-11 text-left hover:bg-[var(--tint-accent)] focus-visible:bg-[var(--tint-accent)] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent';
 
 /** The items that belong to `menu` itself, not to a submenu inside it. */
 function itemsOf(menu: HTMLElement | null): HTMLElement[] {
@@ -64,6 +71,7 @@ export default function ContextMenu({
   onReserve,
   onDoorCountry,
   onDoorCargo,
+  touch,
 }: {
   anchor: MenuAnchor;
   onClose: () => void;
@@ -77,6 +85,16 @@ export default function ContextMenu({
   onDoorCountry?: () => void;
   /** Opens the cargo type picker of the export door the menu was opened on; present only then. */
   onDoorCargo?: () => void;
+  /** Given for a long-press menu: the rows a phone has no keys or modifiers
+   * for. Each row shows only when its handler is given. */
+  touch?: {
+    /** Arms the object under the finger (the middle button). */
+    onPick?: () => void;
+    /** Deletes only the object under the finger (the D key). */
+    onDeleteHere?: () => void;
+    /** Selects the conveyor under a bridge (Alt with a click). */
+    onUnder?: () => void;
+  };
 }) {
   const locale = useEditor((s) => s.locale);
   const plan = useEditor((s) => s.plan);
@@ -90,6 +108,7 @@ export default function ContextMenu({
   const rotateSelection = useEditor((s) => s.rotateSelection);
   const mirrorSelection = useEditor((s) => s.mirrorSelection);
   const deleteSelection = useEditor((s) => s.deleteSelection);
+  const phone = useIsPhone();
   const ref = useRef<HTMLDivElement>(null);
   const subRef = useRef<HTMLDivElement>(null);
   const replaceRef = useRef<HTMLButtonElement>(null);
@@ -140,10 +159,10 @@ export default function ContextMenu({
       if (ref.current?.contains(e.target as Node)) return;
       onClose();
     };
-    window.addEventListener('mousedown', onPointerDown, true);
+    window.addEventListener('pointerdown', onPointerDown, true);
     window.addEventListener('resize', onClose);
     return () => {
-      window.removeEventListener('mousedown', onPointerDown, true);
+      window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('resize', onClose);
     };
   }, [onClose]);
@@ -188,7 +207,35 @@ export default function ContextMenu({
   // Flipped to open leftward/upward when the click was near a viewport edge,
   // so the menu is never half off-screen.
   const left = Math.min(anchor.x, Math.max(0, window.innerWidth - MENU_W));
-  const top = Math.min(anchor.y, Math.max(0, window.innerHeight - MENU_H));
+  // On a phone, and for a long press on any screen (a tablet's menu has the
+  // extra touch rows), the menu's real height: its rows must not fall off the
+  // bottom. Measured before paint, so it never shows misplaced.
+  const [measuredTop, setMeasuredTop] = useState<number | null>(null);
+  const measured = phone || anchor.touch === true;
+  useLayoutEffect(() => {
+    if (!measured || !ref.current) {
+      setMeasuredTop(null);
+      return;
+    }
+    const { height } = ref.current.getBoundingClientRect();
+    setMeasuredTop(Math.max(0, Math.min(anchor.y, window.innerHeight - height)));
+  }, [measured, submenu, anchor.y]);
+  const top = measured && measuredTop !== null
+    ? measuredTop
+    : Math.min(anchor.y, Math.max(0, window.innerHeight - MENU_H));
+  const frame = `fixed z-50 w-50 rounded border border-[var(--line-strong)] bg-[var(--panel)] py-1 text-sm shadow-lg${
+    measured ? ' touch-manipulation max-h-[calc(100dvh-1rem)] overflow-y-auto' : ''}`;
+
+  const pickRow = touch?.onPick && (
+    <button
+      role="menuitem"
+      tabIndex={-1}
+      className={ROW}
+      onClick={() => { touch.onPick?.(); onClose(); }}
+    >
+      {t(locale, 'menu.pick')}
+    </button>
+  );
 
   const noteRow = (
     <button
@@ -232,8 +279,9 @@ export default function ContextMenu({
     </button>
   );
 
-  // Nothing selected (bare floor): the menu offers only the note.
-  if (selected.length === 0) {
+  // Nothing selected (bare floor), or a long press on bare floor: the menu
+  // offers the cell's own rows.
+  if (selected.length === 0 || anchor.ground) {
     return (
       <div
         ref={ref}
@@ -241,10 +289,12 @@ export default function ContextMenu({
         aria-label={t(locale, 'menu.label')}
         onKeyDown={onMenuKey}
         style={{ left, top }}
-        className="fixed z-50 w-50 rounded border border-[var(--line-strong)] bg-[var(--panel)] py-1 text-sm shadow-lg"
+        data-roomy={measured || undefined}
+        className={frame}
       >
         {doorRow}
         {reserveRow}
+        {pickRow}
         {noteRow}
       </div>
     );
@@ -259,7 +309,8 @@ export default function ContextMenu({
         : t(locale, 'menu.label')}
       onKeyDown={onMenuKey}
       style={{ left, top }}
-      className="fixed z-50 w-50 rounded border border-[var(--line-strong)] bg-[var(--panel)] py-1 text-sm shadow-lg"
+      data-roomy={measured || undefined}
+      className={frame}
     >
       {/* Not an item, so hidden here and said by the menu's own name. */}
       {selected.length > 1 && (
@@ -287,11 +338,57 @@ export default function ContextMenu({
         {t(locale, 'menu.mirror')}<span className="text-[var(--text-faint)]">X</span>
       </button>
 
+      {/* A long press only: what Shift+R, V, the middle button, D and
+          Alt do with a keyboard and a mouse. */}
+      {touch && (
+        <>
+          <button
+            role="menuitem"
+            tabIndex={-1}
+            className={ROW}
+            onClick={() => { rotateSelection(-1, catalogue, unlocked); onClose(); }}
+          >
+            {t(locale, 'menu.rotateBack')}
+          </button>
+          <button
+            role="menuitem"
+            tabIndex={-1}
+            className={ROW}
+            onClick={() => { mirrorSelection(catalogue, unlocked, 'vertical'); onClose(); }}
+          >
+            {t(locale, 'menu.mirrorVertical')}
+          </button>
+          {pickRow}
+          {touch.onDeleteHere && (
+            <button
+              role="menuitem"
+              tabIndex={-1}
+              className={ROW}
+              onClick={() => { touch.onDeleteHere?.(); onClose(); }}
+            >
+              {t(locale, 'menu.deleteHere')}
+            </button>
+          )}
+          {touch.onUnder && (
+            <button
+              role="menuitem"
+              tabIndex={-1}
+              className={ROW}
+              onClick={() => { touch.onUnder?.(); onClose(); }}
+            >
+              {t(locale, 'menu.under')}
+            </button>
+          )}
+        </>
+      )}
+
       {replacements.length > 0 && (
         <div
           className="relative"
-          onMouseEnter={() => setSubmenu(true)}
-          onMouseLeave={() => setSubmenu(false)}
+          // Hover opens it for a mouse or a pen; a finger's touch would open
+          // it and its tap close it again, so a finger taps.
+          onPointerEnter={(event) => { if (event.pointerType !== 'touch') setSubmenu(true); }}
+          onPointerLeave={(event) => { if (event.pointerType !== 'touch') setSubmenu(false); }}
         >
           <button
             ref={replaceRef}
@@ -317,7 +414,8 @@ export default function ContextMenu({
               role="menu"
               aria-label={t(locale, 'menu.replace')}
               onKeyDown={onSubmenuKey}
-              className="absolute left-full top-0 max-h-64 w-56 overflow-y-auto rounded border border-[var(--line-strong)] bg-[var(--panel)] py-1 shadow-lg"
+              // In a roomy menu it opens inside: the menu scrolls, and would clip it beside.
+              className="absolute left-full top-0 max-h-64 w-56 overflow-y-auto roomy:static roomy:w-full roomy:max-h-48 rounded border border-[var(--line-strong)] bg-[var(--panel)] py-1 shadow-lg"
             >
               {replacements.map((entry) => (
                 <button
@@ -344,7 +442,7 @@ export default function ContextMenu({
         <div role="group" aria-label={t(locale, 'menu.colour')} className="px-3 py-1.5">
           {/* Full strength, like Rotate and Mirror above it. */}
           <div aria-hidden="true" className="mb-1">{t(locale, 'menu.colour')}</div>
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1 roomy:grid roomy:grid-cols-5">
             {OBJECT_COLOURS.map((colour) => (
               <button
                 key={colour}
@@ -354,7 +452,7 @@ export default function ContextMenu({
                 title={t(locale, COLOUR_NAMES[colour]!)}
                 onClick={() => act((p) => ({ ...p, colour }))}
                 style={{ backgroundColor: colour }}
-                className="h-5 w-5 rounded border border-[var(--line-strong)] hover:border-[var(--text-strong)]"
+                className="h-5 w-5 roomy:h-11 roomy:w-auto rounded border border-[var(--line-strong)] hover:border-[var(--text-strong)]"
               />
             ))}
             {/* Back to the artwork as drawn, as one more swatch in the row. */}
@@ -364,7 +462,7 @@ export default function ContextMenu({
               aria-label={t(locale, 'menu.colourNone')}
               title={t(locale, 'menu.colourNone')}
               onClick={() => act(({ colour: _drop, ...rest }) => rest)}
-              className="flex h-5 w-5 items-center justify-center rounded border border-[var(--line-strong)] text-[var(--text-faint)] hover:border-[var(--text-strong)]"
+              className="flex h-5 w-5 roomy:h-11 roomy:w-auto items-center justify-center rounded border border-[var(--line-strong)] text-[var(--text-faint)] hover:border-[var(--text-strong)]"
             >
               {/* A slashed circle means "no colour"; a cross would read as
                   "remove this swatch". */}

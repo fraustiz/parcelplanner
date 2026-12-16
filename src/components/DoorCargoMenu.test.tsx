@@ -21,6 +21,30 @@ const open = () => render(<DoorCargoMenu door={air} at={{ x: 10, y: 10 }} onClos
 const box = (name: string) => screen.getByRole('menuitemcheckbox', { name });
 
 describe('the cargo type picker on an export door', () => {
+
+  it('is placed by its real height, so its last rows stay on screen', () => {
+    // jsdom's window is 768 px high; the rows on a phone make the menu this tall.
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const height = this.getAttribute('role') === 'menu' ? 600 : 0;
+      return { left: 0, top: 0, right: 200, bottom: height, width: 200, height, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+    });
+    try {
+      render(<DoorCargoMenu door={air} at={{ x: 10, y: 700 }} onClose={vi.fn()} />);
+      expect(screen.getByRole('menu').style.top).toBe(`${window.innerHeight - 600 - 8}px`);
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
+  it('rows are a finger tall on a phone and a tablet, where a tap opens it', () => {
+    open();
+    const rows = screen.getAllByRole('menuitemcheckbox');
+    expect(rows.length).toBeGreaterThan(1);
+    for (const row of rows) {
+      expect(row.className).toContain('phone:min-h-11');
+      expect(row.className).toContain('tablet:min-h-11');
+    }
+  });
   it("names the door and ticks the game's types", () => {
     open();
     expect(screen.getByRole('menu', { name: 'Export door, col. 18' })).toBeTruthy();
