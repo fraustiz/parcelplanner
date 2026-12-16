@@ -82,8 +82,8 @@ describe('TopBar semantics', () => {
     useEditor.setState((s) => ({ plan: { ...s.plan, warehouse: 'second', placements: [belt('a', 0, 'second')] } }));
     render(<TopBar />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('ParcelPlanner');
-    expect(screen.getByRole('combobox', { name: 'Warehouse' })).toBeTruthy();
-    // Twice: the phone's copy has short floor names.
+    // Twice each: the phone's copies have short names.
+    expect(screen.getAllByRole('combobox', { name: 'Warehouse' })).toHaveLength(2);
     expect(screen.getAllByRole('combobox', { name: 'Floor' })).toHaveLength(2);
   });
 });
@@ -127,7 +127,11 @@ describe('TopBar on a phone', () => {
     expect(header.className).toContain('phone:h-11');
     expect(header.className).toContain('phone:flex-nowrap');
     // Shown on an empty plan too.
-    expect(screen.getByRole('combobox', { name: 'Entrepôt' }).className).not.toMatch(/(^| )hidden( |$)/);
+    const phoneWarehouse = screen.getAllByRole('combobox', { name: 'Entrepôt' })
+      .find((select) => select.className.includes('desktop:hidden'))!;
+    expect(phoneWarehouse.className).not.toMatch(/(^| )hidden( |$)/);
+    // Short, so the line keeps room for the full-screen button at 360 px.
+    expect([...phoneWarehouse.querySelectorAll('option')].map((o) => o.textContent)).toEqual(['Principal', 'Second', 'Atelier']);
     const phoneFloor = screen.getAllByRole('combobox', { name: 'Niveau' })
       .find((select) => select.className.includes('desktop:hidden'))!;
     expect([...phoneFloor.querySelectorAll('option')].map((o) => o.textContent)).toEqual(['RDC', 'Étage']);

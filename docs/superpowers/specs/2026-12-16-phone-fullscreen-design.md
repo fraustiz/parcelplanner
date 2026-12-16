@@ -8,8 +8,9 @@ On a phone, the browser's bars take height away from the plan. Give players a wa
 
 ## What browsers allow
 
-- Android browsers (Chrome, Samsung Internet, Firefox) and iPadOS Safari support `element.requestFullscreen()` from a tap.
-- iPhone Safari does not (only `<video>` goes full screen); `document.fullscreenEnabled` is false or missing there. The only way to lose Safari's bars on an iPhone is a site added to the home screen, which opens in standalone mode when the site has a web app manifest or `apple-mobile-web-app-capable`.
+- Android browsers (Chrome, Samsung Internet, Firefox) and iPadOS Safari support `element.requestFullscreen()` from a tap. Of iPads, only an iPad mini held upright gets the phone layout, so it is the only one that shows the button.
+- iPhone Safari does not (only `<video>` goes full screen); `document.fullscreenEnabled` is false or missing there. The only way to lose Safari's bars on an iPhone is a site added to the home screen, which opens in standalone mode when the site has a web app manifest with `display: standalone` (iOS 16.4 and later) or, before that, `apple-mobile-web-app-capable`.
+- iOS gives a home-screen app its own storage, apart from Safari's: the plan saved in Safari does not follow. Export and Import move it. On Android an installed app shares Chrome's storage.
 
 ## Design
 
@@ -21,7 +22,8 @@ On a phone, the browser's bars take height away from the plan. Give players a wa
   - EN "Full screen" / "Exit full screen"
   - DE "Vollbild" / "Vollbild beenden"
 - It shows only when `document.fullscreenEnabled` is true and either the phone layout applies (`useIsPhone()`) or the page is in full screen already. The second case keeps the way out visible if the window lands in the desktop layout while in full screen.
-  - It is hidden on iPhone, on desktop and on the server, so the first render has no button and nothing shifts on desktop.
+  - It is hidden on iPhone, on desktop and on the server, so the first render has no button and nothing shifts on desktop. On a phone that allows full screen, it appears just after hydration and the selects narrow by its width.
+- Opening another page (logo, gallery) is a full page load, which ends full screen: expected, the button is there again.
 - A tap calls `document.documentElement.requestFullscreen()`, or `document.exitFullscreen()` when `document.fullscreenElement` is set. A rejected promise is ignored: the page simply stays as it was.
 - The icon follows `fullscreenchange`, so leaving with the back gesture or the Escape key updates it.
 - The burger menu is unchanged.
@@ -33,7 +35,7 @@ On a phone, the browser's bars take height away from the plan. Give players a wa
   - `start_url` "/editor" and `display` "standalone".
   - `background_color` #0f1115 (`--page`) and `theme_color` #171a20 (`--panel`).
   - Icons at 192 and 512 px.
-- Root `metadata` gets `appleWebApp: { capable: true, title: 'ParcelPlanner', statusBarStyle: 'black' }`.
+- Root `metadata` gets `appleWebApp: { title: 'ParcelPlanner', statusBarStyle: 'black' }` and `other: { 'apple-mobile-web-app-capable': 'yes' }` for iOS before 16.4. Next's `appleWebApp.capable` writes only `mobile-web-app-capable`.
 - Home-screen icons are made from the existing 54 px logo (pixel art, 18 colours) by whole-number nearest-neighbour scaling, centred on an opaque white square. iOS shows transparency as black. This is drawn by code; no generated image.
   - `src/app/apple-icon.png` is 180 px (logo ×3).
   - `public/app-icon-192.png` is 192 px (logo ×3).
@@ -43,9 +45,10 @@ On a phone, the browser's bars take height away from the plan. Give players a wa
 ### 3. Changelog
 
 Add one item to the 2026-12-16 entry (FR/EN/DE). It assumes this goes live today; if it ships later, it gets that day's entry.
-- FR: « Sur téléphone, un bouton en haut passe l'éditeur en plein écran. Sur iPhone, Safari ne le permet pas : ajoute le site à l'écran d'accueil, il s'ouvrira sans les barres de Safari. »
-- EN: "On a phone, a button at the top puts the editor in full screen. Safari on iPhone does not allow it: add the site to your home screen and it opens without Safari's bars."
-- DE: « Auf dem Handy schaltet ein Knopf oben den Editor in den Vollbildmodus. Safari auf dem iPhone erlaubt das nicht: Füge die Seite zum Home-Bildschirm hinzu, dann öffnet sie sich ohne Safaris Leisten. »
+- FR: « Sur téléphone, un bouton en haut passe l'éditeur en plein écran. Safari sur iPhone ne le permet pas : ajoute le site à l'écran d'accueil, il s'ouvrira sans les barres de Safari. Ton plan ne suit pas : exporte-le dans Safari, puis importe-le dans l'app. »
+- EN: "On a phone, a button at the top puts the editor in full screen. Safari on iPhone does not allow it: add the site to your home screen and it opens without Safari's bars. Your plan does not follow: export it in Safari, then import it in the app."
+- DE: « Auf dem Handy schaltet ein Knopf oben den Editor in den Vollbildmodus. Safari auf dem iPhone erlaubt das nicht: Füge die Seite zum Home-Bildschirm hinzu, dann öffnet sie sich ohne Safaris Leisten. Dein Plan kommt nicht mit: Exportiere ihn in Safari und importiere ihn dann in der App. »
+- The entry's first item said a phone in landscape shows the plan "full screen"; it now says it gets the phone layout, so the two items do not clash.
 
 ## Out of scope
 

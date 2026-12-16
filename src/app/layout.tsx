@@ -34,6 +34,11 @@ export const metadata = {
     description: 'Free, no account, runs in the browser.',
     images: ['/og-card.png'],
   },
+  // Added to an iPhone's home screen, the site opens without Safari's bars:
+  // the manifest's `standalone` does it since iOS 16.4 (src/app/manifest.ts),
+  // the Apple tag before. `capable` writes only `mobile-web-app-capable`.
+  appleWebApp: { title: 'ParcelPlanner', statusBarStyle: 'black' },
+  other: { 'apple-mobile-web-app-capable': 'yes' },
 };
 
 /**

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import FullscreenButton from './FullscreenButton';
 import { fakeLayout } from './fake-layout';
 import { useEditor } from '@/store/editor';
@@ -21,6 +22,9 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   fakeLayout(null);
+  // jsdom has no Fullscreen API: leave none behind for other tests.
+  delete (document as { fullscreenEnabled?: boolean }).fullscreenEnabled;
+  delete (document as { fullscreenElement?: Element | null }).fullscreenElement;
 });
 
 /** What the browser does once full screen starts or ends. */
@@ -86,6 +90,11 @@ describe('FullscreenButton', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Full screen' }));
     expect(caught).toHaveBeenCalled();
     await refused.catch(() => {});
+  });
+
+  it('is not in the server render, so hydration matches whatever the browser allows', () => {
+    fakeLayout('phone');
+    expect(renderToString(<FullscreenButton />)).toBe('');
   });
 
   it('speaks French', () => {

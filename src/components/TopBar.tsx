@@ -80,17 +80,29 @@ export default function TopBar() {
       {/* translate="no" here and on every <select>: a browser translator
           rewriting <option> text makes React's commit throw on removeChild.
           A mitigation for the likeliest cause, not a proven fix. */}
+      {/* Twice, like the floor below, so a phone gets short names and keeps
+          its one line beside the full-screen button. */}
       <select translate="no"
         aria-label={t(locale, 'warehouse.label')}
         value={plan.warehouse}
         onChange={(e) => setWarehouse(e.target.value as WarehouseId)}
-        className="rounded bg-[var(--panel)] px-2 py-1 desktop:min-h-0 phone:h-8 phone:min-h-0 phone:min-w-0"
+        className="rounded bg-[var(--panel)] px-2 py-1 desktop:min-h-0 phone:hidden"
       >
         <option value="main">{t(locale, 'warehouse.main')}</option>
         <option value="second">{t(locale, 'warehouse.second')}</option>
         {/* Not a building: an empty bench for laying out a module and copying
             it into one (see `workshop` in src/data/warehouses.ts). */}
         <option value="workshop">{t(locale, 'warehouse.workshop')}</option>
+      </select>
+      <select translate="no"
+        aria-label={t(locale, 'warehouse.label')}
+        value={plan.warehouse}
+        onChange={(e) => setWarehouse(e.target.value as WarehouseId)}
+        className="rounded bg-[var(--panel)] px-2 py-1 desktop:hidden phone:h-8 phone:min-h-0 phone:min-w-0"
+      >
+        <option value="main">{t(locale, 'warehouse.mainShort')}</option>
+        <option value="second">{t(locale, 'warehouse.secondShort')}</option>
+        <option value="workshop">{t(locale, 'warehouse.workshopShort')}</option>
       </select>
 
       {/* Twice, so a phone gets short floor names: an <option>'s text cannot
