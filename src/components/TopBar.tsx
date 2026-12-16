@@ -17,6 +17,7 @@ import { useDialog } from './use-dialog';
 import { useIsPhone } from './use-is-phone';
 import { BURGER_ROW } from './burger-row';
 import ActionBar from './ActionBar';
+import FullscreenButton from './FullscreenButton';
 
 /**
  * Icons are drawn inline rather than set as emoji: an emoji looks different on
@@ -67,7 +68,7 @@ export default function TopBar() {
           not by the file's own 54px. */}
       {/* The page's one h1, at the bar's own size: preflight leaves it unstyled.
           The name leads back to the home page, as on every other page. */}
-      <h1 className="font-bold">
+      <h1 className="shrink-0 font-bold phone-landscape:sr-only phone-landscape:focus-within:not-sr-only">
         <a href="/" className="flex items-center gap-2 rounded hover:text-[var(--text-strong)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo.png" alt="" width={20} height={20} className="h-5 w-5" />
@@ -79,17 +80,29 @@ export default function TopBar() {
       {/* translate="no" here and on every <select>: a browser translator
           rewriting <option> text makes React's commit throw on removeChild.
           A mitigation for the likeliest cause, not a proven fix. */}
+      {/* Twice, like the floor below, so a phone gets short names and keeps
+          its one line beside the full-screen button. */}
       <select translate="no"
         aria-label={t(locale, 'warehouse.label')}
         value={plan.warehouse}
         onChange={(e) => setWarehouse(e.target.value as WarehouseId)}
-        className="rounded bg-[var(--panel)] px-2 py-1 desktop:min-h-0 phone:h-8 phone:min-h-0 phone:min-w-0"
+        className="rounded bg-[var(--panel)] px-2 py-1 desktop:min-h-0 phone:hidden"
       >
         <option value="main">{t(locale, 'warehouse.main')}</option>
         <option value="second">{t(locale, 'warehouse.second')}</option>
         {/* Not a building: an empty bench for laying out a module and copying
             it into one (see `workshop` in src/data/warehouses.ts). */}
         <option value="workshop">{t(locale, 'warehouse.workshop')}</option>
+      </select>
+      <select translate="no"
+        aria-label={t(locale, 'warehouse.label')}
+        value={plan.warehouse}
+        onChange={(e) => setWarehouse(e.target.value as WarehouseId)}
+        className="rounded bg-[var(--panel)] px-2 py-1 desktop:hidden phone:h-8 phone:min-h-0 phone:min-w-0"
+      >
+        <option value="main">{t(locale, 'warehouse.mainShort')}</option>
+        <option value="second">{t(locale, 'warehouse.secondShort')}</option>
+        <option value="workshop">{t(locale, 'warehouse.workshopShort')}</option>
       </select>
 
       {/* Twice, so a phone gets short floor names: an <option>'s text cannot
@@ -126,6 +139,9 @@ export default function TopBar() {
           in its desktop top bar. */}
       <ActionBar className="hidden phone-landscape:flex tablet:flex min-w-0 flex-1 justify-end-safe" />
 
+      {/* The phone's; the desktop's sits last in the action row below. */}
+      <FullscreenButton className="phone:ml-auto desktop:hidden" />
+
       <button
         ref={burgerRef}
         type="button"
@@ -134,7 +150,7 @@ export default function TopBar() {
         aria-controls={menuId}
         aria-label={t(locale, 'topbar.menu')}
         title={t(locale, 'topbar.menu')}
-        className="ml-auto inline-flex h-9 w-9 shrink-0 items-center justify-center rounded bg-[var(--panel)] hover:bg-[var(--raised)] active:bg-[var(--raised-hover)] desktop:hidden"
+        className="ml-auto inline-flex h-9 w-9 shrink-0 items-center justify-center rounded bg-[var(--panel)] hover:bg-[var(--raised)] active:bg-[var(--raised-hover)] desktop:hidden [[data-fullscreen]+&]:ml-0"
       >
         <Menu size={16} aria-hidden />
       </button>
@@ -194,6 +210,10 @@ export default function TopBar() {
         <div className="border-t border-[var(--line)] px-2 pt-1 text-xs desktop:hidden">
           <FooterLinks />
         </div>
+
+        {/* In full screen in the desktop layout, the way out sits with the
+            desktop controls. */}
+        <FullscreenButton className="phone:hidden desktop:h-7 desktop:w-7" />
       </div>
     </header>
   );

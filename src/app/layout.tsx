@@ -3,6 +3,8 @@ import { cookies, headers } from 'next/headers';
 import Script from 'next/script';
 import LocaleReady from '@/components/LocaleReady';
 import LocaleScript from '@/components/LocaleScript';
+import NoInstallBanner from '@/components/NoInstallBanner';
+import ThemeColor from '@/components/ThemeColor';
 import ThemeScript from '@/components/ThemeScript';
 import { ANALYTICS_ENABLED, COUNTED_DOMAIN, STATS_PATH, UMAMI_WEBSITE_ID } from '@/analytics';
 import { acceptedLanguages, detectLocale, isLocale, type Locale } from '@/i18n';
@@ -34,6 +36,11 @@ export const metadata = {
     description: 'Free, no account, runs in the browser.',
     images: ['/og-card.png'],
   },
+  // Added to an iPhone's home screen, the site opens without Safari's bars:
+  // the manifest's `standalone` does it since iOS 16.4 (src/app/manifest.ts),
+  // the Apple tag before. `capable` writes only `mobile-web-app-capable`.
+  appleWebApp: { title: 'ParcelPlanner', statusBarStyle: 'black' },
+  other: { 'apple-mobile-web-app-capable': 'yes' },
 };
 
 /**
@@ -59,7 +66,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       {/* Set the theme, and hide a page about to change language (a choice saved
           before the language cookie), before the first paint, so light mode never
           flashes dark and no text jumps. */}
-      <head><ThemeScript /><LocaleScript /></head>
+      <head><ThemeScript /><LocaleScript /><NoInstallBanner /></head>
       <body>
         {/* Schema.org description of the site (src/structured-data.ts). */}
         <script
@@ -67,6 +74,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           dangerouslySetInnerHTML={{ __html: structuredDataScript() }}
         />
         <LocaleReady locale={locale}>{children}</LocaleReady>
+        <ThemeColor />
         {/* Visitor counting (src/analytics.ts). Both exclusions are required:
             the fragment carries plans (#p=) and link ids (#s=), and the query
             carries the admin key on /suggestions?key=. */}

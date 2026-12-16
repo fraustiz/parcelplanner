@@ -10,6 +10,9 @@ const fr: Record<keyof typeof en, string> = {
   'warehouse.main': 'Entrepôt principal',
   'warehouse.second': 'Second entrepôt',
   'warehouse.workshop': 'Atelier (sandbox)',
+  'warehouse.mainShort': 'Principal',
+  'warehouse.secondShort': 'Second',
+  'warehouse.workshopShort': 'Atelier',
   'workshop.title': 'Entrepôt personnalisé',
   'workshop.intro': "Comme l'entrepôt personnalisé du mode sandbox : choisis sa taille et place les portes d'import, de sortie et de rebut dans les emplacements de ses murs. Les sorties trient les colis par pays.",
   'workshop.width': 'Largeur',
@@ -36,6 +39,8 @@ const fr: Record<keyof typeof en, string> = {
   'warehouse.floor.groundShort': 'RDC',
   'warehouse.floor.upperShort': 'Étage',
   'topbar.menu': 'Menu',
+  'topbar.fullscreen': 'Plein écran',
+  'topbar.exitFullscreen': 'Quitter le plein écran',
 
   'cost.total': 'Coût total',
   'cost.thisWarehouse': 'Cet entrepôt',

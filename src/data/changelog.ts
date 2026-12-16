@@ -28,9 +28,10 @@ export const RELEASES: Release[] = [
       fr: {
         title: 'Construire sur téléphone, et des plannings aléatoires',
         items: [
-          'En paysage, un téléphone affiche maintenant le plan en plein écran, comme en portrait, au lieu de la mise en page d\'ordinateur.',
+          'En paysage, un téléphone affiche maintenant la mise en page téléphone, comme en portrait, au lieu de celle d\'ordinateur.',
           'Sur téléphone, la barre du haut tient sur une ligne : le reste passe dans un menu, la palette et l\'inspecteur s\'ouvrent depuis les bords, et le coût passe dans l\'inspecteur.',
           'Sur téléphone, tu construis comme sur PC : un tap pose ou sélectionne, un doigt qui glisse déplace le plan, un appui long puis glisser trace une ligne ou un cadre, un appui long ouvre le menu. Une barre remplace le clavier. Les PC à écran tactile suivent les mêmes gestes.',
+          'Sur téléphone, un bouton en haut passe l\'éditeur en plein écran. Sur iPhone, les navigateurs ne le permettent pas : ajoute le site à l\'écran d\'accueil, il s\'ouvrira sans barres. Ton plan ne suit pas : exporte-le dans le navigateur, puis importe-le dans l\'app.',
           'Avec un planning aléatoire, indique combien de fois par semaine chaque pays ou type de fret revient au lieu de cocher des jours.',
           'Seules les portes de livraison des extensions cochées comptent : 1, 3, 5 puis 6 dans le second entrepôt.',
           'Merci à Leonardo D. pour ces deux idées du planificateur de stockage, envoyées par la boîte à suggestions.',
@@ -39,9 +40,10 @@ export const RELEASES: Release[] = [
       en: {
         title: 'Build on your phone, and random schedules',
         items: [
-          'In landscape, a phone now shows the plan full screen, as in portrait, instead of the desktop layout.',
+          'In landscape, a phone now gets the phone layout, as in portrait, instead of the desktop one.',
           'On phones, the top bar fits on one line: everything else moves into a menu, the palette and inspector open from the edges, and the cost moves into the inspector.',
           'On a phone you build as on a PC: a tap places or selects, one finger moves the plan, hold then drag lays a line or draws a box, a long press opens the menu. A bar replaces the keyboard. Touch-screen PCs follow the same gestures.',
+          'On a phone, a button at the top puts the editor in full screen. Browsers on iPhone do not allow it: add the site to your home screen and it opens without their bars. Your plan does not follow: export it in the browser, then import it in the app.',
           'With a random schedule, give how many times a week each country or cargo type comes up instead of ticking days.',
           'Only the delivery doors of the expansions you ticked count: 1, 3, 5 then 6 in the second warehouse.',
           'Thanks to Leonardo D. for these two storage planner ideas, sent through the suggestion box.',
@@ -50,9 +52,10 @@ export const RELEASES: Release[] = [
       de: {
         title: 'Bauen auf dem Handy, und zufällige Zeitpläne',
         items: [
-          'Im Querformat zeigt ein Handy den Plan jetzt im Vollbild wie im Hochformat, statt des Desktop-Layouts.',
+          'Im Querformat bekommt ein Handy jetzt das Handy-Layout wie im Hochformat, statt des Desktop-Layouts.',
           'Auf dem Handy passt die obere Leiste in eine Zeile: der Rest wandert in ein Menü, Palette und Inspektor öffnen sich vom Rand, und die Kosten stehen im Inspektor.',
           'Auf dem Handy baust du wie am PC: Tippen platziert oder wählt aus, ein Finger verschiebt den Plan, Halten und Ziehen legt eine Linie oder zieht einen Rahmen, langes Drücken öffnet das Menü. Eine Leiste ersetzt die Tastatur. PCs mit Touchscreen folgen denselben Gesten.',
+          'Auf dem Handy schaltet ein Knopf oben den Editor in den Vollbildmodus. Auf dem iPhone erlauben die Browser das nicht: Füge die Seite zum Home-Bildschirm hinzu, dann öffnet sie sich ohne Leisten. Dein Plan kommt nicht mit: Exportiere ihn im Browser und importiere ihn dann in der App.',
           'Bei einem zufälligen Zeitplan gibst du an, wie oft pro Woche jedes Land oder jede Frachtart drankommt, statt Tage anzuhaken.',
           'Es zählen nur die Liefertore der angehakten Erweiterungen: 1, 3, 5 und dann 6 im zweiten Lager.',
           'Danke an Leonardo D. für diese beiden Ideen zum Lagerplaner, eingereicht über den Vorschlagskasten.',

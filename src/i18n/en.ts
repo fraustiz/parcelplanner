@@ -10,6 +10,9 @@ const en = {
   'warehouse.main': 'Main warehouse',
   'warehouse.second': 'Second warehouse',
   'warehouse.workshop': 'Workshop (sandbox)',
+  'warehouse.mainShort': 'Main',
+  'warehouse.secondShort': '2nd',
+  'warehouse.workshopShort': 'Workshop',
   'workshop.title': 'Custom warehouse',
   'workshop.intro': "Like the game's sandbox custom warehouse: pick its size and put import, export and reject doors in its wall slots. Exports sort parcels by country.",
   'workshop.width': 'Width',
@@ -36,6 +39,8 @@ const en = {
   'warehouse.floor.groundShort': 'Ground',
   'warehouse.floor.upperShort': 'Upper',
   'topbar.menu': 'Menu',
+  'topbar.fullscreen': 'Full screen',
+  'topbar.exitFullscreen': 'Exit full screen',
 
   'cost.total': 'Total cost',
   'cost.thisWarehouse': 'This warehouse',

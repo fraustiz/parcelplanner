@@ -10,6 +10,9 @@ const de: Record<keyof typeof en, string> = {
   'warehouse.main': 'Hauptlager',
   'warehouse.second': 'Zweites Lager',
   'warehouse.workshop': 'Werkstatt (Sandbox)',
+  'warehouse.mainShort': 'Hauptlager',
+  'warehouse.secondShort': 'Lager 2',
+  'warehouse.workshopShort': 'Werkstatt',
   'workshop.title': 'Eigenes Lager',
   'workshop.intro': 'Wie das eigene Lager im Sandbox-Modus: Wähle seine Größe und setze Import-, Export- und Ausschusstore in die Torplätze seiner Wände. Exporte sortieren Pakete nach Land.',
   'workshop.width': 'Breite',
@@ -36,6 +39,8 @@ const de: Record<keyof typeof en, string> = {
   'warehouse.floor.groundShort': 'EG',
   'warehouse.floor.upperShort': 'OG',
   'topbar.menu': 'Menü',
+  'topbar.fullscreen': 'Vollbild',
+  'topbar.exitFullscreen': 'Vollbild beenden',
 
   'cost.total': 'Gesamtkosten',
   'cost.thisWarehouse': 'Dieses Lager',
