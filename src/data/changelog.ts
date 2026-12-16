@@ -33,7 +33,7 @@ export const RELEASES: Release[] = [
           'Sur téléphone, tu construis comme sur PC : un tap pose ou sélectionne, un doigt qui glisse déplace le plan, un appui long puis glisser trace une ligne ou un cadre, un appui long ouvre le menu. Une barre remplace le clavier. Les PC à écran tactile suivent les mêmes gestes.',
           'Avec un planning aléatoire, indique combien de fois par semaine chaque pays ou type de fret revient au lieu de cocher des jours.',
           'Seules les portes de livraison des extensions cochées comptent : 1, 3, 5 puis 6 dans le second entrepôt.',
-          'Merci à Leonardo D. pour ces deux idées, envoyées par la boîte à suggestions.',
+          'Merci à Leonardo D. pour ces deux idées du planificateur de stockage, envoyées par la boîte à suggestions.',
         ],
       },
       en: {
@@ -44,7 +44,7 @@ export const RELEASES: Release[] = [
           'On a phone you build as on a PC: a tap places or selects, one finger moves the plan, hold then drag lays a line or draws a box, a long press opens the menu. A bar replaces the keyboard. Touch-screen PCs follow the same gestures.',
           'With a random schedule, give how many times a week each country or cargo type comes up instead of ticking days.',
           'Only the delivery doors of the expansions you ticked count: 1, 3, 5 then 6 in the second warehouse.',
-          'Thanks to Leonardo D. for both ideas, sent through the suggestion box.',
+          'Thanks to Leonardo D. for these two storage planner ideas, sent through the suggestion box.',
         ],
       },
       de: {
@@ -55,7 +55,7 @@ export const RELEASES: Release[] = [
           'Auf dem Handy baust du wie am PC: Tippen platziert oder wählt aus, ein Finger verschiebt den Plan, Halten und Ziehen legt eine Linie oder zieht einen Rahmen, langes Drücken öffnet das Menü. Eine Leiste ersetzt die Tastatur. PCs mit Touchscreen folgen denselben Gesten.',
           'Bei einem zufälligen Zeitplan gibst du an, wie oft pro Woche jedes Land oder jede Frachtart drankommt, statt Tage anzuhaken.',
           'Es zählen nur die Liefertore der angehakten Erweiterungen: 1, 3, 5 und dann 6 im zweiten Lager.',
-          'Danke an Leonardo D. für beide Ideen, eingereicht über den Vorschlagskasten.',
+          'Danke an Leonardo D. für diese beiden Ideen zum Lagerplaner, eingereicht über den Vorschlagskasten.',
         ],
       },
     },
