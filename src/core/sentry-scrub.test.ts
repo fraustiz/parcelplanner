@@ -36,6 +36,26 @@ describe('keeping plans and keys out of what goes to Sentry', () => {
     expect(sent.spans?.[0].data['http.response.status_code']).toBe(200);
   });
 
+  it('hides an id in the middle of an attribute', () => {
+    // The browser names what started a slow frame this way.
+    const trace: TransactionEvent = {
+      type: 'transaction',
+      spans: [{
+        trace_id: 't', span_id: 'u', start_timestamp: 0,
+        data: { 'browser.script.invoker': 'IMG[src=/s/abc123/opengraph-image].onload', url: '/editor#p=plan' },
+      }],
+    };
+    expect(scrubTransaction(trace, {}).spans?.[0].data).toEqual({
+      'browser.script.invoker': 'IMG[src=/s/:id/opengraph-image].onload', url: '/editor',
+    });
+  });
+
+  it('hides the id in the path of a failed server request', () => {
+    // captureRequestError puts the raw path there.
+    const error: ErrorEvent = { type: undefined, contexts: { nextjs: { request_path: '/s/abc123' } } };
+    expect(scrubFragments(error, {})?.contexts?.nextjs?.request_path).toBe('/s/:id');
+  });
+
   it('leaves other span names alone', () => {
     const trace: TransactionEvent = {
       type: 'transaction',
@@ -99,6 +119,11 @@ describe('errors from code injected into the page', () => {
     expect(browserOptions.beforeSend).toBe(scrubBrowserError);
     expect(sharedOptions.beforeSend).toBe(scrubFragments);
     expect(scrubFragments(errorAt(['app:///server/app/api/link/route.js']), {})).not.toBeNull();
+  });
+
+  it('does not let the SDK add its own frame to other people’s callbacks', () => {
+    const kept = browserOptions.integrations([{ name: 'BrowserApiErrors' }, { name: 'GlobalHandlers' }]);
+    expect(kept.map((integration) => integration.name)).toEqual(['GlobalHandlers']);
   });
 
   it('drops an extension error and its cause', () => {

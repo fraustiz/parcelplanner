@@ -20,8 +20,8 @@ const OUR_BUNDLE = '/_next/';
  *
  * It looks for frames of ours, not for `chrome-extension://`: @sentry/nextjs
  * replaces every origin with `app://` before `beforeSend` runs, and a script
- * injected inline is named after the page itself. Our own inline scripts look
- * the same, but they run before Sentry starts.
+ * injected inline is named after the page itself. Errors in our own
+ * inline scripts are therefore dropped too: keep those scripts trivial.
  *
  * With no stack at all, a message naming a WebExtension API decides.
  */

@@ -1,5 +1,5 @@
 import type { ErrorEvent, Event, EventHint } from '@sentry/nextjs';
-import { withoutPrivateParts } from '@/core/scrub-url';
+import { withoutPrivateLinks, withoutPrivateParts } from '@/core/scrub-url';
 import { fromClientDisconnect, fromInjectedCode } from '@/core/third-party-noise';
 
 /**
@@ -31,6 +31,10 @@ function scrubPrivateData<T extends Event>(event: T): T {
       if (typeof data[key] === 'string') data[key] = withoutPrivateParts(data[key]);
     }
   }
+  // Next's request error hook adds the raw path here.
+  const next = event.contexts?.nextjs;
+  if (typeof next?.request_path === 'string') next.request_path = withoutPrivateParts(next.request_path);
+
   // A frame in the page's own document is named after its address.
   for (const exception of event.exception?.values ?? []) {
     for (const frame of exception.stacktrace?.frames ?? []) {
@@ -69,19 +73,10 @@ export function scrubBrowserError(event: ErrorEvent, hint: EventHint): ErrorEven
   return scrubFragments(event, hint);
 }
 
-/** An optional HTTP method, then an absolute url or a path. */
-const NAMED_AFTER_URL = /^([A-Z]+ )?((?:[a-z][a-z0-9+.-]*:\/)?\/.*)$/;
-
-/** `GET /api/link/<id>` as `GET /api/link/:id`; text that is not a url comes back untouched. */
-function scrubUrlText(text: string): string {
-  const [, method = '', url] = NAMED_AFTER_URL.exec(text) ?? [];
-  return url === undefined ? text : method + withoutPrivateParts(url);
-}
-
 /** Scrubs every url among a span's attributes, whatever its key: the SDK repeats it under several. */
 function scrubAttributes(data: Record<string, unknown> | undefined): void {
   for (const [key, value] of Object.entries(data ?? {})) {
-    if (data && typeof value === 'string') data[key] = scrubUrlText(value);
+    if (data && typeof value === 'string') data[key] = withoutPrivateLinks(value);
   }
 }
 
@@ -92,7 +87,7 @@ function scrubAttributes(data: Record<string, unknown> | undefined): void {
 export function scrubTransaction(event: TransactionEvent, _hint: EventHint): TransactionEvent {
   scrubAttributes(event.contexts?.trace?.data);
   for (const span of event.spans ?? []) {
-    if (span.description) span.description = scrubUrlText(span.description);
+    if (span.description) span.description = withoutPrivateLinks(span.description);
     scrubAttributes(span.data);
   }
   return scrubPrivateData(event);
@@ -114,4 +109,11 @@ export const sharedOptions = {
 };
 
 /** The same for the browser, where other people's code runs in our page. */
-export const browserOptions = { ...sharedOptions, beforeSend: scrubBrowserError };
+export const browserOptions = {
+  ...sharedOptions,
+  beforeSend: scrubBrowserError,
+  // BrowserApiErrors wraps every timer and listener of the page, extensions'
+  // included, which puts a frame of our bundle in their errors and defeats
+  // fromInjectedCode. Ours still reach Sentry through its global handlers.
+  integrations: <T extends { name: string }>(defaults: T[]) => defaults.filter(({ name }) => name !== 'BrowserApiErrors'),
+};
