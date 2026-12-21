@@ -19,6 +19,31 @@ describe('keeping plans and keys out of what goes to Sentry', () => {
     expect(scrubTransaction(trace, {}).request?.url).toBe('https://parcelplanner.app/');
   });
 
+  it('hides short-link ids in the spans of a trace', () => {
+    const url = 'https://parcelplanner.app/api/link/abc123';
+    const trace: TransactionEvent = {
+      type: 'transaction',
+      contexts: { trace: { trace_id: 't', span_id: 's', data: { 'url.path': '/s/abc123' } } },
+      spans: [{
+        trace_id: 't', span_id: 'u', start_timestamp: 0,
+        description: 'GET /api/link/abc123',
+        data: { 'http.url': url, 'url.full': url, 'http.request.method': 'GET', 'http.response.status_code': 200 },
+      }],
+    };
+    const sent = scrubTransaction(trace, {});
+    expect(JSON.stringify(sent)).not.toContain('abc123');
+    expect(sent.spans?.[0].description).toBe('GET /api/link/:id');
+    expect(sent.spans?.[0].data['http.response.status_code']).toBe(200);
+  });
+
+  it('leaves other span names alone', () => {
+    const trace: TransactionEvent = {
+      type: 'transaction',
+      spans: [{ trace_id: 't', span_id: 'u', start_timestamp: 0, description: 'button#share > svg', data: {} }],
+    };
+    expect(scrubTransaction(trace, {}).spans?.[0].description).toBe('button#share > svg');
+  });
+
   it('drops the request body of a server error', () => {
     // It can be a share payload, a suggestion, or the admin key.
     const error: ErrorEvent = {

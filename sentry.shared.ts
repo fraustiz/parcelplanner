@@ -69,11 +69,32 @@ export function scrubBrowserError(event: ErrorEvent, hint: EventHint): ErrorEven
   return scrubFragments(event, hint);
 }
 
+/** An optional HTTP method, then an absolute url or a path. */
+const NAMED_AFTER_URL = /^([A-Z]+ )?((?:[a-z][a-z0-9+.-]*:\/)?\/.*)$/;
+
+/** `GET /api/link/<id>` as `GET /api/link/:id`; text that is not a url comes back untouched. */
+function scrubUrlText(text: string): string {
+  const [, method = '', url] = NAMED_AFTER_URL.exec(text) ?? [];
+  return url === undefined ? text : method + withoutPrivateParts(url);
+}
+
+/** Scrubs every url among a span's attributes, whatever its key: the SDK repeats it under several. */
+function scrubAttributes(data: Record<string, unknown> | undefined): void {
+  for (const [key, value] of Object.entries(data ?? {})) {
+    if (data && typeof value === 'string') data[key] = scrubUrlText(value);
+  }
+}
+
 /**
  * `beforeSendTransaction`: a page-load trace for `/#p=…` would otherwise carry
- * the whole plan in its request url.
+ * the whole plan in its request url, and the fetch of a shared plan its id.
  */
 export function scrubTransaction(event: TransactionEvent, _hint: EventHint): TransactionEvent {
+  scrubAttributes(event.contexts?.trace?.data);
+  for (const span of event.spans ?? []) {
+    if (span.description) span.description = scrubUrlText(span.description);
+    scrubAttributes(span.data);
+  }
   return scrubPrivateData(event);
 }
 
