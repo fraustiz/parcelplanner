@@ -23,6 +23,29 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    date: '2026-12-21',
+    text: {
+      fr: {
+        title: 'Les plans les mieux notés, dans le bon ordre',
+        items: [
+          'Sur l\'accueil, ces plans suivent maintenant le tri « Tous les temps » de la galerie : un plan tout juste publié ne passe plus devant les plus populaires.',
+        ],
+      },
+      en: {
+        title: 'Top-rated layouts in the right order',
+        items: [
+          'On the home page, these layouts now follow the gallery\'s All time sort: a layout just published no longer jumps ahead of the most popular ones.',
+        ],
+      },
+      de: {
+        title: 'Bestbewertete Layouts in der richtigen Reihenfolge',
+        items: [
+          'Auf der Startseite sind diese Layouts jetzt wie in der Galerie unter Allzeit sortiert: Ein gerade veröffentlichtes Layout steht nicht mehr vor den beliebtesten.',
+        ],
+      },
+    },
+  },
+  {
     date: '2026-12-16',
     text: {
       fr: {
