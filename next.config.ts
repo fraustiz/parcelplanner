@@ -92,6 +92,14 @@ const config: NextConfig = {
         // already HTTPS-only. No preload directive: the TLD entry already covers it.
         ...(development ? [] : [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }]),
       ],
+    }, {
+      // Shared plans are players' own layouts: the home page and the gallery
+      // link to them, so crawlers find them, but they must stay out of search
+      // results, their preview images included. A header rather than a meta
+      // tag: the page's metadata streams into <body> for Googlebot, which
+      // ignored the canonical it used to carry there.
+      source: '/s/:path*',
+      headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
     }];
   },
 };

@@ -10,11 +10,12 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /**
- * Shared plans all render the editor shell from the server (the plan itself
- * loads in the browser), so each one is a copy of `/editor`, not of the home
- * page that the layout's canonical points to.
+ * No canonical: shared plans are kept out of search results by an
+ * `X-Robots-Tag: noindex` header (next.config.ts), and a canonical next to a
+ * noindex could pass the noindex on to the page it names. Setting `alternates`
+ * matters: leaving it out would inherit the layout's `/`.
  */
-const CANONICAL = { canonical: '/editor' };
+const CANONICAL = { canonical: null };
 
 /**
  * A shared plan at its own address. `#s=<id>` still works, but a fragment
