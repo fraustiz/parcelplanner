@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import type { ErrorEvent } from '@sentry/nextjs';
-import { scrubFragments, scrubTransaction, sharedOptions, type TransactionEvent } from '../../sentry.shared';
+import {
+  browserOptions, scrubBrowserError, scrubFragments, scrubTransaction, sharedOptions, type TransactionEvent,
+} from '../../sentry.shared';
 
 describe('keeping plans and keys out of what goes to Sentry', () => {
   it('scrubs transactions too, not only errors', () => {
@@ -15,6 +17,57 @@ describe('keeping plans and keys out of what goes to Sentry', () => {
       request: { url: 'https://parcelplanner.app/#p=eJyrVkrLz1eyUsooKSmw0tc' },
     };
     expect(scrubTransaction(trace, {}).request?.url).toBe('https://parcelplanner.app/');
+  });
+
+  it('hides short-link ids in the spans of a trace', () => {
+    const url = 'https://parcelplanner.app/api/link/abc123';
+    const trace: TransactionEvent = {
+      type: 'transaction',
+      contexts: { trace: { trace_id: 't', span_id: 's', data: { 'url.path': '/s/abc123' } } },
+      spans: [{
+        trace_id: 't', span_id: 'u', start_timestamp: 0,
+        description: 'GET /api/link/abc123',
+        data: { 'http.url': url, 'url.full': url, 'http.request.method': 'GET', 'http.response.status_code': 200 },
+      }],
+    };
+    const sent = scrubTransaction(trace, {});
+    expect(JSON.stringify(sent)).not.toContain('abc123');
+    expect(sent.spans?.[0].description).toBe('GET /api/link/:id');
+    expect(sent.spans?.[0].data['http.response.status_code']).toBe(200);
+  });
+
+  it('hides an id in the middle of an attribute', () => {
+    // The browser names what started a slow frame this way.
+    const trace: TransactionEvent = {
+      type: 'transaction',
+      spans: [{
+        trace_id: 't', span_id: 'u', start_timestamp: 0,
+        data: { 'browser.script.invoker': 'IMG[src=/s/abc123/opengraph-image].onload', url: '/editor#p=plan' },
+      }],
+    };
+    expect(scrubTransaction(trace, {}).spans?.[0].data).toEqual({
+      'browser.script.invoker': 'IMG[src=/s/:id/opengraph-image].onload', url: '/editor',
+    });
+  });
+
+  it('hides the id in the path of a failed server request', () => {
+    // captureRequestError puts the raw path there.
+    const error: ErrorEvent = { type: undefined, contexts: { nextjs: { request_path: '/s/abc123' } } };
+    expect(scrubFragments(error, {})?.contexts?.nextjs?.request_path).toBe('/s/:id');
+  });
+
+  it('hides the id in the name of a page that matches no route', () => {
+    // The SDK then falls back to the raw path.
+    expect(scrubTransaction({ type: 'transaction', transaction: '/s/abc123/foo' }, {}).transaction).toBe('/s/:id/foo');
+    expect(scrubFragments({ type: undefined, transaction: '/s/abc123/foo' }, {})?.transaction).toBe('/s/:id/foo');
+  });
+
+  it('leaves other span names alone', () => {
+    const trace: TransactionEvent = {
+      type: 'transaction',
+      spans: [{ trace_id: 't', span_id: 'u', start_timestamp: 0, description: 'button#share > svg', data: {} }],
+    };
+    expect(scrubTransaction(trace, {}).spans?.[0].description).toBe('button#share > svg');
   });
 
   it('drops the request body of a server error', () => {
@@ -44,17 +97,53 @@ describe('keeping plans and keys out of what goes to Sentry', () => {
     expect(sent?.breadcrumbs?.[1].data).toEqual({ from: '/', to: '/s/:id' });
   });
 
-  it('still drops noise from browser extensions', () => {
-    const error: ErrorEvent = {
-      type: undefined,
-      exception: {
-        values: [{
-          type: 'TypeError',
-          value: 'x',
-          stacktrace: { frames: [{ filename: 'chrome-extension://abc/content.js' }] },
-        }],
-      },
-    };
-    expect(scrubFragments(error, {})).toBeNull();
+  it('hides short-link ids in stack frames', () => {
+    // A frame in the page's own document is named after its address.
+    const sent = scrubFragments(errorAt(['app:///s/abc123', 'app:///_next/static/chunks/0abc.js']), {});
+    expect(sent?.exception?.values?.[0].stacktrace?.frames?.map((frame) => frame.filename))
+      .toEqual(['app:///s/:id', 'app:///_next/static/chunks/0abc.js']);
+  });
+});
+
+/** An error with one linked exception per list of frame files. */
+function errorAt(...stacks: string[][]): ErrorEvent {
+  return {
+    type: undefined,
+    exception: {
+      values: stacks.map((files) => ({
+        type: 'TypeError',
+        value: 'x',
+        stacktrace: { frames: files.map((filename) => ({ filename })) },
+      })),
+    },
+  };
+}
+
+describe('errors from code injected into the page', () => {
+  it('is filtered in the browser only', () => {
+    // Server frames are not under /_next/static, so the rule would drop real errors there.
+    expect(browserOptions.beforeSend).toBe(scrubBrowserError);
+    expect(sharedOptions.beforeSend).toBe(scrubFragments);
+    expect(scrubFragments(errorAt(['app:///server/app/api/link/route.js']), {})).not.toBeNull();
+  });
+
+  it('does not let the SDK add its own frame to other people’s callbacks', () => {
+    const kept = browserOptions.integrations([{ name: 'BrowserApiErrors' }, { name: 'GlobalHandlers' }]);
+    expect(kept.map((integration) => integration.name)).toEqual(['GlobalHandlers']);
+  });
+
+  it('drops an extension error and its cause', () => {
+    expect(scrubBrowserError(errorAt(['app:///scripts/inpage.js'], ['app:///scripts/inpage.js']), {})).toBeNull();
+  });
+
+  it('keeps an error of ours caused by an injected one', () => {
+    const error = errorAt(['app:///scripts/inpage.js'], ['app:///_next/static/chunks/0abc.js']);
+    expect(scrubBrowserError(error, {})).not.toBeNull();
+  });
+
+  it('still scrubs what it keeps', () => {
+    const error = errorAt(['app:///_next/static/chunks/0abc.js']);
+    error.request = { url: 'https://parcelplanner.app/s/abc123' };
+    expect(scrubBrowserError(error, {})?.request?.url).toBe('https://parcelplanner.app/s/:id');
   });
 });

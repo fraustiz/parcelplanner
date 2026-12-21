@@ -28,3 +28,13 @@ export function withoutPrivateParts(url: string): string {
   const rest = bare.slice(origin.length);
   return origin + rest.replace(SHORT_LINK_PATH, '/$1/:id');
 }
+
+/**
+ * Text with every plan fragment and short-link id in it hidden, for names that
+ * hold a url among other words (`GET /api/link/<id>`, `IMG[src=/s/<id>/…]`).
+ */
+export function withoutPrivateLinks(text: string): string {
+  return text
+    .replace(/#[ps]=[A-Za-z0-9_-]*/g, '')
+    .replace(/\/(s|api\/link)\/[A-Za-z0-9_-]+/g, '/$1/:id');
+}
