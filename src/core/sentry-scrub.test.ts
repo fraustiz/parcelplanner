@@ -56,6 +56,12 @@ describe('keeping plans and keys out of what goes to Sentry', () => {
     expect(scrubFragments(error, {})?.contexts?.nextjs?.request_path).toBe('/s/:id');
   });
 
+  it('hides the id in the name of a page that matches no route', () => {
+    // The SDK then falls back to the raw path.
+    expect(scrubTransaction({ type: 'transaction', transaction: '/s/abc123/foo' }, {}).transaction).toBe('/s/:id/foo');
+    expect(scrubFragments({ type: undefined, transaction: '/s/abc123/foo' }, {})?.transaction).toBe('/s/:id/foo');
+  });
+
   it('leaves other span names alone', () => {
     const trace: TransactionEvent = {
       type: 'transaction',

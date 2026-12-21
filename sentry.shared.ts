@@ -31,6 +31,9 @@ function scrubPrivateData<T extends Event>(event: T): T {
       if (typeof data[key] === 'string') data[key] = withoutPrivateParts(data[key]);
     }
   }
+  // Named after the raw path when it matches no route.
+  if (event.transaction) event.transaction = withoutPrivateLinks(event.transaction);
+
   // Next's request error hook adds the raw path here.
   const next = event.contexts?.nextjs;
   if (typeof next?.request_path === 'string') next.request_path = withoutPrivateParts(next.request_path);
