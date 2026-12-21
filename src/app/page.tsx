@@ -7,14 +7,14 @@ import { galleryStore } from '@/server/links';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/** The leading plan, then three more under it. */
+/** The leading plan, then three more under it, best points first as the title says. */
 const SHOWN = 4;
 
 export default async function Page() {
   let entries: Awaited<ReturnType<typeof galleryStore.list>> = [];
   try {
     const approved = (await galleryStore.list()).filter((e) => e.status === 'approved');
-    entries = sortEntries(approved, 'trending', Date.now()).slice(0, SHOWN);
+    entries = sortEntries(approved, 'top', Date.now()).slice(0, SHOWN);
   } catch {
     // An unreadable gallery leaves the page with the editor screenshot.
   }
