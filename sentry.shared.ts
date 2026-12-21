@@ -1,6 +1,6 @@
 import type { ErrorEvent, Event, EventHint } from '@sentry/nextjs';
 import { withoutPrivateParts } from '@/core/scrub-url';
-import { fromBrowserExtension, fromClientDisconnect } from '@/core/third-party-noise';
+import { fromClientDisconnect, fromInjectedCode } from '@/core/third-party-noise';
 
 /**
  * What `beforeSendTransaction` receives. `@sentry/nextjs` does not re-export
@@ -31,25 +31,42 @@ function scrubPrivateData<T extends Event>(event: T): T {
       if (typeof data[key] === 'string') data[key] = withoutPrivateParts(data[key]);
     }
   }
+  // A frame in the page's own document is named after its address.
+  for (const exception of event.exception?.values ?? []) {
+    for (const frame of exception.stacktrace?.frames ?? []) {
+      if (frame.filename) frame.filename = withoutPrivateParts(frame.filename);
+      if (frame.abs_path) frame.abs_path = withoutPrivateParts(frame.abs_path);
+    }
+  }
   return event;
 }
 
-/** `beforeSend`: drops noise nobody here can fix, then scrubs what is left. */
-export function scrubFragments(event: ErrorEvent, _hint: EventHint): ErrorEvent | null {
-  // Drop errors from browser extensions and client disconnects, which nobody
-  // here can fix (see third-party-noise.ts for the exact match).
-  const thrown = event.exception?.values?.[0];
-  const reported = {
+/** The message and stack files of an error, as third-party-noise.ts reads them. */
+function reported(event: ErrorEvent) {
+  const exceptions = event.exception?.values ?? [];
+  const thrown = exceptions[0];
+  return {
     message: `${thrown?.type ?? ''}: ${thrown?.value ?? event.message ?? ''}`,
-    // Node's own frames have a `module` (`node:_http_server`) and no filename;
-    // without them an abort would look stackless, which this never filters.
-    frameFiles: (thrown?.stacktrace?.frames ?? [])
+    // Linked errors (`cause`) count too: a frame of ours in any of them matters.
+    frameFiles: exceptions
+      .flatMap((exception) => exception.stacktrace?.frames ?? [])
+      // Node's own frames have a `module` (`node:_http_server`) and no filename;
+      // without them an abort would look stackless, which this never filters.
       .map((frame) => frame.filename ?? frame.module)
       .filter((file): file is string => typeof file === 'string'),
   };
-  if (fromBrowserExtension(reported) || fromClientDisconnect(reported)) return null;
+}
 
+/** `beforeSend`: drops client disconnects, which nobody here can fix, then scrubs what is left. */
+export function scrubFragments(event: ErrorEvent, _hint: EventHint): ErrorEvent | null {
+  if (fromClientDisconnect(reported(event))) return null;
   return scrubPrivateData(event);
+}
+
+/** `beforeSend` in the browser: also drops errors from extensions and injected scripts. */
+export function scrubBrowserError(event: ErrorEvent, hint: EventHint): ErrorEvent | null {
+  if (fromInjectedCode(reported(event))) return null;
+  return scrubFragments(event, hint);
 }
 
 /**
@@ -74,3 +91,6 @@ export const sharedOptions = {
   beforeSend: scrubFragments,
   beforeSendTransaction: scrubTransaction,
 };
+
+/** The same for the browser, where other people's code runs in our page. */
+export const browserOptions = { ...sharedOptions, beforeSend: scrubBrowserError };

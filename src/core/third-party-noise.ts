@@ -1,13 +1,3 @@
-/**
- * Whether an error came from a browser extension rather than from this app.
- *
- * Either a stack frame served from an extension URL (conclusive), or, with no
- * stack at all, a message naming a WebExtension API. The message is trusted
- * only without frames of ours: our own error mentioning `sendMessage` is a bug
- * to report.
- */
-const EXTENSION_SCHEMES = ['chrome-extension://', 'moz-extension://', 'safari-web-extension://'];
-
 /** Messages that only a WebExtension produces. Each was seen in the wild. */
 const EXTENSION_MESSAGES = [
   /\bruntime\.sendMessage\b/,
@@ -17,15 +7,33 @@ const EXTENSION_MESSAGES = [
   /The message port closed before a response was received/i,
 ];
 
-export function fromBrowserExtension(event: {
+/** A frame that names a file, unlike `<anonymous>` or `native`. */
+const NAMES_A_FILE = /^[a-z][a-z0-9+.-]*:\/\//i;
+
+/** Where Next serves every script of this app, in the browser. */
+const OUR_BUNDLE = '/_next/';
+
+/**
+ * Whether a browser error came from code injected into the page (an extension,
+ * a userscript) rather than from this app. Browser only: server frames are
+ * named otherwise.
+ *
+ * It looks for frames of ours, not for `chrome-extension://`: @sentry/nextjs
+ * replaces every origin with `app://` before `beforeSend` runs, and a script
+ * injected inline is named after the page itself. Our own inline scripts look
+ * the same, but they run before Sentry starts.
+ *
+ * With no stack at all, a message naming a WebExtension API decides.
+ */
+export function fromInjectedCode(event: {
   message: string;
   frameFiles: readonly string[];
 }): boolean {
-  if (event.frameFiles.some((file) => EXTENSION_SCHEMES.some((s) => file.startsWith(s)))) {
-    return true;
+  if (event.frameFiles.length === 0) {
+    return EXTENSION_MESSAGES.some((pattern) => pattern.test(event.message));
   }
-  if (event.frameFiles.length > 0) return false; // it has frames, and they are ours
-  return EXTENSION_MESSAGES.some((pattern) => pattern.test(event.message));
+  const files = event.frameFiles.filter((file) => NAMES_A_FILE.test(file));
+  return files.length > 0 && !files.some((file) => file.includes(OUR_BUNDLE));
 }
 
 /**
