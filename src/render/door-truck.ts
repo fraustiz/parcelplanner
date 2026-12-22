@@ -2,8 +2,8 @@ import type { Side } from '@/core/types';
 
 /**
  * The experimental look of a door: a truck seen from above, backed up to the wall. The trailer
- * and its logos stay inside the plain square, so clicks land where they did. Only the bonnet
- * goes further, by one cell: an exported image leaves 4 around the building, a link's card 5.
+ * and its logos stay inside the plain square, so clicks land where they did. Only the front
+ * of the cab goes further, by one cell: an exported image leaves 4 around the building, a link's card 5.
  *
  * Paths are in cells, x along the wall and y away from it, in a bay 3 wide. They are constants
  * drawn under a transform because the canvas keeps every distinct path string (path-cache.ts).
@@ -49,8 +49,8 @@ export interface TruckPlace {
   trailer: Rect;
   /** Where the cargo logos or the flag go: the trailer's roof, past the opening. */
   roof: Rect;
-  /** Whose top right corner takes the pick chip, clear of the logos: beside the opening when the
-   * logos are stacked, on the roof when they are side by side. */
+  /** Whose top right corner takes the pick chip: the trailer's rear, beside the opening, so the
+   * chip never covers a logo or a flag. */
   chip: Rect;
 }
 
@@ -75,7 +75,5 @@ export function placeTruck(bay: Rect, size: number, side: Side): TruckPlace {
     E: [{ x: bay.x, y: bottom }, -Math.PI / 2] as const,
     W: [{ x: right, y: bay.y }, Math.PI / 2] as const,
   }[side];
-  const roof = strip(1, TRAILER_DEPTH);
-  const chip = side === 'E' || side === 'W' ? strip(0, 1) : roof;
-  return { origin, turn, trailer: strip(0, TRAILER_DEPTH), roof, chip };
+  return { origin, turn, trailer: strip(0, TRAILER_DEPTH), roof: strip(1, TRAILER_DEPTH), chip: strip(0, 1) };
 }

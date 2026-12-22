@@ -584,7 +584,7 @@ function drawDoors(
           : (door.cargoTypes ?? [])
             .map((type) => cargoIcons.get(type))
             .filter((path): path is string => path !== undefined);
-        // A trailer is smaller than the plain bay: several logos shrink to stay on it, clear of the chip.
+        // A trailer is smaller than the plain bay: several logos shrink to stay on it.
         const span = paths.length * DOOR_GLYPH_SCALE + (paths.length - 1) * DOOR_GLYPH_GAP;
         const unit = truck && paths.length > 1
           ? Math.min(size * 0.8, (Math.max(field.w, field.h) * 0.95) / span) : size;

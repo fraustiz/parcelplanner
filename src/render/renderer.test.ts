@@ -990,6 +990,32 @@ describe('doors', () => {
     }
   });
 
+  it('keeps the pick chip of a truck off its logos, its flag and its opening', () => {
+    const types = ['Road', 'Rail', 'Air', 'Sea'] as const;
+    const cargoIcons = new Map(types.map((type) => [type, `/${type}.png`]));
+    for (const side of ['N', 'S', 'E', 'W'] as const) {
+      const cargo = types.map((_, i) => ({ ...exportDoor, side, cargoTypes: types.slice(0, i + 1) }));
+      const country: Door = { ...door, id: 'd5', kind: 'country-export', side };
+      for (const shown of [...cargo, country]) {
+        const ctx = recorder();
+        const plan = { ...options().plan, doorCountries: { d5: 'X' } };
+        const countryFlags = new Map([['X', '/flag.png']]);
+        drawScene(ctx, options({ plan, doors: [shown], cargoIcons, countryFlags, doorTrucks: true, doorChips: true }));
+        const outline = ctx.calls.find((c) => c.op === 'fillPath' && c.fill === DARK_SCENE.doorChip)!;
+        const [mx, top, , r, right, , v] = String(outline.args[0])
+          .match(/^M(\S+) (\S+)H(\S+)A(\S+) \S+ 0 0 1 (\S+) (\S+)V([\d.]+)/)!.slice(1).map(Number) as number[];
+        const chip = { left: mx! - r!, top: top!, right: right!, bottom: v! + r! };
+        const pictures = ctx.calls.filter((c) => c.op === 'drawImage' && String(c.args[0]).startsWith('/'));
+        expect(pictures).toHaveLength(shown === country ? 1 : shown.cargoTypes!.length);
+        const opening = ctx.calls.find((c) => c.op === 'fillRect' && c.fill === PORTAL)!.args;
+        for (const [x, y, w, h] of [...pictures.map((c) => c.args.slice(1)), opening] as number[][]) {
+          const apart = x! >= chip.right || x! + w! <= chip.left || y! >= chip.bottom || y! + h! <= chip.top;
+          expect(apart, `${side} ${shown.kind} ${pictures.length}`).toBe(true);
+        }
+      }
+    }
+  });
+
   it('draws trucks with the same few paths wherever the camera is', () => {
     const paths = new Set<string>();
     for (let step = 0; step < 50; step++) {
