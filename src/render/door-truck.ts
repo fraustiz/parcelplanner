@@ -1,15 +1,14 @@
 import type { Side } from '@/core/types';
 
 /**
- * The experimental look of a door: a truck seen from above, backed up to the wall. The trailer
- * and its logos stay inside the plain square, so clicks land where they did. Only the front
- * of the cab goes further, by one cell: an exported image leaves 4 around the building, a link's card 5.
+ * The experimental look of a door: a truck seen from above, backed up to the wall.
+ * Only the cab leaves the plain square, by one cell: an exported image keeps 4 around the building.
  *
- * Paths are in cells, x along the wall and y away from it, in a bay 3 wide. They are constants
- * drawn under a transform because the canvas keeps every distinct path string (path-cache.ts).
+ * Paths are in cells, x along the wall and y away from it, in a bay 3 wide.
+ * They must stay constants: the canvas keeps every distinct path string (path-cache.ts).
  */
 
-export interface Rect { x: number; y: number; w: number; h: number }
+interface Rect { x: number; y: number; w: number; h: number }
 
 /** A box with corners rounded by `r`. */
 function box(x: number, y: number, w: number, h: number, r: number): string {
@@ -49,8 +48,7 @@ export interface TruckPlace {
   trailer: Rect;
   /** Where the cargo logos or the flag go: the trailer's roof, past the opening. */
   roof: Rect;
-  /** Whose top right corner takes the pick chip: the trailer's rear, beside the opening, so the
-   * chip never covers a logo or a flag. */
+  /** The pick chip sits in its top right corner, clear of the logos and the flag. */
   chip: Rect;
 }
 
