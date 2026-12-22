@@ -30,6 +30,7 @@ export const RELEASES: Release[] = [
         items: [
           'Entre deux convoyeurs, les bords se suivent maintenant sans coupure. Les virages sont arrondis, et les flèches des jonctions montrent les lignes qui se rejoignent.',
           'Le logo garde son P en convoyeur, net à toutes les tailles.',
+          'Le colis de l\'accueil est redessiné lui aussi.',
         ],
       },
       en: {
@@ -37,6 +38,7 @@ export const RELEASES: Release[] = [
         items: [
           'Edges now run from one conveyor to the next without a break. Corners are rounded, and the arrows on joiners show the lines merging.',
           'The logo is still a P made of conveyors, now sharp at every size.',
+          'The parcel on the home page is redrawn too.',
         ],
       },
       de: {
@@ -44,6 +46,7 @@ export const RELEASES: Release[] = [
         items: [
           'Die Ränder laufen jetzt ohne Lücke von einem Förderband zum nächsten. Kurven sind abgerundet, und die Pfeile der Joiner zeigen, wie die Linien zusammenlaufen.',
           'Das Logo bleibt ein P aus Förderbändern, jetzt scharf in jeder Größe.',
+          'Auch das Paket auf der Startseite ist neu gezeichnet.',
         ],
       },
     },

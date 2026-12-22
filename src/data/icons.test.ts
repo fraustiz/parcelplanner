@@ -23,7 +23,7 @@ describe('the icon files behind the icon paths', () => {
 
   it('serves the parcel from the artwork folder, not from code', () => {
     // The parcel is a file rendered as authored, not an inline copy of the shape.
-    expect(PARCEL_ICON.endsWith('.png')).toBe(true);
+    expect(PARCEL_ICON.endsWith('.svg')).toBe(true);
   });
 });
 

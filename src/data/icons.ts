@@ -12,7 +12,7 @@ import { COUNTRIES, countryFlag } from './countries';
  * The parcel drawn on the belts by the live preview. Never recoloured, so a stopped parcel is
  * marked with a ring rather than a tint.
  */
-export const PARCEL_ICON = '/parcel.png';
+export const PARCEL_ICON = '/parcel.svg';
 
 /**
  * Icon paths the canvas draws as authored. Everything else is repainted solid black, because
