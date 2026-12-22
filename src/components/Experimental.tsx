@@ -14,7 +14,7 @@ export default function Experimental() {
       <summary className="cursor-pointer text-xs uppercase tracking-wide text-[var(--text-faint)]">
         {t(locale, 'experimental.title')}
       </summary>
-      <label className="mt-2 flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-[var(--panel)]">
+      <label className="mt-2 flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-[var(--panel)] phone:min-h-11 tablet:min-h-11">
         <input type="checkbox" checked={doorTrucks} onChange={(e) => setDoorTrucks(e.target.checked)} />
         {t(locale, 'experimental.doorTrucks')}
       </label>
