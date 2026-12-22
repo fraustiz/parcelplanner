@@ -46,6 +46,8 @@ const en = {
   'cost.thisWarehouse': 'This warehouse',
   'cost.atTierOne': 'all Tier 1',
   'cost.atMaxTier': 'all max tier',
+  'experimental.title': 'Experimental',
+  'experimental.doorTrucks': 'Trucks at the doors',
   'tiers.title': 'Expansions owned',
   'tiers.tier': 'Tier',
   'tiers.stillToBuy': 'Still to buy',

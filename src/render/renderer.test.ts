@@ -949,6 +949,25 @@ describe('doors', () => {
     expect(rectsIn(ctx, REJECT).length).toBeGreaterThan(0);
   });
 
+  it('keeps the trailer of a truck against the wall, inside the plain bay', () => {
+    for (const side of ['N', 'S', 'E', 'W'] as const) {
+      const plain = recorder();
+      drawScene(plain, options({ doors: [{ ...door, side }] }));
+      const [bx, by, bw, bh] = rectsIn(plain, DELIVERY)[0]!.args as number[];
+      const ctx = recorder();
+      drawScene(ctx, options({ doors: [{ ...door, side }], doorTrucks: true }));
+      const [x, y, w, h] = rectsIn(ctx, DELIVERY)[0]!.args as number[];
+      expect(w! * h!, side).toBeLessThan(bw! * bh!);
+      expect(x!, side).toBeGreaterThanOrEqual(bx!);
+      expect(y!, side).toBeGreaterThanOrEqual(by!);
+      expect(x! + w!, side).toBeLessThanOrEqual(bx! + bw!);
+      expect(y! + h!, side).toBeLessThanOrEqual(by! + bh!);
+      // The trailer's rear touches the wall: the edge of the bay on the building's side.
+      const atWall = { N: y! - by!, S: by! + bh! - y! - h!, E: x! - bx!, W: bx! + bw! - x! - w! }[side];
+      expect(atWall, side).toBeCloseTo(0, 5);
+    }
+  });
+
   it('draws a 3-wide, 3-deep bay outside the wall the door sits in', () => {
     const ctx = recorder();
     drawScene(ctx, options({ doors: [door] })); // side 'N' = the +y/bottom edge

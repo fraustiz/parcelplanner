@@ -6,6 +6,7 @@ import type { Category } from '@/core/types';
 import { t } from '@/i18n';
 import { useEditor } from '@/store/editor';
 import Expansions from './Expansions';
+import Experimental from './Experimental';
 import PaletteIcon from './PaletteIcon';
 import { useIsPhone, useIsTablet } from './use-is-phone';
 import WorkshopSettings from './WorkshopSettings';
@@ -97,6 +98,7 @@ export default function Palette({ className = 'flex' }: { className?: string }) 
       {/* The workshop's size and doors, in the same place: the shape of the building comes
           before what goes in it. */}
       {warehouse === 'workshop' && <WorkshopSettings />}
+      <Experimental />
 
       <input
         value={query}

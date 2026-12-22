@@ -29,6 +29,8 @@ export const LOCALE_KEY = 'parcelplanner.locale';
 /** Whether to show the RealCountries mod's names and flags. A viewer's preference like the
  * theme, kept apart from the plan: the plan stores the game's own country ids either way. */
 export const REAL_COUNTRIES_KEY = 'parcelplanner.realCountries';
+/** Whether doors are drawn as trucks: an experimental look, off by default. */
+export const DOOR_TRUCKS_KEY = 'parcelplanner.doorTrucks';
 
 /** Which side panels are shown. Saved per browser, apart from the plan. */
 export const PANELS_KEY = 'parcelplanner.panels';
@@ -49,6 +51,15 @@ export function savedPanels(): Panels {
 export function savedRealCountries(): boolean {
   try {
     return window.localStorage.getItem(REAL_COUNTRIES_KEY) === 'on';
+  } catch {
+    return false;
+  }
+}
+
+/** The saved truck-doors choice; off when none was made or storage refuses. */
+export function savedDoorTrucks(): boolean {
+  try {
+    return window.localStorage.getItem(DOOR_TRUCKS_KEY) === 'on';
   } catch {
     return false;
   }
@@ -235,6 +246,9 @@ interface EditorState {
   /** Show the RealCountries mod's names and flags instead of the game's own. Saved per browser. */
   realCountries: boolean;
   setRealCountries: (on: boolean) => void;
+  /** Draw each door as a truck (experimental). Saved per browser. */
+  doorTrucks: boolean;
+  setDoorTrucks: (on: boolean) => void;
   /** The object list (left) and the inspector (right), each closable. Saved per browser. */
   panels: Panels;
   setPanelOpen: (panel: keyof Panels, open: boolean) => void;
@@ -804,6 +818,16 @@ const store = create<EditorState>((set, get) => {
     set({ realCountries: on });
     try {
       window.localStorage.setItem(REAL_COUNTRIES_KEY, on ? 'on' : 'off');
+    } catch {
+      // Storage refused: the choice still applies for this visit.
+    }
+  },
+
+  doorTrucks: false,
+  setDoorTrucks: (on) => {
+    set({ doorTrucks: on });
+    try {
+      window.localStorage.setItem(DOOR_TRUCKS_KEY, on ? 'on' : 'off');
     } catch {
       // Storage refused: the choice still applies for this visit.
     }

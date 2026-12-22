@@ -46,6 +46,8 @@ const de: Record<keyof typeof en, string> = {
   'cost.thisWarehouse': 'Dieses Lager',
   'cost.atTierOne': 'alles Stufe 1',
   'cost.atMaxTier': 'alles max. Stufe',
+  'experimental.title': 'Experimentell',
+  'experimental.doorTrucks': 'Lkws an den Toren',
   'tiers.title': 'Gekaufte Erweiterungen',
   'tiers.tier': 'Stufe',
   'tiers.stillToBuy': 'Noch zu kaufen',
