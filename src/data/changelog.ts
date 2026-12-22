@@ -28,21 +28,24 @@ export const RELEASES: Release[] = [
       fr: {
         title: 'Des convoyeurs et un logo redessinés',
         items: [
-          'Les bords des convoyeurs se suivent maintenant sans coupure d\'une case à l\'autre, et la flèche des virages est courbe.',
+          'Entre deux convoyeurs, les bords se suivent maintenant sans coupure. Les virages sont arrondis, et les flèches des jonctions montrent les lignes qui se rejoignent.',
+          'Le pont a un tablier clair : on voit d\'un coup d\'œil qu\'il passe au-dessus.',
           'Le logo garde son P en convoyeur, net à toutes les tailles.',
         ],
       },
       en: {
         title: 'Redrawn conveyors and logo',
         items: [
-          'Conveyor edges now run from one cell to the next without a break, and corners have a curved arrow.',
+          'Edges now run from one conveyor to the next without a break. Corners are rounded, and the arrows on joiners show the lines merging.',
+          'The bridger has a light deck, so you can see at a glance that it passes over.',
           'The logo is still a P made of conveyors, now sharp at every size.',
         ],
       },
       de: {
         title: 'Förderbänder und Logo neu gezeichnet',
         items: [
-          'Die Ränder der Förderbänder laufen jetzt ohne Lücke von Feld zu Feld, und Kurven haben einen gebogenen Pfeil.',
+          'Die Ränder laufen jetzt ohne Lücke von einem Förderband zum nächsten. Kurven sind abgerundet, und die Pfeile der Joiner zeigen, wie die Linien zusammenlaufen.',
+          'Die Brücke hat ein helles Mittelstück: So siehst du sofort, dass sie darüber führt.',
           'Das Logo bleibt ein P aus Förderbändern, jetzt scharf in jeder Größe.',
         ],
       },

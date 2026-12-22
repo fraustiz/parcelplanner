@@ -1,17 +1,17 @@
 <svg width="12" height="36" viewBox="0 0 12 36" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
-<path d="M1.5 0H10.5V1.5H12V10.5H10.5V13.5H12V22.5H10.5V25.5H12V34.5H10.5V36H1.5V34.5H0V25.5H1.5V22.5H0V13.5H1.5V10.5H0V1.5H1.5Z" fill="#D9D9D9"/>
-<path d="M1 0H2V2H0V1A1 1 0 0 0 1 0Z" fill="#044ABE"/>
-<path d="M11 0H10V2H12V1A1 1 0 0 1 11 0Z" fill="#044ABE"/>
-<path d="M1 12H2V10H0V11A1 1 0 0 1 1 12Z" fill="#044ABE"/>
-<path d="M11 12H10V10H12V11A1 1 0 0 0 11 12Z" fill="#044ABE"/>
-<path d="M1 12H2V14H0V13A1 1 0 0 0 1 12Z" fill="#044ABE"/>
-<path d="M11 12H10V14H12V13A1 1 0 0 1 11 12Z" fill="#044ABE"/>
-<path d="M1 24H2V22H0V23A1 1 0 0 1 1 24Z" fill="#044ABE"/>
-<path d="M11 24H10V22H12V23A1 1 0 0 0 11 24Z" fill="#044ABE"/>
-<path d="M1 24H2V26H0V25A1 1 0 0 0 1 24Z" fill="#044ABE"/>
-<path d="M11 24H10V26H12V25A1 1 0 0 1 11 24Z" fill="#044ABE"/>
-<path d="M1 36H2V34H0V35A1 1 0 0 1 1 36Z" fill="#044ABE"/>
-<path d="M11 36H10V34H12V35A1 1 0 0 0 11 36Z" fill="#044ABE"/>
+<path d="M2 0H10A2 2 0 0 0 12 2V10A2 2 0 0 0 10 12A2 2 0 0 0 12 14V22A2 2 0 0 0 10 24A2 2 0 0 0 12 26V34A2 2 0 0 0 10 36H2A2 2 0 0 0 0 34V26A2 2 0 0 0 2 24A2 2 0 0 0 0 22V14A2 2 0 0 0 2 12A2 2 0 0 0 0 10V2A2 2 0 0 0 2 0Z" fill="#D9D9D9"/>
+<path d="M0 2A2 2 0 0 0 2 0H1A1 1 0 0 1 0 1Z" fill="#044ABE"/>
+<path d="M12 2A2 2 0 0 1 10 0H11A1 1 0 0 0 12 1Z" fill="#044ABE"/>
+<path d="M0 10A2 2 0 0 1 2 12H1A1 1 0 0 0 0 11Z" fill="#044ABE"/>
+<path d="M12 10A2 2 0 0 0 10 12H11A1 1 0 0 1 12 11Z" fill="#044ABE"/>
+<path d="M0 14A2 2 0 0 0 2 12H1A1 1 0 0 1 0 13Z" fill="#044ABE"/>
+<path d="M12 14A2 2 0 0 1 10 12H11A1 1 0 0 0 12 13Z" fill="#044ABE"/>
+<path d="M0 22A2 2 0 0 1 2 24H1A1 1 0 0 0 0 23Z" fill="#044ABE"/>
+<path d="M12 22A2 2 0 0 0 10 24H11A1 1 0 0 1 12 23Z" fill="#044ABE"/>
+<path d="M0 26A2 2 0 0 0 2 24H1A1 1 0 0 1 0 25Z" fill="#044ABE"/>
+<path d="M12 26A2 2 0 0 1 10 24H11A1 1 0 0 0 12 25Z" fill="#044ABE"/>
+<path d="M0 34A2 2 0 0 1 2 36H1A1 1 0 0 0 0 35Z" fill="#044ABE"/>
+<path d="M12 34A2 2 0 0 0 10 36H11A1 1 0 0 1 12 35Z" fill="#044ABE"/>
 <rect x="3" y="15" width="6" height="6" fill="url(#pattern0_13_372)"/>
 <defs>
 <pattern id="pattern0_13_372" patternContentUnits="objectBoundingBox" width="1" height="1">

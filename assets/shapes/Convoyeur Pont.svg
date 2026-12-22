@@ -1,8 +1,7 @@
 <svg width="12" height="36" viewBox="0 0 12 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-<rect x="1.5" y="0" width="9" height="12" fill="#D9D9D9"/>
-<rect x="2.5" y="12" width="9" height="12" fill="#D9D9D9"/>
-<rect x="1.5" y="24" width="9" height="12" fill="#D9D9D9"/>
-<path d="M1 0H2V11.5H3V24.5H2V36H1V23.5H2V12.5H1Z" fill="#044ABE"/>
-<path d="M10 0H11V11.5H12V24.5H11V36H10V23.5H11V12.5H10Z" fill="#044ABE"/>
-<path d="M6 34C7.4 24 7.4 12 6 2M4 4L6 2M8 4L6 2" stroke="black" stroke-width="1.1" stroke-linecap="round"/>
+<rect x="2" y="0" width="8" height="36" fill="#D9D9D9"/>
+<rect x="2" y="10" width="8" height="16" fill="#F2F2F2"/>
+<path d="M1 0H2V36H1V26L0 25V11L1 10Z" fill="#044ABE"/>
+<path d="M11 0H10V36H11V26L12 25V11L11 10Z" fill="#044ABE"/>
+<path d="M6 34V2M4 4L6 2M8 4L6 2" stroke="black" stroke-width="1.1" stroke-linecap="round"/>
 </svg>
