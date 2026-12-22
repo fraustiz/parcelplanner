@@ -467,12 +467,15 @@ function drawRejectCross(ctx: Draw2D, cx: number, cy: number, size: number): voi
   const arm = (size * DOOR_GLYPH_SCALE) / 2;
   ctx.strokeStyle = colours.doorGlyph;
   ctx.lineWidth = Math.max(2, size * 0.12);
+  ctx.save();
+  ctx.lineCap = 'round';
   ctx.beginPath();
   ctx.moveTo(cx - arm, cy - arm);
   ctx.lineTo(cx + arm, cy + arm);
   ctx.moveTo(cx + arm, cy - arm);
   ctx.lineTo(cx - arm, cy + arm);
   ctx.stroke();
+  ctx.restore();
 }
 
 /**
@@ -728,6 +731,8 @@ function drawCargoScreen(
     for (const k of [-1, 0, 1]) ctx.fillRect(cx + k * gap - dot / 2, cy - dot / 2, dot, dot);
   } else if (screen.value === 'None') {
     const arm = side * 0.28;
+    ctx.save();
+    ctx.lineCap = 'round';
     ctx.lineWidth = Math.max(1.5, side * 0.12);
     ctx.beginPath();
     ctx.moveTo(cx - arm, cy - arm);
@@ -735,6 +740,7 @@ function drawCargoScreen(
     ctx.moveTo(cx + arm, cy - arm);
     ctx.lineTo(cx - arm, cy + arm);
     ctx.stroke();
+    ctx.restore();
   }
 }
 

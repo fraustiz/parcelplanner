@@ -1054,10 +1054,27 @@ describe('doors', () => {
       const cursor = ctx.calls.filter((c) => c.op === 'strokePath' && c.stroke === DARK_SCENE.cursor);
       const of = (fill: string) => ctx.calls.filter((c) => c.op === 'fillPath' && c.fill === fill);
       expect([cursor.length > 0, of(DARK_SCENE.doorChip).length, of(DARK_SCENE.note).length]).toEqual([true, 1, 1]);
+      // The scale in force must not reach the lines: they stay 1 px wide on screen.
+      const onScreen = (stroke: Call) => {
+        const zoom = ctx.calls.slice(0, ctx.calls.indexOf(stroke)).filter((c) => c.op === 'scale').at(-1)!;
+        return stroke.lineWidthAtCall * Number(zoom.args[0]);
+      };
+      for (const line of cursor) expect(onScreen(line)).toBeCloseTo(1);
+      const chip = ctx.calls.findIndex((c) => c.op === 'fillPath' && c.fill === DARK_SCENE.doorChip);
+      expect(onScreen(ctx.calls[chip + 1]!)).toBeCloseTo(1);
       for (const c of ctx.calls) if (c.op === 'fillPath' || c.op === 'strokePath') paths.add(String(c.args[0]));
     }
     // Chip, chevron, note, three strokes of the door's arrow, and an outline each way round.
     expect(paths.size).toBeLessThanOrEqual(8);
+  });
+
+  it('rounds the ends of the reject cross, whether or not a menu chip was drawn first', () => {
+    for (const doors of [[rejectDoor], [{ ...door, kind: 'country-export' as const }, rejectDoor]]) {
+      const ctx = recorder();
+      drawScene(ctx, options({ doors, doorChips: true }));
+      const cross = ctx.calls.filter((c) => c.op === 'stroke' && c.cap === 'round');
+      expect(cross).toHaveLength(1);
+    }
   });
 
   it('draws a 3-wide, 3-deep bay outside the wall the door sits in', () => {
