@@ -23,6 +23,38 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    date: '2026-12-22',
+    text: {
+      fr: {
+        title: 'Des convoyeurs et un logo redessinés',
+        items: [
+          'Les bords des convoyeurs se suivent maintenant sans coupure, sauf au contact des scanners, qui n\'ont pas changé. Les virages sont arrondis, et les flèches des jonctions montrent les lignes qui se rejoignent.',
+          'Le logo garde son P en convoyeur, net à toutes les tailles.',
+          'Le colis de l\'accueil est redessiné lui aussi.',
+          'Option expérimentale, dans la colonne de gauche de l\'éditeur : les portes prennent la forme de camions à quai.',
+        ],
+      },
+      en: {
+        title: 'Redrawn conveyors and logo',
+        items: [
+          'Conveyor edges now run on without a break, except where they meet a scanner: those have not changed. Corners are rounded, and the arrows on joiners show the lines merging.',
+          'The logo is still a P made of conveyors, now sharp at every size.',
+          'The parcel on the home page is redrawn too.',
+          'Experimental option, in the editor\'s left column: doors look like trucks backed up to the wall.',
+        ],
+      },
+      de: {
+        title: 'Förderbänder und Logo neu gezeichnet',
+        items: [
+          'Die Ränder der Förderbänder laufen jetzt ohne Lücke weiter, außer an den Scannern: Die sind unverändert. Kurven sind abgerundet, und die Pfeile der Joiner zeigen, wie die Linien zusammenlaufen.',
+          'Das Logo bleibt ein P aus Förderbändern, jetzt scharf in jeder Größe.',
+          'Auch das Paket auf der Startseite ist neu gezeichnet.',
+          'Experimentelle Option in der linken Spalte des Editors: Tore sehen aus wie angedockte Lkws.',
+        ],
+      },
+    },
+  },
+  {
     date: '2026-12-21',
     text: {
       fr: {

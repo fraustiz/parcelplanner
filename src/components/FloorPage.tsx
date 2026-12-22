@@ -88,7 +88,7 @@ export default function FloorPage({ children, redo = [] }: { children: ReactNode
         <div className="floor-column flex h-full items-center px-4 text-sm max-md:items-stretch md:px-8">
         <a href="/" data-snap="w" className="mr-auto flex min-h-12 items-center gap-2 font-bold md:min-h-8">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="" width={20} height={20} className="h-5 w-5" />
+          <img src="/logo.svg" alt="" width={20} height={20} className="h-5 w-5" />
           ParcelPlanner
         </a>
         <nav aria-label={t(locale, 'menu.label')} className="flex items-center max-md:items-stretch">

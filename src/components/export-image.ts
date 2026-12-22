@@ -30,6 +30,7 @@ export async function exportImage(
   locale: Locale,
   theme: 'light' | 'dark',
   realCountries = false,
+  doorTrucks = false,
 ): Promise<void> {
   const catalogue = getCatalogue();
   const entries = legendOf(plan, floor, catalogue, planDoors(plan));
@@ -74,7 +75,7 @@ export async function exportImage(
       plan, catalogue, palette: theme === 'light' ? LIGHT_SCENE : DARK_SCENE, floor,
       geometry: planGeometry(plan), unlocked: planUnlocked(plan),
       shapes, shapeDivisor: SHAPE_DIVISOR, icons: objects, cargoIcons: cargo,
-      countryIcon: COUNTRY_DOOR_ICON, countryFlags, notes: plan.notes, doors: planDoors(plan), stairs: STAIRS,
+      countryIcon: COUNTRY_DOOR_ICON, countryFlags, doorTrucks, notes: plan.notes, doors: planDoors(plan), stairs: STAIRS,
       doorArrow: DOOR_ARROW, doorArrowDivisor: UI_SHAPE_DIVISOR, repaintableColourOf,
     },
     dims,

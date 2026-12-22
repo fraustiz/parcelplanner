@@ -6,6 +6,7 @@ import type { Category } from '@/core/types';
 import { t } from '@/i18n';
 import { useEditor } from '@/store/editor';
 import Expansions from './Expansions';
+import Experimental from './Experimental';
 import PaletteIcon from './PaletteIcon';
 import { useIsPhone, useIsTablet } from './use-is-phone';
 import WorkshopSettings from './WorkshopSettings';
@@ -97,6 +98,7 @@ export default function Palette({ className = 'flex' }: { className?: string }) 
       {/* The workshop's size and doors, in the same place: the shape of the building comes
           before what goes in it. */}
       {warehouse === 'workshop' && <WorkshopSettings />}
+      <Experimental />
 
       <input
         value={query}
@@ -114,7 +116,7 @@ export default function Palette({ className = 'flex' }: { className?: string }) 
         <details
           key={group.category}
           data-category={group.category}
-          className="mb-4"
+          className="mb-4 phone:mb-0 tablet:mb-0"
           open={!folded.has(group.category)}
           onToggle={(event) => {
             const next = new Set(folded);
@@ -124,7 +126,7 @@ export default function Palette({ className = 'flex' }: { className?: string }) 
             rememberFolded(next);
           }}
         >
-          <summary className="mb-1 cursor-pointer text-xs uppercase tracking-wide text-[var(--text-faint)]">
+          <summary className="mb-1 cursor-pointer text-xs phone:mb-0 tablet:mb-0 phone:py-3.5 tablet:py-3.5 uppercase tracking-wide text-[var(--text-faint)]">
             {t(locale, `palette.category.${group.category}`)}
           </summary>
           <ul>

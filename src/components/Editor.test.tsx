@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, screen, act } from '@testing-library/react';
 import Editor from './Editor';
-import { PANELS_KEY, STORAGE_KEY, useEditor } from '@/store/editor';
+import { DOOR_TRUCKS_KEY, PANELS_KEY, STORAGE_KEY, useEditor } from '@/store/editor';
 import type { Placement } from '@/core/types';
 import { planToJson } from '@/core/serialize';
 
@@ -68,6 +68,15 @@ describe('the page language', () => {
     expect(document.documentElement.lang).toBe('fr');
     act(() => useEditor.getState().setLocale('en'));
     expect(document.documentElement.lang).toBe('en');
+  });
+});
+
+describe('the experimental truck doors', () => {
+  it('come back on when this browser had them on', () => {
+    useEditor.setState({ doorTrucks: false });
+    window.localStorage.setItem(DOOR_TRUCKS_KEY, 'on');
+    render(<Editor />);
+    expect(useEditor.getState().doorTrucks).toBe(true);
   });
 });
 

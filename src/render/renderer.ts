@@ -1,4 +1,7 @@
 import {
+  placeTruck, TRUCK_CAB, TRUCK_LIGHTS, TRUCK_UNDER, TRUCK_WINDSCREEN, type TruckPlace,
+} from './door-truck';
+import {
   coveredCells, displayColumn, displayRow, isBuildable, rotatedFootprint, SIDE_STEP,
   warehouseDimensions, type WarehouseGeometry,
 } from '@/core/grid';
@@ -120,6 +123,8 @@ export interface DrawOptions {
   hoveredDoorId?: string;
   /** Marks country and cargo doors as clickable (the editor). Left off in exported images and previews. */
   doorChips?: boolean;
+  /** Draws each door as a truck backed up to the wall (see door-truck.ts) instead of a square. */
+  doorTrucks?: boolean;
   /**
    * Marks diverter screens as clickable (the editor, with a mouse): an unset screen of a selected
    * or hovered diverter draws an empty frame to click. Left off in exported images and previews.
@@ -207,6 +212,11 @@ export const DARK_SCENE = {
   /** The pick-a-country chip on a country door, and the wash over a door under the pointer. */
   doorChip: '#ffffff',
   doorHover: 'rgba(255, 255, 255, 0.22)',
+  /** A truck door's wheels, mirrors and chassis, its windscreen, its headlights, and the shade over its cab. */
+  truckMetal: '#6a737d',
+  truckGlass: '#1b2430',
+  truckLight: '#ffe9a8',
+  truckShade: 'rgba(0, 0, 0, 0.22)',
   /** The box-selection marquee: the selection gold, with a faint fill. */
   marqueeFill: 'rgba(245, 198, 91, 0.12)',
   /** The keyboard cursor: the page's own accent, as on focused controls. */
@@ -269,6 +279,10 @@ export const LIGHT_SCENE: ScenePalette = {
   doorGlyph: '#000000',
   doorChip: '#ffffff',
   doorHover: 'rgba(255, 255, 255, 0.3)',
+  truckMetal: '#4b545e',
+  truckGlass: '#1b2430',
+  truckLight: '#ffe9a8',
+  truckShade: 'rgba(0, 0, 0, 0.22)',
   marqueeFill: 'rgba(184, 121, 10, 0.14)',
   cursor: '#8a5626',
   deadEnd: '#c27100',
@@ -453,12 +467,15 @@ function drawRejectCross(ctx: Draw2D, cx: number, cy: number, size: number): voi
   const arm = (size * DOOR_GLYPH_SCALE) / 2;
   ctx.strokeStyle = colours.doorGlyph;
   ctx.lineWidth = Math.max(2, size * 0.12);
+  ctx.save();
+  ctx.lineCap = 'round';
   ctx.beginPath();
   ctx.moveTo(cx - arm, cy - arm);
   ctx.lineTo(cx + arm, cy + arm);
   ctx.moveTo(cx + arm, cy - arm);
   ctx.lineTo(cx - arm, cy + arm);
   ctx.stroke();
+  ctx.restore();
 }
 
 /**
@@ -484,6 +501,26 @@ function drawDeadEnd(ctx: Draw2D, camera: Camera, size: number, cell: Cell, side
   ctx.stroke();
 }
 
+/** A door drawn as a truck: trailer and cab in the door's colour, the cab a shade darker. */
+function drawTruck(ctx: Draw2D, { origin, turn, trailer }: TruckPlace, colour: string, size: number): void {
+  const fill = (path: string, style: string): void => {
+    ctx.fillStyle = style;
+    ctx.fillPath(path);
+  };
+  ctx.save();
+  ctx.translate(origin.x, origin.y);
+  ctx.rotate(turn);
+  ctx.scale(size, size);
+  fill(TRUCK_UNDER, colours.truckMetal);
+  fill(TRUCK_CAB, colour);
+  fill(TRUCK_CAB, colours.truckShade);
+  fill(TRUCK_WINDSCREEN, colours.truckGlass);
+  fill(TRUCK_LIGHTS, colours.truckLight);
+  ctx.restore();
+  ctx.fillStyle = colour;
+  ctx.fillRect(trailer.x, trailer.y, trailer.w, trailer.h);
+}
+
 /**
  * Draws every door on `floor` of `warehouse`: a bay outside the wall labelled with what leaves,
  * plus the opening. Called with the grid, before placements, so a door never covers an object.
@@ -503,6 +540,7 @@ function drawDoors(
   countryFlags: ReadonlyMap<string, string> | undefined,
   hoveredDoorId: string | undefined,
   doorChips: boolean,
+  doorTrucks: boolean,
 ): void {
   for (const door of doors) {
     if (door.warehouse !== warehouse || door.floor !== floor) continue;
@@ -515,21 +553,27 @@ function drawDoors(
     // The bay first, so the portal paints over the seam where the two meet
     // rather than the other way round.
     const bay = doorBayRect(px, py, size, door.side);
-    ctx.fillStyle = colour;
-    ctx.fillRect(bay.x, bay.y, bay.w, bay.h);
-    if (door.id === hoveredDoorId) {
-      ctx.fillStyle = colours.doorHover;
+    const truck = doorTrucks ? placeTruck(bay, size, door.side) : undefined;
+    if (truck) {
+      drawTruck(ctx, truck, colour, size);
+    } else {
+      ctx.fillStyle = colour;
       ctx.fillRect(bay.x, bay.y, bay.w, bay.h);
+    }
+    if (door.id === hoveredDoorId) {
+      const lit = truck?.trailer ?? bay;
+      ctx.fillStyle = colours.doorHover;
+      ctx.fillRect(lit.x, lit.y, lit.w, lit.h);
       ctx.strokeStyle = colours.selected;
       ctx.lineWidth = 2;
-      ctx.strokeRect(bay.x + 1, bay.y + 1, bay.w - 2, bay.h - 2);
+      ctx.strokeRect(lit.x + 1, lit.y + 1, lit.w - 2, lit.h - 2);
     }
 
     // A delivery door gets no glyph, since nothing leaves by it. Glyphs are skipped at far
     // zoom-out, at the same size floor as object icons.
     if (size >= MIN_CELL_SIZE_FOR_ICON) {
       // Glyphs go beyond the portal, so a cargo logo never sits under the arrow.
-      const field = doorGlyphRect(px, py, size, door.side);
+      const field = truck?.roof ?? doorGlyphRect(px, py, size, door.side);
       const country = look === 'country' ? doorCountries?.[door.id] : undefined;
       const flag = country === undefined ? undefined : countryFlags?.get(country);
       if (flag !== undefined) {
@@ -543,8 +587,12 @@ function drawDoors(
           : (door.cargoTypes ?? [])
             .map((type) => cargoIcons.get(type))
             .filter((path): path is string => path !== undefined);
-        const centres = glyphCentres(field, size, paths.length);
-        const glyph = size * DOOR_GLYPH_SCALE;
+        // A trailer is smaller than the plain bay: several logos shrink to stay on it.
+        const span = paths.length * DOOR_GLYPH_SCALE + (paths.length - 1) * DOOR_GLYPH_GAP;
+        const unit = truck && paths.length > 1
+          ? Math.min(size * 0.8, (Math.max(field.w, field.h) * 0.95) / span) : size;
+        const centres = glyphCentres(field, unit, paths.length);
+        const glyph = unit * DOOR_GLYPH_SCALE;
         paths.forEach((path, i) => {
           const centre = centres[i];
           if (!centre) return;
@@ -552,7 +600,9 @@ function drawDoors(
         });
       }
       // A country or cargo door is set by clicking it: a drop-down chip says so.
-      if ((look === 'country' || look === 'export') && doorChips) drawPickChip(ctx, field, size);
+      if ((look === 'country' || look === 'export') && doorChips) {
+        drawPickChip(ctx, truck?.chip ?? field, truck ? size * 0.75 : size);
+      }
     }
 
     // The opening, with an arrow showing which way parcels travel.
@@ -570,31 +620,35 @@ function drawDoors(
   }
 }
 
+/** A box at the origin with corners rounded by `r`, in cells: drawn under a transform, never at
+ * a screen position, because the canvas keeps every distinct path string (path-cache.ts). */
+const roundedBox = (w: number, h: number, r: number): string =>
+  `M${r} 0H${w - r}A${r} ${r} 0 0 1 ${w} ${r}V${h - r}A${r} ${r} 0 0 1 ${w - r} ${h}H${r}A${r} ${r} 0 0 1 0 ${h - r}V${r}A${r} ${r} 0 0 1 ${r} 0Z`;
+
+/** The pick chip, in cells. */
+const CHIP_WIDTH = 0.62;
+const CHIP_INSET = 0.08;
+const CHIP_OUTLINE = roundedBox(CHIP_WIDTH, 0.4, 0.12);
+const CHIP_CHEVRON = 'M0.1868 0.1472L0.31 0.2704L0.4332 0.1472';
+
 /**
  * The small white chip with a chevron in a country door's far corner, the mark of a
  * drop-down, so the door reads as something to click. Kept clear of the centred flag.
  */
 function drawPickChip(ctx: Draw2D, field: { x: number; y: number; w: number; h: number }, size: number): void {
-  const w = size * 0.62;
-  const h = size * 0.4;
-  const inset = size * 0.08;
-  const x = field.x + field.w - w - inset;
-  const y = field.y + inset;
-  const r = h * 0.3;
-  const outline = `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
+  ctx.save();
+  ctx.translate(field.x + field.w - (CHIP_WIDTH + CHIP_INSET) * size, field.y + CHIP_INSET * size);
+  ctx.scale(size, size);
   ctx.fillStyle = colours.doorChip;
-  ctx.fillPath(outline);
+  ctx.fillPath(CHIP_OUTLINE);
   // White on the exit green is under 3:1, so a dark edge keeps the chip's shape readable.
   ctx.strokeStyle = colours.doorGlyph;
-  ctx.lineWidth = 1;
-  ctx.strokePath(outline);
-  const cx = x + w / 2;
-  const cy = y + h / 2;
-  const c = h * 0.22;
-  ctx.strokeStyle = colours.doorGlyph;
-  ctx.lineWidth = Math.max(1.5, size * 0.05);
+  ctx.lineWidth = 1 / size;
+  ctx.strokePath(CHIP_OUTLINE);
+  ctx.lineWidth = Math.max(1.5 / size, 0.05);
   ctx.lineCap = 'round';
-  ctx.strokePath(`M${cx - c * 1.4} ${cy - c * 0.6}L${cx} ${cy + c * 0.8}L${cx + c * 1.4} ${cy - c * 0.6}`);
+  ctx.strokePath(CHIP_CHEVRON);
+  ctx.restore();
 }
 
 /** The game's flags are 1000 x 600. */
@@ -677,6 +731,8 @@ function drawCargoScreen(
     for (const k of [-1, 0, 1]) ctx.fillRect(cx + k * gap - dot / 2, cy - dot / 2, dot, dot);
   } else if (screen.value === 'None') {
     const arm = side * 0.28;
+    ctx.save();
+    ctx.lineCap = 'round';
     ctx.lineWidth = Math.max(1.5, side * 0.12);
     ctx.beginPath();
     ctx.moveTo(cx - arm, cy - arm);
@@ -684,6 +740,7 @@ function drawCargoScreen(
     ctx.moveTo(cx + arm, cy - arm);
     ctx.lineTo(cx - arm, cy + arm);
     ctx.stroke();
+    ctx.restore();
   }
 }
 
@@ -694,16 +751,20 @@ function drawCargoScreen(
  * diverter, thick for the screen under the pointer.
  */
 function outlineScreen(ctx: Draw2D, camera: Camera, size: number, screen: DiverterScreen, strong: boolean): void {
-  const { x, y, w, h } = screenRect(camera, size, screen);
-  const r = Math.min(w, h) * 0.2;
-  const d = `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
+  const { x, y } = screenRect(camera, size, screen);
+  const { w, h } = screenBox(screen.cell, screen.side);
+  const outline = roundedBox(w, h, Math.min(w, h) * 0.2);
   const width = strong ? 2 : 1;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size, size);
   ctx.strokeStyle = colours.doorGlyph;
-  ctx.lineWidth = width + 2;
-  ctx.strokePath(d);
+  ctx.lineWidth = (width + 2) / size;
+  ctx.strokePath(outline);
   ctx.strokeStyle = colours.cursor;
-  ctx.lineWidth = width;
-  ctx.strokePath(d);
+  ctx.lineWidth = width / size;
+  ctx.strokePath(outline);
+  ctx.restore();
 }
 
 /** Below this on-screen cell size an icon would be a few pixels of noise, so it is skipped. */
@@ -1104,7 +1165,7 @@ export function drawScene(ctx: Draw2D, o: DrawOptions): void {
 
   drawDoors(
     ctx, camera, size, o.doors, o.plan.warehouse, o.floor, o.cargoIcons, o.countryIcon,
-    o.doorArrow, o.doorArrowDivisor, o.plan.doorCountries, o.countryFlags, o.hoveredDoorId, o.doorChips ?? false,
+    o.doorArrow, o.doorArrowDivisor, o.plan.doorCountries, o.countryFlags, o.hoveredDoorId, o.doorChips ?? false, o.doorTrucks ?? false,
   );
 
   // Rulers are chrome, drawn early; the drag/drop highlight stays last.
@@ -1305,9 +1366,11 @@ export function drawScene(ctx: Draw2D, o: DrawOptions): void {
       // A folded corner in the top-right, drawn as a triangle so it reads as a
       // bookmark rather than as another object sitting in the cell.
       ctx.fillStyle = colours.note;
-      ctx.fillPath(
-        `M ${px + size - mark} ${py} L ${px + size} ${py} L ${px + size} ${py + mark} Z`,
-      );
+      ctx.save();
+      ctx.translate(px + size - mark, py);
+      ctx.scale(mark, mark);
+      ctx.fillPath('M0 0L1 0L1 1Z');
+      ctx.restore();
     }
   }
 

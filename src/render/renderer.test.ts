@@ -3,7 +3,7 @@ import { DOOR_ARROW, UI_SHAPE_DIVISOR } from '@/data/ui-shapes';
 import { drawScene, type Draw2D, type DrawOptions, DARK_SCENE, LIGHT_SCENE } from './renderer';
 import { CELL_PX } from './camera';
 import type { CatalogEntry, Door, Plan, Shape } from '@/core/types';
-import { COUNTRY_DIVERTER } from '@/core/diverters';
+import { CARGO_DIVERTER, COUNTRY_DIVERTER } from '@/core/diverters';
 import { getCatalogue } from '@/data/catalogue';
 
 interface Call {
@@ -949,6 +949,134 @@ describe('doors', () => {
     expect(rectsIn(ctx, REJECT).length).toBeGreaterThan(0);
   });
 
+  it('keeps the trailer of a truck against the wall, inside the plain bay', () => {
+    for (const side of ['N', 'S', 'E', 'W'] as const) {
+      const plain = recorder();
+      drawScene(plain, options({ doors: [{ ...door, side }] }));
+      const [bx, by, bw, bh] = rectsIn(plain, DELIVERY)[0]!.args as number[];
+      const ctx = recorder();
+      drawScene(ctx, options({ doors: [{ ...door, side }], doorTrucks: true }));
+      const [x, y, w, h] = rectsIn(ctx, DELIVERY)[0]!.args as number[];
+      expect(w! * h!, side).toBeLessThan(bw! * bh!);
+      expect(x!, side).toBeGreaterThanOrEqual(bx!);
+      expect(y!, side).toBeGreaterThanOrEqual(by!);
+      expect(x! + w!, side).toBeLessThanOrEqual(bx! + bw!);
+      expect(y! + h!, side).toBeLessThanOrEqual(by! + bh!);
+      // The trailer's rear touches the wall: the edge of the bay on the building's side.
+      const atWall = { N: y! - by!, S: by! + bh! - y! - h!, E: x! - bx!, W: bx! + bw! - x! - w! }[side];
+      expect(atWall, side).toBeCloseTo(0, 5);
+    }
+  });
+
+  it('keeps every logo on the trailer, however many a door takes', () => {
+    const types = ['Road', 'Rail', 'Air', 'Sea'] as const;
+    const cargoIcons = new Map(types.map((type) => [type, `/${type}.png`]));
+    for (const side of ['N', 'S', 'E', 'W'] as const) {
+      for (let count = 1; count <= types.length; count++) {
+        const ctx = recorder();
+        const taken = { ...exportDoor, side, cargoTypes: types.slice(0, count) };
+        drawScene(ctx, options({ doors: [taken], cargoIcons, doorTrucks: true }));
+        const [x, y, w, h] = rectsIn(ctx, EXPORT)[0]!.args as number[];
+        const logos = ctx.calls.filter((c) => c.op === 'drawImage' && String(c.args[0]).startsWith('/'));
+        expect(logos, `${side} ${count}`).toHaveLength(count);
+        for (const logo of logos) {
+          const [lx, ly, lw, lh] = logo.args.slice(1) as number[];
+          expect(lx!).toBeGreaterThanOrEqual(x!);
+          expect(ly!).toBeGreaterThanOrEqual(y!);
+          expect(lx! + lw!).toBeLessThanOrEqual(x! + w!);
+          expect(ly! + lh!).toBeLessThanOrEqual(y! + h!);
+        }
+      }
+    }
+  });
+
+  it('keeps the pick chip of a truck off its logos, its flag and its opening', () => {
+    const types = ['Road', 'Rail', 'Air', 'Sea'] as const;
+    const cargoIcons = new Map(types.map((type) => [type, `/${type}.png`]));
+    for (const side of ['N', 'S', 'E', 'W'] as const) {
+      const cargo = types.map((_, i) => ({ ...exportDoor, side, cargoTypes: types.slice(0, i + 1) }));
+      const country: Door = { ...door, id: 'd5', kind: 'country-export', side };
+      for (const shown of [...cargo, country]) {
+        const ctx = recorder();
+        const plan = { ...options().plan, doorCountries: { d5: 'X' } };
+        const countryFlags = new Map([['X', '/flag.png']]);
+        drawScene(ctx, options({ plan, doors: [shown], cargoIcons, countryFlags, doorTrucks: true, doorChips: true }));
+        const at = ctx.calls.findIndex((c) => c.op === 'fillPath' && c.fill === DARK_SCENE.doorChip);
+        const [move, zoom] = [ctx.calls[at - 2]!, ctx.calls[at - 1]!];
+        expect([move.op, zoom.op]).toEqual(['translate', 'scale']);
+        const [left, top] = move.args as number[];
+        const unit = Number(zoom.args[0]);
+        // The chip's own size, 0.62 by 0.4 (drawPickChip).
+        const chip = { left: left!, top: top!, right: left! + 0.62 * unit, bottom: top! + 0.4 * unit };
+        const pictures = ctx.calls.filter((c) => c.op === 'drawImage' && String(c.args[0]).startsWith('/'));
+        expect(pictures).toHaveLength(shown === country ? 1 : shown.cargoTypes!.length);
+        const opening = ctx.calls.find((c) => c.op === 'fillRect' && c.fill === PORTAL)!.args;
+        for (const [x, y, w, h] of [...pictures.map((c) => c.args.slice(1)), opening] as number[][]) {
+          const apart = x! >= chip.right || x! + w! <= chip.left || y! >= chip.bottom || y! + h! <= chip.top;
+          expect(apart, `${side} ${shown.kind} ${pictures.length}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('draws trucks with the same few paths wherever the camera is', () => {
+    const paths = new Set<string>();
+    for (let step = 0; step < 50; step++) {
+      const ctx = recorder();
+      const camera = { x: step * 7.3, y: step * 3.1, zoom: 1 + step * 0.013 };
+      drawScene(ctx, options({ doors: [door, { ...door, id: 'd4', side: 'E' }], camera, doorTrucks: true }));
+      for (const c of ctx.calls) if (c.op === 'fillPath') paths.add(String(c.args[0]));
+    }
+    // Under the bodywork, cab, windscreen and headlights, whichever way a truck stands.
+    expect(paths.size).toBe(4);
+  });
+
+  it('draws menu chips, notes and screen outlines with the same few paths wherever the camera is', () => {
+    const paths = new Set<string>();
+    const diverter = {
+      id: 'c', objectId: CARGO_DIVERTER, warehouse: 'main' as const, floor: 0,
+      cell: { x: 2, y: 2 }, rotation: 0 as const, tier: 1,
+    };
+    const entry = getCatalogue().get(CARGO_DIVERTER)!;
+    const country: Door = { ...door, id: 'd5', kind: 'country-export' };
+    for (let step = 0; step < 50; step++) {
+      const ctx = recorder();
+      drawScene(ctx, options({
+        plan: { ...options().plan, placements: [diverter] },
+        catalogue: new Map([[CARGO_DIVERTER, entry]]),
+        doors: [country],
+        doorChips: true,
+        notes: [{ id: 'n', warehouse: 'main', floor: 0, cell: { x: 3, y: 4 }, text: 'x' }],
+        screenSlots: true,
+        selectedIds: ['c'],
+        camera: { x: step * 0.021, y: step * 0.013, zoom: 1 + step * 0.013 },
+      }));
+      const cursor = ctx.calls.filter((c) => c.op === 'strokePath' && c.stroke === DARK_SCENE.cursor);
+      const of = (fill: string) => ctx.calls.filter((c) => c.op === 'fillPath' && c.fill === fill);
+      expect([cursor.length > 0, of(DARK_SCENE.doorChip).length, of(DARK_SCENE.note).length]).toEqual([true, 1, 1]);
+      // The scale in force must not reach the lines: they stay 1 px wide on screen.
+      const onScreen = (stroke: Call) => {
+        const zoom = ctx.calls.slice(0, ctx.calls.indexOf(stroke)).filter((c) => c.op === 'scale').at(-1)!;
+        return stroke.lineWidthAtCall * Number(zoom.args[0]);
+      };
+      for (const line of cursor) expect(onScreen(line)).toBeCloseTo(1);
+      const chip = ctx.calls.findIndex((c) => c.op === 'fillPath' && c.fill === DARK_SCENE.doorChip);
+      expect(onScreen(ctx.calls[chip + 1]!)).toBeCloseTo(1);
+      for (const c of ctx.calls) if (c.op === 'fillPath' || c.op === 'strokePath') paths.add(String(c.args[0]));
+    }
+    // Chip, chevron, note, three strokes of the door's arrow, and an outline each way round.
+    expect(paths.size).toBeLessThanOrEqual(8);
+  });
+
+  it('rounds the ends of the reject cross, whether or not a menu chip was drawn first', () => {
+    for (const doors of [[rejectDoor], [{ ...door, kind: 'country-export' as const }, rejectDoor]]) {
+      const ctx = recorder();
+      drawScene(ctx, options({ doors, doorChips: true }));
+      const cross = ctx.calls.filter((c) => c.op === 'stroke' && c.cap === 'round');
+      expect(cross).toHaveLength(1);
+    }
+  });
+
   it('draws a 3-wide, 3-deep bay outside the wall the door sits in', () => {
     const ctx = recorder();
     drawScene(ctx, options({ doors: [door] })); // side 'N' = the +y/bottom edge
@@ -1750,9 +1878,9 @@ describe('notes left on the grid', () => {
     // A small corner mark, not a sticky square over the cell, so the conveyor beneath stays visible.
     const ctx = recorder();
     drawScene(ctx, options({ notes: [NOTE] }));
-    const drawn = ctx.calls.filter((c) => c.fill === DARK_SCENE.note);
+    const drawn = ctx.calls.filter((c) => c.op === 'fillPath' && c.fill === DARK_SCENE.note);
     expect(drawn.length).toBe(1);
-    expect(drawn[0]?.op).toBe('fillPath');
+    expect(ctx.calls.some((c) => c.op === 'fillRect' && c.fill === DARK_SCENE.note)).toBe(false);
     expect(ctx.calls.some((c) => c.op === 'fillText' && c.args[0] === 'rail here')).toBe(false);
   });
 

@@ -75,17 +75,17 @@ describe('build-shapes: parseSvg on the real files', () => {
     }
   });
 
-  it('normalises the two 1x3 (viewBox 12x36) objects to 3 cells tall', () => {
-    // Each 1x3 file's viewBox is 36 raw units (3 cells) tall. 'Convoyeur Pont.svg' also draws its
+  it('normalises 1x3 (viewBox 12x36) objects to 3 cells tall', () => {
+    // Each 1x3 file's viewBox is 36 raw units (3 cells) tall. 'Convoyeur Rapide.svg' also draws its
     // body with <rect>s (others use <path>), so its emitted rects are checked to span y 0..3.
-    for (const filename of ['Convoyeur Pont.svg', 'Convoyeur de Déviation en fonction du Type de Pays.svg']) {
+    for (const filename of ['Convoyeur Pont.svg', 'Convoyeur Rapide.svg', 'Convoyeur de Déviation en fonction du Type de Pays.svg']) {
       const svgText = readFileSync(join(shapesDir, filename), 'utf8');
       const viewBoxMatch = svgText.match(/viewBox="0 0 12 (\d+)"/);
       expect(Number(viewBoxMatch?.[1]) / DIVISOR, filename).toBe(3);
     }
 
-    const svgText = readFileSync(join(shapesDir, 'Convoyeur Pont.svg'), 'utf8');
-    const rects = parseSvg(svgText, 'Convoyeur Pont.svg')
+    const svgText = readFileSync(join(shapesDir, 'Convoyeur Rapide.svg'), 'utf8');
+    const rects = parseSvg(svgText, 'Convoyeur Rapide.svg')
       .filter((s): s is Extract<typeof s, { kind: 'rect' }> => s.kind === 'rect');
     expect(Math.min(...rects.map((r) => r.y))).toBe(0);
     expect(Math.max(...rects.map((r) => r.y + r.h))).toBeCloseTo(3, 5);
@@ -105,18 +105,18 @@ describe('build-shapes: parseSvg on the real files', () => {
     expect(Math.max(...rects.map((r) => r.y + r.h))).toBeCloseTo(1, 5);
   });
 
-  it('rotates a transformed <rect> (e.g. Convoyeur de Déchargement.svg) into a correct axis-aligned rect rather than dropping it', () => {
-    const filename = 'Convoyeur de Déchargement.svg';
+  it('rotates a transformed <rect> (e.g. Convoyeur Scanner (Poids).svg) into a correct axis-aligned rect rather than dropping it', () => {
+    const filename = 'Convoyeur Scanner (Poids).svg';
     const svgText = readFileSync(join(shapesDir, filename), 'utf8');
     const shapes = parseSvg(svgText, filename);
     const rects = shapes.filter((s): s is Extract<typeof s, { kind: 'rect' }> => s.kind === 'rect');
-    // Source: <rect x="10" y="11" width="8" height="11" transform="rotate(180 10 11)" fill="#D9D9D9"/>
-    // Rotating 180 degrees about (10,11) maps (18,22) to (2,0): box x:2 y:0 w:8 h:11, divided by 12.
-    const rotated = rects.find((r) => r.fill === '#D9D9D9');
+    // Source: <rect x="10" y="12" width="8" height="10" transform="rotate(180 10 12)" fill="#C6C7C5"/>
+    // Rotating 180 degrees about (10,12) maps (18,22) to (2,2): box x:2 y:2 w:8 h:10, divided by 12.
+    const rotated = rects.find((r) => r.fill === '#C6C7C5');
     expect(rotated?.x).toBeCloseTo(2 / 12, 5);
-    expect(rotated?.y).toBeCloseTo(0, 5);
+    expect(rotated?.y).toBeCloseTo(2 / 12, 5);
     expect(rotated?.w).toBeCloseTo(8 / 12, 5);
-    expect(rotated?.h).toBeCloseTo(11 / 12, 5);
+    expect(rotated?.h).toBeCloseTo(10 / 12, 5);
   });
 
   it('drops (with a warning, not silently) the embedded raster-icon rect in the scanner/diverter files', () => {

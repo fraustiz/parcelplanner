@@ -5,7 +5,7 @@ import { PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, X } fro
 import { decodePlan, planFromJson } from '@/core/serialize';
 import { parseSharedLocation } from '@/core/short-link';
 import { t } from '@/i18n';
-import { savedPanels, savedRealCountries, STORAGE_KEY, useEditor } from '@/store/editor';
+import { savedDoorTrucks, savedPanels, savedRealCountries, STORAGE_KEY, useEditor } from '@/store/editor';
 import GridCanvas from './GridCanvas';
 import Inspector from './Inspector';
 import OpenSourceNotice from './OpenSourceNotice';
@@ -38,8 +38,8 @@ export default function Editor() {
     // ThemeScript already set the theme on <html> before paint; this syncs the store.
     const applied = document.documentElement.dataset.theme;
     if (applied === 'light' || applied === 'dark') setTheme(applied);
-    // Read, not set through setRealCountries, so a visit that never chose writes nothing.
-    useEditor.setState({ realCountries: savedRealCountries(), panels: savedPanels() });
+    // Read, not set through their setters, so a visit that never chose writes nothing.
+    useEditor.setState({ realCountries: savedRealCountries(), doorTrucks: savedDoorTrucks(), panels: savedPanels() });
   }, [setTheme]);
 
   // A shared link wins over localStorage. Corrupt data is dropped rather than

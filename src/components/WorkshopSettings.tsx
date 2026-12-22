@@ -120,8 +120,8 @@ export default function WorkshopSettings() {
   const imports = doors.filter((d) => d.kind === 'delivery').length;
 
   return (
-    <details open className="mb-4 border-b border-[var(--line)] pb-3">
-      <summary className="cursor-pointer text-xs uppercase tracking-wide text-[var(--text-faint)]">
+    <details open className="mb-4 border-b border-[var(--line)] pb-3 phone:mb-1 phone:pb-1 tablet:mb-1 tablet:pb-1">
+      <summary className="cursor-pointer text-xs phone:py-3.5 tablet:py-3.5 uppercase tracking-wide text-[var(--text-faint)]">
         {t(locale, 'workshop.title')}
       </summary>
 

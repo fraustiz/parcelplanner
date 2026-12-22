@@ -122,6 +122,7 @@ export default function Share() {
   const floor = useEditor((s) => s.floor);
   const theme = useEditor((s) => s.theme);
   const realCountries = useEditor((s) => s.realCountries);
+  const doorTrucks = useEditor((s) => s.doorTrucks);
   const [state, setState] = useState<
     'idle' | 'busy' | 'reading' | 'copied' | 'refused' | 'too-big' | 'bad-file'
   >('idle');
@@ -275,7 +276,7 @@ export default function Share() {
       {plan.placements.length > 0 && (
         <button
           onClick={() => {
-            void exportImage(plan, floor, locale, theme === 'light' ? 'light' : 'dark', realCountries);
+            void exportImage(plan, floor, locale, theme === 'light' ? 'light' : 'dark', realCountries, doorTrucks);
           }}
           className={TEXT_BUTTON}
         >
