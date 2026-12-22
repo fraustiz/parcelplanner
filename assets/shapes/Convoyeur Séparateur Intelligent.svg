@@ -4,6 +4,11 @@
 <path d="M12 2A2 2 0 0 1 10 0H11A1 1 0 0 0 12 1Z" fill="#044ABE"/>
 <path d="M0 10A2 2 0 0 1 2 12H1A1 1 0 0 0 0 11Z" fill="#044ABE"/>
 <path d="M12 10A2 2 0 0 0 10 12H11A1 1 0 0 1 12 11Z" fill="#044ABE"/>
-<path d="M6 2A4 4 0 0 1 6 10A4 4 0 0 1 6 2Z" fill="#7BDCDB"/>
+<rect x="2" y="3" width="2" height="2" fill="#7BDCDB"/>
+<rect x="5" y="3" width="2" height="2" fill="#7BDCDB"/>
+<rect x="8" y="3" width="2" height="2" fill="#7BDCDB"/>
+<rect x="2" y="7" width="2" height="2" fill="#7BDCDB"/>
+<rect x="5" y="7" width="2" height="2" fill="#7BDCDB"/>
+<rect x="8" y="7" width="2" height="2" fill="#7BDCDB"/>
 <path d="M6 10V2M4.6 3.4L6 2M7.4 3.4L6 2M6 8.5C6 7 5.5 6 4 6H2M3.4 4.6L2 6M3.4 7.4L2 6M6 8.5C6 7 6.5 6 8 6H10M8.6 4.6L10 6M8.6 7.4L10 6" stroke="black" stroke-width="1.1" stroke-linecap="round"/>
 </svg>
