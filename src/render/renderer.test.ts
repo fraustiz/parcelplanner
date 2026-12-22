@@ -998,7 +998,7 @@ describe('doors', () => {
       drawScene(ctx, options({ doors: [door, { ...door, id: 'd4', side: 'E' }], camera, doorTrucks: true }));
       for (const c of ctx.calls) if (c.op === 'fillPath') paths.add(String(c.args[0]));
     }
-    // A cab and a windscreen, for a truck standing either way.
+    // Under the bodywork, cab, windscreen and headlights, whichever way a truck stands.
     expect(paths.size).toBe(4);
   });
 

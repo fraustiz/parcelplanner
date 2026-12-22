@@ -1,4 +1,6 @@
-import { doorTruck, type Rect, type Truck } from './door-truck';
+import {
+  placeTruck, TRUCK_CAB, TRUCK_LIGHTS, TRUCK_UNDER, TRUCK_WINDSCREEN, type TruckPlace,
+} from './door-truck';
 import {
   coveredCells, displayColumn, displayRow, isBuildable, rotatedFootprint, SIDE_STEP,
   warehouseDimensions, type WarehouseGeometry,
@@ -210,9 +212,10 @@ export const DARK_SCENE = {
   /** The pick-a-country chip on a country door, and the wash over a door under the pointer. */
   doorChip: '#ffffff',
   doorHover: 'rgba(255, 255, 255, 0.22)',
-  /** A truck door's wheels, mirrors and coupling, its windscreen, and the shade over its cab. */
+  /** A truck door's wheels, mirrors and chassis, its windscreen, its headlights, and the shade over its cab. */
   truckMetal: '#6a737d',
   truckGlass: '#1b2430',
+  truckLight: '#ffe9a8',
   truckShade: 'rgba(0, 0, 0, 0.22)',
   /** The box-selection marquee: the selection gold, with a faint fill. */
   marqueeFill: 'rgba(245, 198, 91, 0.12)',
@@ -278,6 +281,7 @@ export const LIGHT_SCENE: ScenePalette = {
   doorHover: 'rgba(255, 255, 255, 0.3)',
   truckMetal: '#4b545e',
   truckGlass: '#1b2430',
+  truckLight: '#ffe9a8',
   truckShade: 'rgba(0, 0, 0, 0.22)',
   marqueeFill: 'rgba(184, 121, 10, 0.14)',
   cursor: '#8a5626',
@@ -494,34 +498,24 @@ function drawDeadEnd(ctx: Draw2D, camera: Camera, size: number, cell: Cell, side
   ctx.stroke();
 }
 
-/**
- * Fills a rect with rounded corners, `radius` in cells. The path is written in cells, from the
- * rect's own corner: the canvas keeps every distinct path string (see path-cache.ts), so one
- * holding screen positions would add an entry on every frame of a pan.
- */
-function fillRounded(ctx: Draw2D, rect: Rect, radius: number, size: number): void {
-  const w = Number((rect.w / size).toFixed(3));
-  const h = Number((rect.h / size).toFixed(3));
-  const arc = `a${radius} ${radius} 0 0 1`;
-  ctx.save();
-  ctx.translate(rect.x, rect.y);
-  ctx.scale(size, size);
-  ctx.fillPath(`M${radius} 0H${w - radius}${arc} ${radius} ${radius}V${h - radius}${arc} ${-radius} ${radius}`
-    + `H${radius}${arc} ${-radius} ${-radius}V${radius}${arc} ${radius} ${-radius}Z`);
-  ctx.restore();
-}
-
 /** A door drawn as a truck: trailer and cab in the door's colour, the cab a shade darker. */
-function drawTruck(ctx: Draw2D, truck: Truck, colour: string, size: number): void {
-  ctx.fillStyle = colours.truckMetal;
-  for (const part of [...truck.wheels, ...truck.mirrors, truck.hitch]) ctx.fillRect(part.x, part.y, part.w, part.h);
+function drawTruck(ctx: Draw2D, { origin, turn, trailer }: TruckPlace, colour: string, size: number): void {
+  const fill = (path: string, style: string): void => {
+    ctx.fillStyle = style;
+    ctx.fillPath(path);
+  };
+  ctx.save();
+  ctx.translate(origin.x, origin.y);
+  ctx.rotate(turn);
+  ctx.scale(size, size);
+  fill(TRUCK_UNDER, colours.truckMetal);
+  fill(TRUCK_CAB, colour);
+  fill(TRUCK_CAB, colours.truckShade);
+  fill(TRUCK_WINDSCREEN, colours.truckGlass);
+  fill(TRUCK_LIGHTS, colours.truckLight);
+  ctx.restore();
   ctx.fillStyle = colour;
-  ctx.fillRect(truck.trailer.x, truck.trailer.y, truck.trailer.w, truck.trailer.h);
-  fillRounded(ctx, truck.cab, 0.18, size);
-  ctx.fillStyle = colours.truckShade;
-  fillRounded(ctx, truck.cab, 0.18, size);
-  ctx.fillStyle = colours.truckGlass;
-  fillRounded(ctx, truck.windscreen, 0.07, size);
+  ctx.fillRect(trailer.x, trailer.y, trailer.w, trailer.h);
 }
 
 /**
@@ -556,7 +550,7 @@ function drawDoors(
     // The bay first, so the portal paints over the seam where the two meet
     // rather than the other way round.
     const bay = doorBayRect(px, py, size, door.side);
-    const truck = doorTrucks ? doorTruck(bay, size, door.side) : undefined;
+    const truck = doorTrucks ? placeTruck(bay, size, door.side) : undefined;
     if (truck) {
       drawTruck(ctx, truck, colour, size);
     } else {
@@ -590,9 +584,10 @@ function drawDoors(
           : (door.cargoTypes ?? [])
             .map((type) => cargoIcons.get(type))
             .filter((path): path is string => path !== undefined);
-        // A trailer is narrower than the plain bay: three or four logos shrink to stay on it.
+        // A trailer is smaller than the plain bay: several logos shrink to stay on it, clear of the chip.
         const span = paths.length * DOOR_GLYPH_SCALE + (paths.length - 1) * DOOR_GLYPH_GAP;
-        const unit = truck ? Math.min(size, (Math.max(field.w, field.h) * 0.95) / span) : size;
+        const unit = truck && paths.length > 1
+          ? Math.min(size * 0.8, (Math.max(field.w, field.h) * 0.95) / span) : size;
         const centres = glyphCentres(field, unit, paths.length);
         const glyph = unit * DOOR_GLYPH_SCALE;
         paths.forEach((path, i) => {
@@ -602,7 +597,9 @@ function drawDoors(
         });
       }
       // A country or cargo door is set by clicking it: a drop-down chip says so.
-      if ((look === 'country' || look === 'export') && doorChips) drawPickChip(ctx, field, size);
+      if ((look === 'country' || look === 'export') && doorChips) {
+        drawPickChip(ctx, truck?.chip ?? field, truck ? size * 0.75 : size);
+      }
     }
 
     // The opening, with an arrow showing which way parcels travel.
