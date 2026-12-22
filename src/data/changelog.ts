@@ -28,7 +28,7 @@ export const RELEASES: Release[] = [
       fr: {
         title: 'Des convoyeurs et un logo redessinés',
         items: [
-          'Les bords des convoyeurs se suivent maintenant sans coupure, sauf à l\'entrée des scanners, qui n\'ont pas changé. Les virages sont arrondis, et les flèches des jonctions montrent les lignes qui se rejoignent.',
+          'Les bords des convoyeurs se suivent maintenant sans coupure, sauf au contact des scanners, qui n\'ont pas changé. Les virages sont arrondis, et les flèches des jonctions montrent les lignes qui se rejoignent.',
           'Le logo garde son P en convoyeur, net à toutes les tailles.',
           'Le colis de l\'accueil est redessiné lui aussi.',
           'Option expérimentale, dans la colonne de gauche de l\'éditeur : les portes prennent la forme de camions à quai.',
