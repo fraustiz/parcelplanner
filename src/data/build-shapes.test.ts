@@ -75,17 +75,17 @@ describe('build-shapes: parseSvg on the real files', () => {
     }
   });
 
-  it('normalises the two 1x3 (viewBox 12x36) objects to 3 cells tall', () => {
-    // Each 1x3 file's viewBox is 36 raw units (3 cells) tall. 'Convoyeur Pont.svg' also draws its
+  it('normalises 1x3 (viewBox 12x36) objects to 3 cells tall', () => {
+    // Each 1x3 file's viewBox is 36 raw units (3 cells) tall. 'Convoyeur Rapide.svg' also draws its
     // body with <rect>s (others use <path>), so its emitted rects are checked to span y 0..3.
-    for (const filename of ['Convoyeur Pont.svg', 'Convoyeur de Déviation en fonction du Type de Pays.svg']) {
+    for (const filename of ['Convoyeur Pont.svg', 'Convoyeur Rapide.svg', 'Convoyeur de Déviation en fonction du Type de Pays.svg']) {
       const svgText = readFileSync(join(shapesDir, filename), 'utf8');
       const viewBoxMatch = svgText.match(/viewBox="0 0 12 (\d+)"/);
       expect(Number(viewBoxMatch?.[1]) / DIVISOR, filename).toBe(3);
     }
 
-    const svgText = readFileSync(join(shapesDir, 'Convoyeur Pont.svg'), 'utf8');
-    const rects = parseSvg(svgText, 'Convoyeur Pont.svg')
+    const svgText = readFileSync(join(shapesDir, 'Convoyeur Rapide.svg'), 'utf8');
+    const rects = parseSvg(svgText, 'Convoyeur Rapide.svg')
       .filter((s): s is Extract<typeof s, { kind: 'rect' }> => s.kind === 'rect');
     expect(Math.min(...rects.map((r) => r.y))).toBe(0);
     expect(Math.max(...rects.map((r) => r.y + r.h))).toBeCloseTo(3, 5);
