@@ -3,7 +3,7 @@ import { DOOR_ARROW, UI_SHAPE_DIVISOR } from '@/data/ui-shapes';
 import { drawScene, type Draw2D, type DrawOptions, DARK_SCENE, LIGHT_SCENE } from './renderer';
 import { CELL_PX } from './camera';
 import type { CatalogEntry, Door, Plan, Shape } from '@/core/types';
-import { COUNTRY_DIVERTER } from '@/core/diverters';
+import { CARGO_DIVERTER, COUNTRY_DIVERTER } from '@/core/diverters';
 import { getCatalogue } from '@/data/catalogue';
 
 interface Call {
@@ -1001,10 +1001,13 @@ describe('doors', () => {
         const plan = { ...options().plan, doorCountries: { d5: 'X' } };
         const countryFlags = new Map([['X', '/flag.png']]);
         drawScene(ctx, options({ plan, doors: [shown], cargoIcons, countryFlags, doorTrucks: true, doorChips: true }));
-        const outline = ctx.calls.find((c) => c.op === 'fillPath' && c.fill === DARK_SCENE.doorChip)!;
-        const [mx, top, , r, right, , v] = String(outline.args[0])
-          .match(/^M(\S+) (\S+)H(\S+)A(\S+) \S+ 0 0 1 (\S+) (\S+)V([\d.]+)/)!.slice(1).map(Number) as number[];
-        const chip = { left: mx! - r!, top: top!, right: right!, bottom: v! + r! };
+        const at = ctx.calls.findIndex((c) => c.op === 'fillPath' && c.fill === DARK_SCENE.doorChip);
+        const [move, zoom] = [ctx.calls[at - 2]!, ctx.calls[at - 1]!];
+        expect([move.op, zoom.op]).toEqual(['translate', 'scale']);
+        const [left, top] = move.args as number[];
+        const unit = Number(zoom.args[0]);
+        // The chip's own size, 0.62 by 0.4 (drawPickChip).
+        const chip = { left: left!, top: top!, right: left! + 0.62 * unit, bottom: top! + 0.4 * unit };
         const pictures = ctx.calls.filter((c) => c.op === 'drawImage' && String(c.args[0]).startsWith('/'));
         expect(pictures).toHaveLength(shown === country ? 1 : shown.cargoTypes!.length);
         const opening = ctx.calls.find((c) => c.op === 'fillRect' && c.fill === PORTAL)!.args;
@@ -1026,6 +1029,35 @@ describe('doors', () => {
     }
     // Under the bodywork, cab, windscreen and headlights, whichever way a truck stands.
     expect(paths.size).toBe(4);
+  });
+
+  it('draws menu chips, notes and screen outlines with the same few paths wherever the camera is', () => {
+    const paths = new Set<string>();
+    const diverter = {
+      id: 'c', objectId: CARGO_DIVERTER, warehouse: 'main' as const, floor: 0,
+      cell: { x: 2, y: 2 }, rotation: 0 as const, tier: 1,
+    };
+    const entry = getCatalogue().get(CARGO_DIVERTER)!;
+    const country: Door = { ...door, id: 'd5', kind: 'country-export' };
+    for (let step = 0; step < 50; step++) {
+      const ctx = recorder();
+      drawScene(ctx, options({
+        plan: { ...options().plan, placements: [diverter] },
+        catalogue: new Map([[CARGO_DIVERTER, entry]]),
+        doors: [country],
+        doorChips: true,
+        notes: [{ id: 'n', warehouse: 'main', floor: 0, cell: { x: 3, y: 4 }, text: 'x' }],
+        screenSlots: true,
+        selectedIds: ['c'],
+        camera: { x: step * 0.021, y: step * 0.013, zoom: 1 + step * 0.013 },
+      }));
+      const cursor = ctx.calls.filter((c) => c.op === 'strokePath' && c.stroke === DARK_SCENE.cursor);
+      const of = (fill: string) => ctx.calls.filter((c) => c.op === 'fillPath' && c.fill === fill);
+      expect([cursor.length > 0, of(DARK_SCENE.doorChip).length, of(DARK_SCENE.note).length]).toEqual([true, 1, 1]);
+      for (const c of ctx.calls) if (c.op === 'fillPath' || c.op === 'strokePath') paths.add(String(c.args[0]));
+    }
+    // Chip, chevron, note, three strokes of the door's arrow, and an outline each way round.
+    expect(paths.size).toBeLessThanOrEqual(8);
   });
 
   it('draws a 3-wide, 3-deep bay outside the wall the door sits in', () => {
@@ -1829,9 +1861,9 @@ describe('notes left on the grid', () => {
     // A small corner mark, not a sticky square over the cell, so the conveyor beneath stays visible.
     const ctx = recorder();
     drawScene(ctx, options({ notes: [NOTE] }));
-    const drawn = ctx.calls.filter((c) => c.fill === DARK_SCENE.note);
+    const drawn = ctx.calls.filter((c) => c.op === 'fillPath' && c.fill === DARK_SCENE.note);
     expect(drawn.length).toBe(1);
-    expect(drawn[0]?.op).toBe('fillPath');
+    expect(ctx.calls.some((c) => c.op === 'fillRect' && c.fill === DARK_SCENE.note)).toBe(false);
     expect(ctx.calls.some((c) => c.op === 'fillText' && c.args[0] === 'rail here')).toBe(false);
   });
 

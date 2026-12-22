@@ -116,7 +116,7 @@ export default function Palette({ className = 'flex' }: { className?: string }) 
         <details
           key={group.category}
           data-category={group.category}
-          className="mb-4"
+          className="mb-4 phone:mb-0 tablet:mb-0"
           open={!folded.has(group.category)}
           onToggle={(event) => {
             const next = new Set(folded);
@@ -126,7 +126,7 @@ export default function Palette({ className = 'flex' }: { className?: string }) 
             rememberFolded(next);
           }}
         >
-          <summary className="mb-1 cursor-pointer text-xs uppercase tracking-wide text-[var(--text-faint)]">
+          <summary className="mb-1 cursor-pointer text-xs phone:mb-0 tablet:mb-0 phone:py-3.5 tablet:py-3.5 uppercase tracking-wide text-[var(--text-faint)]">
             {t(locale, `palette.category.${group.category}`)}
           </summary>
           <ul>

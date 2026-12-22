@@ -35,15 +35,15 @@ export default function Expansions() {
   if (tiers.length === 0) return null;
 
   return (
-    <details className="mb-4 border-b border-[var(--line)] pb-3">
-      <summary className="cursor-pointer text-xs uppercase tracking-wide text-[var(--text-faint)]">
+    <details className="mb-4 border-b border-[var(--line)] pb-3 phone:mb-1 phone:pb-1 tablet:mb-1 tablet:pb-1">
+      <summary className="cursor-pointer text-xs phone:py-3.5 tablet:py-3.5 uppercase tracking-wide text-[var(--text-faint)]">
         {t(locale, 'tiers.title')}
       </summary>
 
       <ul className="mt-2 space-y-0.5 text-sm">
         {tiers.map((tier) => (
           <li key={tier.tier}>
-            <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 hover:bg-[var(--panel)]">
+            <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 hover:bg-[var(--panel)] phone:min-h-11 tablet:min-h-11">
               <input
                 type="checkbox"
                 checked={owned.has(tier.tier)}

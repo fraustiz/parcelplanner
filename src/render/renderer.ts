@@ -617,31 +617,35 @@ function drawDoors(
   }
 }
 
+/** A box at the origin with corners rounded by `r`, in cells: drawn under a transform, never at
+ * a screen position, because the canvas keeps every distinct path string (path-cache.ts). */
+const roundedBox = (w: number, h: number, r: number): string =>
+  `M${r} 0H${w - r}A${r} ${r} 0 0 1 ${w} ${r}V${h - r}A${r} ${r} 0 0 1 ${w - r} ${h}H${r}A${r} ${r} 0 0 1 0 ${h - r}V${r}A${r} ${r} 0 0 1 ${r} 0Z`;
+
+/** The pick chip, in cells. */
+const CHIP_WIDTH = 0.62;
+const CHIP_INSET = 0.08;
+const CHIP_OUTLINE = roundedBox(CHIP_WIDTH, 0.4, 0.12);
+const CHIP_CHEVRON = 'M0.1868 0.1472L0.31 0.2704L0.4332 0.1472';
+
 /**
  * The small white chip with a chevron in a country door's far corner, the mark of a
  * drop-down, so the door reads as something to click. Kept clear of the centred flag.
  */
 function drawPickChip(ctx: Draw2D, field: { x: number; y: number; w: number; h: number }, size: number): void {
-  const w = size * 0.62;
-  const h = size * 0.4;
-  const inset = size * 0.08;
-  const x = field.x + field.w - w - inset;
-  const y = field.y + inset;
-  const r = h * 0.3;
-  const outline = `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
+  ctx.save();
+  ctx.translate(field.x + field.w - (CHIP_WIDTH + CHIP_INSET) * size, field.y + CHIP_INSET * size);
+  ctx.scale(size, size);
   ctx.fillStyle = colours.doorChip;
-  ctx.fillPath(outline);
+  ctx.fillPath(CHIP_OUTLINE);
   // White on the exit green is under 3:1, so a dark edge keeps the chip's shape readable.
   ctx.strokeStyle = colours.doorGlyph;
-  ctx.lineWidth = 1;
-  ctx.strokePath(outline);
-  const cx = x + w / 2;
-  const cy = y + h / 2;
-  const c = h * 0.22;
-  ctx.strokeStyle = colours.doorGlyph;
-  ctx.lineWidth = Math.max(1.5, size * 0.05);
+  ctx.lineWidth = 1 / size;
+  ctx.strokePath(CHIP_OUTLINE);
+  ctx.lineWidth = Math.max(1.5 / size, 0.05);
   ctx.lineCap = 'round';
-  ctx.strokePath(`M${cx - c * 1.4} ${cy - c * 0.6}L${cx} ${cy + c * 0.8}L${cx + c * 1.4} ${cy - c * 0.6}`);
+  ctx.strokePath(CHIP_CHEVRON);
+  ctx.restore();
 }
 
 /** The game's flags are 1000 x 600. */
@@ -741,16 +745,20 @@ function drawCargoScreen(
  * diverter, thick for the screen under the pointer.
  */
 function outlineScreen(ctx: Draw2D, camera: Camera, size: number, screen: DiverterScreen, strong: boolean): void {
-  const { x, y, w, h } = screenRect(camera, size, screen);
-  const r = Math.min(w, h) * 0.2;
-  const d = `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
+  const { x, y } = screenRect(camera, size, screen);
+  const { w, h } = screenBox(screen.cell, screen.side);
+  const outline = roundedBox(w, h, Math.min(w, h) * 0.2);
   const width = strong ? 2 : 1;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size, size);
   ctx.strokeStyle = colours.doorGlyph;
-  ctx.lineWidth = width + 2;
-  ctx.strokePath(d);
+  ctx.lineWidth = (width + 2) / size;
+  ctx.strokePath(outline);
   ctx.strokeStyle = colours.cursor;
-  ctx.lineWidth = width;
-  ctx.strokePath(d);
+  ctx.lineWidth = width / size;
+  ctx.strokePath(outline);
+  ctx.restore();
 }
 
 /** Below this on-screen cell size an icon would be a few pixels of noise, so it is skipped. */
@@ -1352,9 +1360,11 @@ export function drawScene(ctx: Draw2D, o: DrawOptions): void {
       // A folded corner in the top-right, drawn as a triangle so it reads as a
       // bookmark rather than as another object sitting in the cell.
       ctx.fillStyle = colours.note;
-      ctx.fillPath(
-        `M ${px + size - mark} ${py} L ${px + size} ${py} L ${px + size} ${py + mark} Z`,
-      );
+      ctx.save();
+      ctx.translate(px + size - mark, py);
+      ctx.scale(mark, mark);
+      ctx.fillPath('M0 0L1 0L1 1Z');
+      ctx.restore();
     }
   }
 
