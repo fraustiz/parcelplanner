@@ -23,6 +23,32 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    date: '2026-12-22',
+    text: {
+      fr: {
+        title: 'Des convoyeurs et un logo redessinés',
+        items: [
+          'Les bords des convoyeurs se suivent maintenant sans coupure d\'une case à l\'autre, et la flèche des virages est courbe.',
+          'Le logo garde son P en convoyeur, net à toutes les tailles.',
+        ],
+      },
+      en: {
+        title: 'Redrawn conveyors and logo',
+        items: [
+          'Conveyor edges now run from one cell to the next without a break, and corners have a curved arrow.',
+          'The logo is still a P made of conveyors, now sharp at every size.',
+        ],
+      },
+      de: {
+        title: 'Förderbänder und Logo neu gezeichnet',
+        items: [
+          'Die Ränder der Förderbänder laufen jetzt ohne Lücke von Feld zu Feld, und Kurven haben einen gebogenen Pfeil.',
+          'Das Logo bleibt ein P aus Förderbändern, jetzt scharf in jeder Größe.',
+        ],
+      },
+    },
+  },
+  {
     date: '2026-12-21',
     text: {
       fr: {

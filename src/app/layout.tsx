@@ -45,7 +45,7 @@ export const metadata = {
 
 /**
  * The favicon is `src/app/icon.png`, which the App Router picks up by name, so
- * `metadata` has no icon entry. The header uses a copy at /logo.png, since Next
+ * `metadata` has no icon entry. The header uses the drawing at /logo.svg, since Next
  * only treats the one in src/app/ as an icon.
  */
 /**

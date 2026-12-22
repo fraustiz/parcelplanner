@@ -105,18 +105,18 @@ describe('build-shapes: parseSvg on the real files', () => {
     expect(Math.max(...rects.map((r) => r.y + r.h))).toBeCloseTo(1, 5);
   });
 
-  it('rotates a transformed <rect> (e.g. Convoyeur de Déchargement.svg) into a correct axis-aligned rect rather than dropping it', () => {
-    const filename = 'Convoyeur de Déchargement.svg';
+  it('rotates a transformed <rect> (e.g. Convoyeur Scanner (Poids).svg) into a correct axis-aligned rect rather than dropping it', () => {
+    const filename = 'Convoyeur Scanner (Poids).svg';
     const svgText = readFileSync(join(shapesDir, filename), 'utf8');
     const shapes = parseSvg(svgText, filename);
     const rects = shapes.filter((s): s is Extract<typeof s, { kind: 'rect' }> => s.kind === 'rect');
-    // Source: <rect x="10" y="11" width="8" height="11" transform="rotate(180 10 11)" fill="#D9D9D9"/>
-    // Rotating 180 degrees about (10,11) maps (18,22) to (2,0): box x:2 y:0 w:8 h:11, divided by 12.
-    const rotated = rects.find((r) => r.fill === '#D9D9D9');
+    // Source: <rect x="10" y="12" width="8" height="10" transform="rotate(180 10 12)" fill="#C6C7C5"/>
+    // Rotating 180 degrees about (10,12) maps (18,22) to (2,2): box x:2 y:2 w:8 h:10, divided by 12.
+    const rotated = rects.find((r) => r.fill === '#C6C7C5');
     expect(rotated?.x).toBeCloseTo(2 / 12, 5);
-    expect(rotated?.y).toBeCloseTo(0, 5);
+    expect(rotated?.y).toBeCloseTo(2 / 12, 5);
     expect(rotated?.w).toBeCloseTo(8 / 12, 5);
-    expect(rotated?.h).toBeCloseTo(11 / 12, 5);
+    expect(rotated?.h).toBeCloseTo(10 / 12, 5);
   });
 
   it('drops (with a warning, not silently) the embedded raster-icon rect in the scanner/diverter files', () => {

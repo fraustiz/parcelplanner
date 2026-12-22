@@ -71,7 +71,7 @@ export default function TopBar() {
       <h1 className="shrink-0 font-bold phone-landscape:sr-only phone-landscape:focus-within:not-sr-only">
         <a href="/" className="flex items-center gap-2 rounded hover:text-[var(--text-strong)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="" width={20} height={20} className="h-5 w-5" />
+          <img src="/logo.svg" alt="" width={20} height={20} className="h-5 w-5" />
           {/* Only the logo shows on a phone; the name stays for screen readers. */}
           <span className="phone:sr-only">{t(locale, 'app.title')}</span>
         </a>
