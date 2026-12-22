@@ -968,6 +968,40 @@ describe('doors', () => {
     }
   });
 
+  it('keeps every logo on the trailer, however many a door takes', () => {
+    const types = ['Road', 'Rail', 'Air', 'Sea'] as const;
+    const cargoIcons = new Map(types.map((type) => [type, `/${type}.png`]));
+    for (const side of ['N', 'S', 'E', 'W'] as const) {
+      for (let count = 1; count <= types.length; count++) {
+        const ctx = recorder();
+        const taken = { ...exportDoor, side, cargoTypes: types.slice(0, count) };
+        drawScene(ctx, options({ doors: [taken], cargoIcons, doorTrucks: true }));
+        const [x, y, w, h] = rectsIn(ctx, EXPORT)[0]!.args as number[];
+        const logos = ctx.calls.filter((c) => c.op === 'drawImage' && String(c.args[0]).startsWith('/'));
+        expect(logos, `${side} ${count}`).toHaveLength(count);
+        for (const logo of logos) {
+          const [lx, ly, lw, lh] = logo.args.slice(1) as number[];
+          expect(lx!).toBeGreaterThanOrEqual(x!);
+          expect(ly!).toBeGreaterThanOrEqual(y!);
+          expect(lx! + lw!).toBeLessThanOrEqual(x! + w!);
+          expect(ly! + lh!).toBeLessThanOrEqual(y! + h!);
+        }
+      }
+    }
+  });
+
+  it('draws trucks with the same few paths wherever the camera is', () => {
+    const paths = new Set<string>();
+    for (let step = 0; step < 50; step++) {
+      const ctx = recorder();
+      const camera = { x: step * 7.3, y: step * 3.1, zoom: 1 + step * 0.013 };
+      drawScene(ctx, options({ doors: [door, { ...door, id: 'd4', side: 'E' }], camera, doorTrucks: true }));
+      for (const c of ctx.calls) if (c.op === 'fillPath') paths.add(String(c.args[0]));
+    }
+    // A cab and a windscreen, for a truck standing either way.
+    expect(paths.size).toBe(4);
+  });
+
   it('draws a 3-wide, 3-deep bay outside the wall the door sits in', () => {
     const ctx = recorder();
     drawScene(ctx, options({ doors: [door] })); // side 'N' = the +y/bottom edge

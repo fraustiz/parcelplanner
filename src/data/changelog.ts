@@ -28,7 +28,7 @@ export const RELEASES: Release[] = [
       fr: {
         title: 'Des convoyeurs et un logo redessinés',
         items: [
-          'Entre deux convoyeurs, les bords se suivent maintenant sans coupure. Les virages sont arrondis, et les flèches des jonctions montrent les lignes qui se rejoignent.',
+          'Les bords des convoyeurs se suivent maintenant sans coupure, sauf à l\'entrée des scanners, qui n\'ont pas changé. Les virages sont arrondis, et les flèches des jonctions montrent les lignes qui se rejoignent.',
           'Le logo garde son P en convoyeur, net à toutes les tailles.',
           'Le colis de l\'accueil est redessiné lui aussi.',
           'Option expérimentale, dans la colonne de gauche de l\'éditeur : les portes prennent la forme de camions à quai.',
@@ -37,7 +37,7 @@ export const RELEASES: Release[] = [
       en: {
         title: 'Redrawn conveyors and logo',
         items: [
-          'Edges now run from one conveyor to the next without a break. Corners are rounded, and the arrows on joiners show the lines merging.',
+          'Conveyor edges now run on without a break, except where they meet a scanner: those have not changed. Corners are rounded, and the arrows on joiners show the lines merging.',
           'The logo is still a P made of conveyors, now sharp at every size.',
           'The parcel on the home page is redrawn too.',
           'Experimental option, in the editor\'s left column: doors look like trucks backed up to the wall.',
@@ -46,7 +46,7 @@ export const RELEASES: Release[] = [
       de: {
         title: 'Förderbänder und Logo neu gezeichnet',
         items: [
-          'Die Ränder laufen jetzt ohne Lücke von einem Förderband zum nächsten. Kurven sind abgerundet, und die Pfeile der Joiner zeigen, wie die Linien zusammenlaufen.',
+          'Die Ränder der Förderbänder laufen jetzt ohne Lücke weiter, außer an den Scannern: Die sind unverändert. Kurven sind abgerundet, und die Pfeile der Joiner zeigen, wie die Linien zusammenlaufen.',
           'Das Logo bleibt ein P aus Förderbändern, jetzt scharf in jeder Größe.',
           'Auch das Paket auf der Startseite ist neu gezeichnet.',
           'Experimentelle Option in der linken Spalte des Editors: Tore sehen aus wie angedockte Lkws.',

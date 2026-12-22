@@ -494,11 +494,21 @@ function drawDeadEnd(ctx: Draw2D, camera: Camera, size: number, cell: Cell, side
   ctx.stroke();
 }
 
-/** The rounded outline of a rect, as SVG path data. */
-function roundedRect({ x, y, w, h }: Rect, r: number): string {
-  return `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}`
-    + `A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}`
-    + `V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
+/**
+ * Fills a rect with rounded corners, `radius` in cells. The path is written in cells, from the
+ * rect's own corner: the canvas keeps every distinct path string (see path-cache.ts), so one
+ * holding screen positions would add an entry on every frame of a pan.
+ */
+function fillRounded(ctx: Draw2D, rect: Rect, radius: number, size: number): void {
+  const w = Number((rect.w / size).toFixed(3));
+  const h = Number((rect.h / size).toFixed(3));
+  const arc = `a${radius} ${radius} 0 0 1`;
+  ctx.save();
+  ctx.translate(rect.x, rect.y);
+  ctx.scale(size, size);
+  ctx.fillPath(`M${radius} 0H${w - radius}${arc} ${radius} ${radius}V${h - radius}${arc} ${-radius} ${radius}`
+    + `H${radius}${arc} ${-radius} ${-radius}V${radius}${arc} ${radius} ${-radius}Z`);
+  ctx.restore();
 }
 
 /** A door drawn as a truck: trailer and cab in the door's colour, the cab a shade darker. */
@@ -507,12 +517,11 @@ function drawTruck(ctx: Draw2D, truck: Truck, colour: string, size: number): voi
   for (const part of [...truck.wheels, ...truck.mirrors, truck.hitch]) ctx.fillRect(part.x, part.y, part.w, part.h);
   ctx.fillStyle = colour;
   ctx.fillRect(truck.trailer.x, truck.trailer.y, truck.trailer.w, truck.trailer.h);
-  const cab = roundedRect(truck.cab, size * 0.18);
-  ctx.fillPath(cab);
+  fillRounded(ctx, truck.cab, 0.18, size);
   ctx.fillStyle = colours.truckShade;
-  ctx.fillPath(cab);
+  fillRounded(ctx, truck.cab, 0.18, size);
   ctx.fillStyle = colours.truckGlass;
-  ctx.fillPath(roundedRect(truck.windscreen, size * 0.07));
+  fillRounded(ctx, truck.windscreen, 0.07, size);
 }
 
 /**
@@ -581,8 +590,11 @@ function drawDoors(
           : (door.cargoTypes ?? [])
             .map((type) => cargoIcons.get(type))
             .filter((path): path is string => path !== undefined);
-        const centres = glyphCentres(field, size, paths.length);
-        const glyph = size * DOOR_GLYPH_SCALE;
+        // A trailer is narrower than the plain bay: three or four logos shrink to stay on it.
+        const span = paths.length * DOOR_GLYPH_SCALE + (paths.length - 1) * DOOR_GLYPH_GAP;
+        const unit = truck ? Math.min(size, (Math.max(field.w, field.h) * 0.95) / span) : size;
+        const centres = glyphCentres(field, unit, paths.length);
+        const glyph = unit * DOOR_GLYPH_SCALE;
         paths.forEach((path, i) => {
           const centre = centres[i];
           if (!centre) return;
