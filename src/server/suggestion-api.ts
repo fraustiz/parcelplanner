@@ -63,9 +63,10 @@ export async function handleSuggestion(
           // Backs up cleanSuggestion: the webhook must never notify anyone.
           allowed_mentions: { parse: [] },
         }),
+        signal: AbortSignal.timeout(5_000),
       });
     } catch {
-      // Discord is unreachable; the note is already filed on disk.
+      // Discord is unreachable or slow; the note is already filed on disk.
     }
   }
 

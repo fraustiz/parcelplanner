@@ -2,6 +2,7 @@ import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { formatMoney } from '@/i18n';
 import { isAdminKey } from '@/server/admin';
+import { callerOf } from '@/server/caller';
 import { adminLimiter, galleryLog, galleryStore, SUGGESTION_ADMIN_KEY } from '@/server/links';
 import type { ModeratedEntry } from '@/server/gallery-store';
 import Activity from './Activity';
@@ -18,8 +19,7 @@ export default async function GalleryAdminPage(
   { searchParams }: { searchParams: Promise<{ key?: string }> },
 ) {
   const { key } = await searchParams;
-  const caller = (await headers()).get('x-forwarded-for')?.split(',').at(-1)?.trim() ?? 'unknown';
-  if (!adminLimiter.allow(caller)) notFound();
+  if (!adminLimiter.allow(callerOf(await headers()))) notFound();
   if (!isAdminKey(key, SUGGESTION_ADMIN_KEY)) notFound();
 
   const all = await galleryStore.listForAdmin();

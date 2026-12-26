@@ -6,12 +6,14 @@ import { isFragmentPayload } from '@/core/short-link';
 import { SITE_URL } from '@/site';
 import { isAdminKey } from './admin';
 import type { Blocklist } from './blocklist';
+import { readTextCapped } from './body';
 import { callerOf } from './caller';
 import type { GalleryLog } from './gallery-log';
 import { AlreadyPublished, GalleryFull, type GalleryStore } from './gallery-store';
 import { LinkStoreFull, type LinkStore } from './link-store';
 import { summarise } from './plan-summary';
 import type { createRateLimiter } from './rate-limit';
+import { isCrossSite } from './same-origin';
 
 /**
  * The HTTP handlers behind /gallery, written against `Request`/`Response` so
@@ -22,14 +24,18 @@ type Limiter = ReturnType<typeof createRateLimiter>;
 
 const tooMany = () => new Response('too many requests', { status: 429, headers: { 'retry-after': '60' } });
 
-/** Bodies here are small JSON objects; anything bigger is refused before it is read. */
+/**
+ * Another site's page can post here through its visitors, one address each, which is what a vote
+ * or a report is counted by. Moderation needs no such check: its body carries the admin key.
+ */
+const crossSite = () => new Response('cross-site requests are not accepted', { status: 403 });
+
+/** In bytes. Bodies here are small JSON objects; reading stops at anything bigger. */
 const MAX_BODY = MAX_FRAGMENT_LENGTH + 2_000;
 
 async function readJson(request: Request): Promise<Record<string, unknown> | null> {
-  const declared = Number(request.headers.get('content-length'));
-  if (Number.isFinite(declared) && declared > MAX_BODY) return null;
-  const text = await request.text();
-  if (text.length > MAX_BODY) return null;
+  const text = await readTextCapped(request, MAX_BODY);
+  if (text === null) return null;
   try {
     const value: unknown = JSON.parse(text);
     return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;
@@ -91,6 +97,7 @@ export async function handlePublish(
 ): Promise<Response> {
   const caller = callerOf(request);
   if (!limiter.allow(caller)) return tooMany();
+  if (isCrossSite(request)) return crossSite();
 
   const body = await readJson(request);
   if (!body) return new Response('not a publication', { status: 400 });
@@ -164,10 +171,11 @@ export async function handleEntry(id: string, { gallery }: { gallery: GallerySto
   return Response.json(entry, { headers: { 'cache-control': 'no-store' } });
 }
 
-/** Shared by vote, copy and report: limited, and closed to listed VPN ranges. */
+/** Shared by vote, copy and report: limited, and closed to other sites and listed VPN ranges. */
 async function admit(request: Request, limiter: Limiter, blocklist?: Blocklist): Promise<Response | string> {
   const caller = callerOf(request);
   if (!limiter.allow(caller)) return tooMany();
+  if (isCrossSite(request)) return crossSite();
   if (blocklist && await blocklist.blocks(caller)) {
     // 403 with a reason the page can show: a VPN user should know why.
     return Response.json({ error: 'blocked-network' }, { status: 403 });
@@ -253,6 +261,7 @@ export async function handleWithdraw(
 ): Promise<Response> {
   const caller = callerOf(request);
   if (!limiter.allow(caller)) return tooMany();
+  if (isCrossSite(request)) return crossSite();
   const body = await readJson(request);
   if (!body || typeof body.token !== 'string') return new Response('a token is needed', { status: 400 });
 
@@ -285,18 +294,22 @@ export async function handleModerate(
   const caller = callerOf(request);
   if (limiter && !limiter.allow(caller)) return tooMany();
 
-  const form = await request.formData();
+  // An id, an action and the key, urlencoded: far under 1 KB. Read before the key is known to be
+  // right, so capped; anything larger is answered like a wrong key.
+  const text = await readTextCapped(request, 1024);
+  if (text === null) return new Response('no such page', { status: 404 });
+  const form = new URLSearchParams(text);
   const key = form.get('key');
-  if (typeof key !== 'string' || !isAdminKey(key, adminKey)) {
+  if (key === null || !isAdminKey(key, adminKey)) {
     return new Response('no such page', { status: 404 });
   }
 
   const id = form.get('id');
   const action = form.get('action');
   // Read first: `remove` deletes the entry, title included.
-  const entry = typeof id === 'string' ? await gallery.get(id) : null;
+  const entry = id === null ? null : await gallery.get(id);
   if (
-    typeof id !== 'string'
+    id === null
     || !entry
     || (action !== 'approved' && action !== 'hidden' && action !== 'pending' && action !== 'remove')
     || !(await gallery.moderate(id, action))

@@ -144,6 +144,19 @@ describe('forwarding a suggestion to Discord', () => {
     expect((await stored())[0]).toContain('Add a dark mode');
   });
 
+  it('does not make the sender wait on a Discord that never answers', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => AbortSignal.abort());
+    // Like the real fetch: settles only when its signal gives up.
+    const send: typeof fetch = (_, init) => new Promise((_resolve, reject) => {
+      if (init?.signal?.aborted) reject(new Error('aborted'));
+    });
+    const response = await handleSuggestion(
+      post('Add a dark mode'), { book, limiter: open(), webhook, fetch: send },
+    );
+    expect(response.status).toBe(200);
+    expect(timeout.mock.calls[0]![0]).toBeLessThanOrEqual(5_000);
+  });
+
   it('works with no webhook configured at all', async () => {
     const response = await handleSuggestion(post('Add a dark mode'), { book, limiter: open() });
     expect(response.status).toBe(200);

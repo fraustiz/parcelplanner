@@ -53,10 +53,8 @@ async function publish(over: Record<string, unknown> = {}) {
 }
 
 async function moderate(id: string, action: string, key = ADMIN_KEY) {
-  const form = new FormData();
-  form.set('key', key);
-  form.set('id', id);
-  form.set('action', action);
+  // Urlencoded, like the admin page's plain forms.
+  const form = new URLSearchParams({ key, id, action });
   return handleModerate(
     new Request('http://localhost/api/gallery/moderate', { method: 'POST', body: form }),
     { gallery, adminKey: ADMIN_KEY },
@@ -201,6 +199,80 @@ describe('voting, copying and reporting', () => {
   });
 });
 
+describe('requests sent by another site’s page', () => {
+  /** What a browser adds when a page on another site makes its visitor post here. */
+  const from = (site: string, body: unknown) => {
+    const request = json('', body);
+    request.headers.set('sec-fetch-site', site);
+    return request;
+  };
+
+  it('are refused for every action, and change nothing', async () => {
+    const { id, token } = await published();
+    const before = await gallery.listForAdmin();
+    const options = { gallery, limiter: open() };
+    const payload = await encodePlan({ ...plan, placements: [{ ...plan.placements[0], cell: { x: 3, y: 3 } }] });
+
+    for (const response of [
+      await handlePublish(from('cross-site', { payload, title: 'Forced' }), { ...options, links }),
+      await handleVote(id, from('cross-site', { on: true }), options),
+      await handleCopy(id, from('cross-site', {}), options),
+      await handleReport(id, from('cross-site', { reason: 'spam' }), options),
+      await handleWithdraw(id, from('cross-site', { token }), options),
+    ]) expect(response.status).toBe(403);
+
+    expect(await gallery.listForAdmin()).toEqual(before);
+  });
+
+  it('are told apart from this app’s own', async () => {
+    const { id } = await published();
+    const response = await handleVote(id, from('same-origin', { on: true }), { gallery, limiter: open() });
+    expect(response.status).toBe(200);
+  });
+});
+
+describe('oversized bodies', () => {
+  /** A chunked body that never ends, and how much of it was asked for. */
+  function endless() {
+    const read = { chunks: 0 };
+    const request = new Request('http://localhost/', {
+      method: 'POST',
+      body: new ReadableStream<Uint8Array>({
+        pull(controller) {
+          // Fails the test instead of hanging it when nothing stops the reading.
+          if (++read.chunks > 1000) controller.error(new Error('read without a limit'));
+          else controller.enqueue(new Uint8Array(1024).fill(65));
+        },
+      }),
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      duplex: 'half',
+    } as RequestInit);
+    return { request, read };
+  }
+
+  it('stops reading an action’s body soon after the limit', async () => {
+    const { id } = await published();
+    const { request, read } = endless();
+    expect((await handleVote(id, request, { gallery, limiter: open() })).status).toBe(400);
+    expect(read.chunks).toBeLessThan(20);
+  });
+
+  it('stops reading a moderation body before knowing whether the key is right', async () => {
+    const { request, read } = endless();
+    expect((await handleModerate(request, { gallery, adminKey: ADMIN_KEY })).status).toBe(404);
+    expect(read.chunks).toBeLessThan(5);
+  });
+
+  it('still takes the longest layout with the longest accented text', async () => {
+    // The limit counts bytes, and an accented or Japanese letter takes several.
+    const response = await handlePublish(json('/api/gallery', {
+      payload: 'A'.repeat(8000), title: '倉'.repeat(60), description: '倉'.repeat(280),
+    }), { gallery, links, limiter: open() });
+    // Not a real plan, so refused, but for that and not for its size.
+    expect(await response.text()).toBe('not a readable plan');
+  });
+});
+
 describe('the author and the admin', () => {
   it('lets the author withdraw with the token', async () => {
     const { id, token } = await published();
@@ -280,10 +352,7 @@ describe('the activity log', () => {
   }
 
   const act = (id: string, action: string, key = ADMIN_KEY) => {
-    const form = new FormData();
-    form.set('key', key);
-    form.set('id', id);
-    form.set('action', action);
+    const form = new URLSearchParams({ key, id, action });
     return handleModerate(new Request('http://localhost/api/gallery/moderate', {
       method: 'POST', body: form, headers: { 'x-forwarded-for': '9.9.9.9' },
     }), { gallery, adminKey: ADMIN_KEY, log });
