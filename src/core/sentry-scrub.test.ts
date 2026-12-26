@@ -1,13 +1,44 @@
 import { describe, it, expect } from 'vitest';
 import type { ErrorEvent } from '@sentry/nextjs';
 import {
-  browserOptions, scrubBrowserError, scrubFragments, scrubTransaction, sharedOptions, type TransactionEvent,
+  browserOptions, scrubBrowserError, scrubFragments, scrubSpan, scrubTransaction, serverOptions, sharedOptions,
+  type TransactionEvent,
 } from '../../sentry.shared';
 
 describe('keeping plans and keys out of what goes to Sentry', () => {
   it('scrubs transactions too, not only errors', () => {
     expect(sharedOptions.beforeSendTransaction).toBe(scrubTransaction);
     expect(sharedOptions.beforeSend).toBe(scrubFragments);
+  });
+
+  it('sends traces whole, the only kind the SDK hands to beforeSendTransaction', () => {
+    expect(sharedOptions.traceLifecycle).toBe('static');
+    expect(browserOptions.traceLifecycle).toBe('static');
+  });
+
+  it('scrubs a span sent on its own, which never goes through beforeSendTransaction', () => {
+    // The browser sends a slow interaction this way, named after what was clicked.
+    expect(browserOptions.beforeSendSpan).toBe(scrubSpan);
+    const sent = scrubSpan({
+      trace_id: 't', span_id: 'u', start_timestamp: 0, status: 'ok',
+      description: 'a[href="/s/abc123"]',
+      data: {
+        'sentry.segment.name': '/s/abc123',
+        'url.full': 'https://parcelplanner.app/gallery/admin?key=ADMINKEY',
+        'user_agent.original': 'Mozilla/5.0',
+      },
+    });
+    expect(JSON.stringify(sent)).not.toMatch(/abc123|ADMINKEY|Mozilla/);
+  });
+
+  it('does not say which page a visitor came from', () => {
+    // On the server, the SDK makes the Referer header the url of the trace.
+    const trace: TransactionEvent = {
+      type: 'transaction', transaction: 'GET /gallery', request: { method: 'GET', url: 'https://forum.example/thread/42' },
+    };
+    const sent = serverOptions.beforeSendTransaction(trace, {});
+    expect(JSON.stringify(sent)).not.toContain('forum.example');
+    expect(sent.transaction).toBe('GET /gallery');
   });
 
   it('takes a shared plan off a page-load trace', () => {
@@ -25,7 +56,7 @@ describe('keeping plans and keys out of what goes to Sentry', () => {
       type: 'transaction',
       contexts: { trace: { trace_id: 't', span_id: 's', data: { 'url.path': '/s/abc123' } } },
       spans: [{
-        trace_id: 't', span_id: 'u', start_timestamp: 0,
+        trace_id: 't', span_id: 'u', start_timestamp: 0, status: 'ok',
         description: 'GET /api/link/abc123',
         data: { 'http.url': url, 'url.full': url, 'http.request.method': 'GET', 'http.response.status_code': 200 },
       }],
@@ -41,7 +72,7 @@ describe('keeping plans and keys out of what goes to Sentry', () => {
     const trace: TransactionEvent = {
       type: 'transaction',
       spans: [{
-        trace_id: 't', span_id: 'u', start_timestamp: 0,
+        trace_id: 't', span_id: 'u', start_timestamp: 0, status: 'ok',
         data: { 'browser.script.invoker': 'IMG[src=/s/abc123/opengraph-image].onload', url: '/editor#p=plan' },
       }],
     };
@@ -63,8 +94,11 @@ describe('keeping plans and keys out of what goes to Sentry', () => {
   });
 
   it('never collects request headers, which hold the visitor\'s address, nor cookies', () => {
-    // Any dataCollection object switches the SDK to defaults that send them all.
-    expect(sharedOptions.dataCollection).toEqual({ userInfo: false, cookies: false, httpHeaders: { request: false } });
+    // Whatever is left out is collected.
+    expect(sharedOptions.dataCollection).toMatchObject({
+      userInfo: false, cookies: false, httpHeaders: { request: false, response: false },
+      httpBodies: [], urlQueryParams: false, stackFrameVariables: false,
+    });
     expect(browserOptions.dataCollection).toEqual(sharedOptions.dataCollection);
   });
 
@@ -76,7 +110,7 @@ describe('keeping plans and keys out of what goes to Sentry', () => {
       contexts: { trace: { trace_id: 't', span_id: 's', data: { 'http.target': '/gallery/admin?a=1&key=ADMINKEY' } } },
       breadcrumbs: [{ data: { url: webhook } }],
       spans: [{
-        trace_id: 't', span_id: 'u', start_timestamp: 0,
+        trace_id: 't', span_id: 'u', start_timestamp: 0, status: 'ok',
         description: `POST ${webhook}`,
         data: { 'url.full': webhook, 'url.path': '/api/v10/webhooks/123/web-hook_TOKEN' },
       }],
@@ -90,7 +124,7 @@ describe('keeping plans and keys out of what goes to Sentry', () => {
   it('leaves other span names alone', () => {
     const trace: TransactionEvent = {
       type: 'transaction',
-      spans: [{ trace_id: 't', span_id: 'u', start_timestamp: 0, description: 'button#share > svg', data: {} }],
+      spans: [{ trace_id: 't', span_id: 'u', start_timestamp: 0, status: 'ok', description: 'button#share > svg', data: {} }],
     };
     expect(scrubTransaction(trace, {}).spans?.[0].description).toBe('button#share > svg');
   });
