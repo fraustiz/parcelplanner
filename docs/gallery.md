@@ -16,8 +16,9 @@ their editor, or report it. There are no accounts anywhere in this.
 The HMAC secret is generated on first use at `<data>/gallery/secret`. Losing it
 does not lose votes, only the memory of who voted, so a person could vote again.
 
-An address is an imperfect identity: a whole office or a mobile carrier's CGNAT
-can share one, and a person can change theirs. That is accepted. The admin page
+An address is an imperfect identity: a whole office, a relay service or a mobile
+carrier's CGNAT can share one, and a person can change theirs, or hold several
+IPv6 networks when their provider hands out more than a /64. That is accepted. The admin page
 can hide anything that was gamed.
 
 ## Moderation

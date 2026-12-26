@@ -140,7 +140,10 @@ function parseAddress(text: string): { value: bigint; bits: 32 | 128 } | null {
   if (halves.length === 1 ? missing !== 0 : missing < 1) return null;
   const all = [...head, ...Array<string>(halves.length === 2 ? missing : 0).fill('0'), ...tail];
   if (!all.every((g) => /^[0-9a-f]{1,4}$/i.test(g))) return null;
-  return { value: all.reduce((acc, g) => (acc << 16n) | BigInt(parseInt(g, 16)), 0n), bits: 128 };
+  const value = all.reduce((acc, g) => (acc << 16n) | BigInt(parseInt(g, 16)), 0n);
+  // The same mapped address, written in hexadecimal.
+  if (value >> 32n === 0xffffn) return { value: value & 0xffffffffn, bits: 32 };
+  return { value, bits: 128 };
 }
 
 /**
@@ -150,7 +153,7 @@ function parseAddress(text: string): { value: bigint; bits: 32 | 128 } | null {
 export function networkOf(address: string): string {
   const parsed = parseAddress(address);
   if (!parsed) return address;
-  if (parsed.bits === 32) return address.trim().replace(/^.*:/, '');
+  if (parsed.bits === 32) return [24n, 16n, 8n, 0n].map((shift) => (parsed.value >> shift) & 255n).join('.');
   return `${(parsed.value >> 64n).toString(16)}::/64`;
 }
 

@@ -80,6 +80,8 @@ describe('the network an address counts for', () => {
   it('is the address itself in IPv4, so votes already counted stay known', () => {
     expect(networkOf('203.0.113.9')).toBe('203.0.113.9');
     expect(networkOf('::ffff:203.0.113.9')).toBe('203.0.113.9');
+    // The same address in hexadecimal: every IPv4 visitor would share one /64 otherwise.
+    expect(networkOf('::ffff:cb00:7109')).toBe('203.0.113.9');
   });
 
   it('leaves what is not an address alone', () => {
