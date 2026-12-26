@@ -10,3 +10,6 @@ NIXPACKS_NODE_VERSION = "22"
 
 [phases.setup]
 nixpkgsArchive = "02c2b5b48355961ddce5bb2b7d5dd1a56449ed65" # nixos-26.05, 2026-12-02
+
+[start]
+cmd = "sh scripts/start-container.sh"
