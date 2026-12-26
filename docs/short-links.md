@@ -42,6 +42,10 @@ In Dokploy, on the application: **Advanced → Volumes → Add**, mount path
 `/app/.data`, then redeploy. Or set `PARCELPLANNER_LINK_DIR` to wherever the
 volume is mounted.
 
+The server runs without root rights (`scripts/start-container.sh`), which hands
+it the directories named by the `PARCELPLANNER_*_DIR` variables at every start.
+A directory it finds any other way must be writable by user 10001.
+
 Back that volume up like any other data. A hundred thousand layouts is about
 30 MB, so a copy of the whole directory is a cheap backup.
 
