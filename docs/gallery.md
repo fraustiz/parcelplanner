@@ -9,7 +9,7 @@ their editor, or report it. There are no accounts anywhere in this.
 | Need | Answer |
 |---|---|
 | An author withdraws their layout | Publishing returns a random token, kept in the author's `localStorage` (`parcelplanner.gallery.mine`). The server keeps only its SHA-256. Clearing the browser loses the right to withdraw, never the layout. |
-| One vote per person | A vote is stored as `HMAC(secret, "vote", entry id, address)`, cut to 64 bits. The same address cannot vote twice for one entry. A vote or a copy never stores the address, and the hashes of one person on two entries cannot be linked. |
+| One vote per person | A vote is stored as `HMAC(secret, "vote", entry id, address)`, cut to 64 bits. The same address cannot vote twice for one entry. In IPv6 the address counts by its /64 network, since one home holds a whole /64. A vote or a copy never stores the address, and the hashes of one person on two entries cannot be linked. |
 | A signal harder to fake than a click | A **copy** is counted when someone opens the layout in their editor from the gallery, once per address, with the same hashing. A copy weighs two votes (`COPY_WEIGHT`). |
 | Ranking | *Trending*: points decayed by age, `(points + 1) / (hours + 2)^1.5`. *All time*: points. *Newest*: date. See `src/core/gallery.ts`. |
 
