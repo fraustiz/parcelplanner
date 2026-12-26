@@ -12,6 +12,7 @@ import {
 import { createGalleryLog, type GalleryLog } from './gallery-log';
 import { createGalleryStore, REPORTS_TO_HIDE, type GalleryStore } from './gallery-store';
 import { createLinkStore, type LinkStore } from './link-store';
+import { adminLimiter } from './links';
 import { createRateLimiter } from './rate-limit';
 
 let directory: string;
@@ -330,6 +331,14 @@ describe('the author and the admin', () => {
     expect(response.status).toBe(204);
     expect(timeout.mock.calls[0][0]).toBeLessThanOrEqual(5_000);
     timeout.mockRestore();
+  });
+
+  it('leaves the admin room to work through a queue', () => {
+    // Every click counts twice: the form, then the page it comes back to.
+    for (let click = 0; click < 25; click++) {
+      expect(adminLimiter.allow('203.0.113.200')).toBe(true);
+      expect(adminLimiter.allow('203.0.113.200')).toBe(true);
+    }
   });
 
   it('answers 404 to moderation without the key', async () => {
