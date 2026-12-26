@@ -35,7 +35,7 @@ export interface GalleryLog {
 
 /**
  * Days an address is kept, the current one included. Players are told 60 days at
- * most, which also covers the 30 nightly backups of the volume, with a margin for
+ * most, which also covers the 14 nightly backups of the volume, with a margin for
  * nights without one. Raising this means changing that text.
  */
 export const LOG_DAYS = 21;

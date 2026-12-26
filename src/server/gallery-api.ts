@@ -8,6 +8,7 @@ import { isAdminKey } from './admin';
 import type { Blocklist } from './blocklist';
 import { readTextCapped } from './body';
 import { callerOf } from './caller';
+import { announce, inertLine } from './discord';
 import type { GalleryLog } from './gallery-log';
 import { AlreadyPublished, GalleryFull, type GalleryStore } from './gallery-store';
 import { LinkStoreFull, type LinkStore } from './link-store';
@@ -44,21 +45,6 @@ async function readJson(request: Request): Promise<Record<string, unknown> | nul
   }
 }
 
-/** Tells Discord, when a webhook is set. Never fails the request, nor holds it more than five seconds. */
-async function announce(webhook: string | undefined, send: typeof fetch, content: string) {
-  if (!webhook) return;
-  try {
-    await send(webhook, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
-      signal: AbortSignal.timeout(5_000),
-    });
-  } catch {
-    // Discord is unreachable or slow; what it would have announced is done all the same.
-  }
-}
-
 /**
  * A page of the public site. Not built from `request.url`: behind the proxy the
  * server sees itself as localhost:3000, and that is what Discord would get.
@@ -77,9 +63,6 @@ function reviewLink(adminKey: string | undefined, entryId: string): string {
   url.hash = `entry-${entryId}`;
   return `\nReview: <${url}>`;
 }
-
-/** A title quoted into a Discord message, with mass pings and markdown links defused. */
-const quoted = (text: string) => text.replace(/@/g, '@​').replace(/[[\]()`*_~|>]/g, '');
 
 export async function handlePublish(
   request: Request,
@@ -147,7 +130,7 @@ export async function handlePublish(
   await announce(
     webhook,
     send,
-    `**Layout waiting for review**\n${quoted(title)}\n${siteLink(`/s/${created.entry.linkId}`)}${reviewLink(adminKey, created.entry.id)}`,
+    `**Layout waiting for review**\n${inertLine(title)}\n${siteLink(`/s/${created.entry.linkId}`)}${reviewLink(adminKey, created.entry.id)}`,
   );
 
   return Response.json({ id: created.entry.id, token: created.token, status: created.entry.status });
@@ -242,7 +225,7 @@ export async function handleReport(
     await announce(
       webhook,
       send,
-      `**Layout taken out of the gallery after reports**\n${quoted(result.entry.title)}\n${siteLink(`/s/${result.entry.linkId}`)}${reviewLink(adminKey, result.entry.id)}`,
+      `**Layout taken out of the gallery after reports**\n${inertLine(result.entry.title)}\n${siteLink(`/s/${result.entry.linkId}`)}${reviewLink(adminKey, result.entry.id)}`,
     );
   }
   return new Response(null, { status: 204 });
@@ -273,7 +256,7 @@ export async function handleWithdraw(
   await announce(
     webhook,
     send,
-    `**Layout withdrawn by its author**\n${quoted(entry.title)}\n${siteLink(`/s/${entry.linkId}`)}`,
+    `**Layout withdrawn by its author**\n${inertLine(entry.title)}\n${siteLink(`/s/${entry.linkId}`)}`,
   );
   return new Response(null, { status: 204 });
 }
