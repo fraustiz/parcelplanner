@@ -44,6 +44,11 @@ describe('publishing to the gallery', () => {
     expect(readMine()).toEqual([]);
   });
 
+  it('says the address is recorded, before anything is sent', () => {
+    render(<Publish onClose={() => {}} />);
+    expect(screen.getByText(/IP address is recorded.*within 60 days/)).toBeTruthy();
+  });
+
   it('cannot be sent without a title', () => {
     render(<Publish onClose={() => {}} />);
     expect((screen.getByRole('button', { name: 'Publish' }) as HTMLButtonElement).disabled).toBe(true);
