@@ -31,8 +31,11 @@ export const linkReadLimiter = processShared('linkReadLimiter', () => createRate
 /** Thirty preview cards drawn a minute per address: an unfurler asks once, a loop asks forever. */
 export const cardLimiter = processShared('cardLimiter', () => createRateLimiter({ limit: 30, windowMs: 60_000 }));
 
-/** Twenty admin attempts a minute per address, successes included. */
-export const adminLimiter = processShared('adminLimiter', () => createRateLimiter({ limit: 20, windowMs: 60_000 }));
+/**
+ * Sixty admin requests a minute per address, successes included. A click in the queue costs two,
+ * the form and the page it comes back to. Far too few to guess a key of 16 characters or more.
+ */
+export const adminLimiter = processShared('adminLimiter', () => createRateLimiter({ limit: 60, windowMs: 60_000 }));
 
 /** Thirty shares a minute per address: far above ordinary use, far below filling a disk. */
 export const linkLimiter = processShared('linkLimiter', () => createRateLimiter({ limit: 30, windowMs: 60_000 }));

@@ -64,6 +64,20 @@ describe('voting', () => {
     expect((await store.get(id))?.votes).toBe(1);
   });
 
+  it('counts one person moving about their IPv6 network once', async () => {
+    const { store, id } = await approvedEntry();
+    await store.vote(id, '2001:db8:1:2::1', true);
+    const again = await store.vote(id, '2001:db8:1:2::2', true);
+    expect(again?.entry.votes).toBe(1);
+    expect(await store.hasVoted(id, '2001:db8:1:2::3')).toBe(true);
+
+    // Nor can they take a layout down alone.
+    for (let i = 0; i < REPORTS_TO_HIDE; i++) {
+      await store.report(id, `2001:db8:1:2::${i}`, { reason: 'spam', note: '' }, new Date());
+    }
+    expect((await store.get(id))?.status).toBe('approved');
+  });
+
   it('keeps no address on disk', async () => {
     const { store, id } = await approvedEntry();
     await store.vote(id, '203.0.113.77', true);

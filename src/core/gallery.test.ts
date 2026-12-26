@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  addressInRanges, cleanDescription, cleanTitle, parseRange, parseRangeList, pointsOf,
+  addressInRanges, cleanDescription, cleanTitle, networkOf, parseRange, parseRangeList, pointsOf,
   sortEntries, trendingScore, type GalleryEntry,
 } from './gallery';
 
@@ -67,5 +67,24 @@ describe('address ranges', () => {
     expect(parseRange('10.0.0.0/33')).toBeNull();
     expect(parseRange('1::2::3')).toBeNull();
     expect(addressInRanges('unknown', parseRangeList('0.0.0.0/0'))).toBe(false);
+  });
+});
+
+describe('the network an address counts for', () => {
+  it('is the /64 of an IPv6 address, however it is written', () => {
+    const network = networkOf('2001:db8:1:2::1');
+    expect(networkOf('2001:0DB8:0001:0002:ffff:0:0:9')).toBe(network);
+    expect(networkOf('2001:db8:1:3::1')).not.toBe(network);
+  });
+
+  it('is the address itself in IPv4, so votes already counted stay known', () => {
+    expect(networkOf('203.0.113.9')).toBe('203.0.113.9');
+    expect(networkOf('::ffff:203.0.113.9')).toBe('203.0.113.9');
+    // The same address in hexadecimal: every IPv4 visitor would share one /64 otherwise.
+    expect(networkOf('::ffff:cb00:7109')).toBe('203.0.113.9');
+  });
+
+  it('leaves what is not an address alone', () => {
+    expect(networkOf('unknown')).toBe('unknown');
   });
 });
