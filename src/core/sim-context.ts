@@ -5,6 +5,7 @@ import type { Branch, SimContext, Walk } from '@/core/live-sim';
 import { appliedSticker, drawLabels, sortingPort, type ParcelLabels } from '@/core/parcel-labels';
 import { loadSeconds, scanSeconds, secondsPerCell, SPLITTER_RETRY_SECONDS, UNLOAD_SECONDS } from '@/core/sim-timing';
 import { entryPoints, inboundIndexOf, onwardOf, outLinks, parcelPath, portIndexOf, routeSteps, storePullers, type RouteStep } from '@/core/simulate';
+import { isTestSink } from '@/core/test-sink';
 import type { CatalogEntry, Door, Plan } from '@/core/types';
 import { COUNTRIES } from '@/data/countries';
 import { DOOR_TIMER_SECONDS, EXPORT_DOOR_SHUT_SECONDS, EXPORT_TRUCK_PARCELS, PARCELS_PER_TRUCK } from '@/data/deliveries';
@@ -65,9 +66,12 @@ export function simLayoutOf(plan: Plan, catalogue: Catalogue, doors: readonly Do
   // A rack keeps parcels (in port, no out port), so it is not a dead end.
   const storeIds = new Set(
     plan.placements
-      .filter((p) => p.warehouse === plan.warehouse
+      .filter((p) => p.warehouse === plan.warehouse && !isTestSink(p.objectId)
         && (catalogue.get(p.objectId)?.ports ?? []).every((port) => port.dir !== 'out'))
       .map((p) => p.id),
+  );
+  const sinkIds = new Set(
+    plan.placements.filter((p) => p.warehouse === plan.warehouse && isTestSink(p.objectId)).map((p) => p.id),
   );
   const byId = new Map(plan.placements.map((p) => [p.id, p]));
 
@@ -92,7 +96,8 @@ export function simLayoutOf(plan: Plan, catalogue: Catalogue, doors: readonly Do
     graph.edges,
     (onFloor, cell) => covering.get(`${onFloor}:${cell.x},${cell.y}`),
     (id) => storeIds.has(id),
-  );
+    // A test tile against a rack waits for parcels, it does not take the rack's.
+  ).filter(({ puller }) => !sinkIds.has(puller));
   const capacity = new Map(
     [...storeIds].map((id) => [id, storageCapacityOf(byId.get(id)?.objectId ?? '')] as const),
   );
@@ -104,7 +109,7 @@ export function simLayoutOf(plan: Plan, catalogue: Catalogue, doors: readonly Do
     ...pullers.map(({ puller, store }) => ({ from: puller, slot: firstSlot(puller), rack: store as string | undefined })),
   ].filter((source): source is { from: string; slot: string; rack: string | undefined } => source.slot !== undefined);
   const inbound = inboundIndexOf(portIndex);
-  return { exitIds, storeIds, byId, onward, portIndex, inbound, entries, entryDoor, sources, capacity };
+  return { exitIds, storeIds, sinkIds, byId, onward, portIndex, inbound, entries, entryDoor, sources, capacity };
 }
 
 export type SimLayout = ReturnType<typeof simLayoutOf>;
@@ -123,7 +128,7 @@ export function simContextOf(
   simSettings: SimSettings,
   isClosed: (node: string, objectId: string) => boolean,
 ): SimContext {
-  const { exitIds, storeIds, byId, onward, portIndex, inbound, sources, capacity } = layout;
+  const { exitIds, storeIds, sinkIds, byId, onward, portIndex, inbound, sources, capacity } = layout;
   const warehouseTier = warehouseTierOf(plan);
   const doorById = new Map(doors.map((door) => [doorNodeId(door), door]));
   // What each delivery door brings, as the player set their upgrades.
@@ -199,6 +204,7 @@ export function simContextOf(
   const walkOptions = (labels: ParcelLabels) => ({
     exits: exitIds,
     stores: storeIds,
+    sinks: sinkIds,
     stopAt: decidesOnArrival,
     alwaysAsk: (node: string) => {
       const objectId = objectOf(node);
@@ -210,6 +216,20 @@ export function simContextOf(
       if (sticker !== undefined) labels.sticker = sticker;
     },
   });
+
+  /**
+   * `routeSteps`, with a place of its own on a test tile for each side parcels
+   * come from: four belts can empty into one tile without waiting for each other.
+   */
+  const routeOf = (path: readonly string[], goesBackTo?: string) => {
+    const { steps, startOf } = routeSteps(path, portIndex, goesBackTo);
+    return {
+      startOf,
+      steps: steps.map((step, i) => (i > 0 && sinkIds.has(step.node)
+        ? { ...step, slot: `${step.slot}<${steps[i - 1]!.slot}` }
+        : step)),
+    };
+  };
 
   /** A route from `start`, walked as `labels` decides; `before` is the
    * node the parcel comes from, whose own cells are left out. */
@@ -224,7 +244,7 @@ export function simContextOf(
     const path = before === undefined ? walked.path : [before, ...walked.path];
     const offset = before === undefined ? 0 : 1;
     const goesBackTo = walked.loopsBackTo === undefined ? undefined : walked.path[walked.loopsBackTo];
-    const routed = routeSteps(path, portIndex, goesBackTo);
+    const routed = routeOf(path, goesBackTo);
     const { startOf } = routed;
     // A walk stopped at a node deciding on arrival ends on that node's entry
     // cell: the rest depends on the way it picks.
@@ -245,6 +265,12 @@ export function simContextOf(
 
   /** See SimContext.rewalk. */
   const rewalk = (cell: RouteStep, labels: ParcelLabels): Walk | null => {
+    // On a test tile, it has arrived: only the side it came from is in its slot.
+    if (sinkIds.has(cell.node)) {
+      const at = byId.get(cell.node)!;
+      const stands = at.floor === cell.floor && at.cell.x === cell.x && at.cell.y === cell.y;
+      return stands ? { cells: [cell], ending: 'removed', endsAt: cell.node } : null;
+    }
     const own = routeSteps([cell.node], portIndex).steps;
     if (!own.some((step) => step.slot === cell.slot)) return null;
     // On a splitter or a diverter, the parcel takes its way again from where
@@ -260,7 +286,7 @@ export function simContextOf(
     let ways = waysCache.get(node);
     if (ways === undefined) {
       ways = exitsOf(node).map(({ to }) => {
-        const { steps, startOf } = routeSteps([node, to], portIndex);
+        const { steps, startOf } = routeOf([node, to]);
         // Room is judged on the first cell past the node, as the game's
         // splitters look at the belt they would hand the parcel to.
         const slot = steps[startOf[1] ?? steps.length]?.slot;
@@ -301,6 +327,13 @@ export function simContextOf(
     // A route from a delivery door starts on the door's own cell.
     if (here === undefined && previous === undefined) return secondsPerCell(BAY_BELT, simSettings.bayLevel);
     if (here === undefined) return DOOR_CELL_SECONDS;
+    // At the pace of whatever feeds it, so the tile never holds a line up.
+    if (sinkIds.has(cell.node)) {
+      const feeder = previous === undefined ? undefined : byId.get(previous.node);
+      return feeder === undefined
+        ? secondsPerCell(BAY_BELT, simSettings.bayLevel)
+        : secondsPerCell(feeder.objectId, feeder.tier);
+    }
     if (storeIds.has(cell.node)) {
       const loader = previous === undefined ? undefined : byId.get(previous.node);
       return loadSeconds(loader?.tier ?? 1);

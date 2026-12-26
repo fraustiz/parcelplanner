@@ -1892,12 +1892,14 @@ export default function GridCanvas() {
    * shown in the inspector. */
   useEffect(() => {
     const stored = Object.values(sim.racks).reduce((sum, held) => sum + held.length, 0);
-    const stats = parcels.length === 0 && stored === 0 ? null : {
+    // A line into a test tile is often empty between trucks: its counts stay.
+    const stats = parcels.length === 0 && stored === 0 && sim.removed === 0 ? null : {
       onBelt: parcels.length,
       delivered: sim.delivered,
       misSorted: sim.misSorted,
       stored,
       fell: sim.fell,
+      removed: sim.removed,
       seconds: sim.now,
     };
     useSimStats.setState({ stats });
@@ -1967,7 +1969,7 @@ export default function GridCanvas() {
       {LIVE_PREVIEW && plan.placements.length > 0 && (
       <div className="absolute bottom-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded border border-[var(--line-strong)] bg-[var(--panel)]/95 px-1.5 py-1 shadow-lg phone:bottom-2 phone:gap-1 phone:px-0.5 phone:py-0.5">
         <button
-          onClick={() => (playing ? setPlaying(false) : parcels.length > 0 ? setPlaying(true) : sendParcels())}
+          onClick={() => (playing ? setPlaying(false) : parcels.length > 0 || sim.removed > 0 ? setPlaying(true) : sendParcels())}
           aria-label={t(locale, playing ? 'sim.pause' : 'sim.play')}
           title={t(locale, playing ? 'sim.pause' : 'sim.play')}
           className="inline-flex items-center justify-center rounded px-2 py-1 leading-none text-[var(--text-faint)] hover:bg-[var(--raised)] hover:text-[var(--text-strong)] active:bg-[var(--raised-hover)] relative phone:h-7 phone:min-w-8 phone:px-1 phone:before:absolute phone:before:inset-x-0 phone:before:-inset-y-2 phone:before:content-['']"

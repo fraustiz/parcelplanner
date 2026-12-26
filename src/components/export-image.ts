@@ -1,7 +1,7 @@
 import { computeCost } from '@/core/cost';
 import { warehouseDimensions } from '@/core/grid';
 import { legendOf, type LegendEntry } from '@/core/legend';
-import { isZone } from '@/core/zone';
+import { isAppOnly } from '@/core/test-sink';
 import type { Plan } from '@/core/types';
 import { getCatalogue } from '@/data/catalogue';
 import { repaintableColourOf } from '@/data/colours';
@@ -65,7 +65,7 @@ export async function exportImage(
   context.scale(SCALE, SCALE);
 
   const shapes = (id: string, floorOffset: number) => shapesFor(id, { locale, floorOffset });
-  const onFloor = plan.placements.filter((p) => p.warehouse === plan.warehouse && p.floor === floor && !isZone(p.objectId));
+  const onFloor = plan.placements.filter((p) => p.warehouse === plan.warehouse && p.floor === floor && !isAppOnly(p.objectId));
   const floors = dims.floors > 1
     ? ` · ${t(locale, floor === 0 ? 'warehouse.floor.ground' : 'warehouse.floor.upper')}`
     : '';

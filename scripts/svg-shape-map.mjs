@@ -43,6 +43,9 @@ export const SVG_TO_CATALOGUE_ID = {
   'Convoyeur Rapide.svg': 'BP_ConveyorBelt_Speedway',
   'Convoyeur automatique de Pause.svg': 'BP_ConveyorBelt_AutoPauser',
 
+  // This app's own test tile, not a game object (see src/core/test-sink.ts).
+  'Destructeur de colis.svg': 'test-sink',
+
   // Two drawings per object (see the variants note above).
   'Convoyeur Monte-charge vertical (Bas).svg': { id: 'BP_ConveyorBelt_Elevator', variant: 'bas' },
   'Convoyeur Monte-charge vertical (Haut).svg': { id: 'BP_ConveyorBelt_Elevator', variant: 'haut' },
@@ -53,6 +56,9 @@ export const SVG_TO_CATALOGUE_ID = {
   'Étagère de Stockage (Grande) FR.svg': { id: 'BP_StorageRack_ExtraLarge', variant: 'fr' },
   'Étagère de Stockage (Grande) EN.svg': { id: 'BP_StorageRack_ExtraLarge', variant: 'en' },
 };
+
+/** Ids drawn here that the generated catalogue does not hold, being this app's own. */
+export const APP_ONLY_IDS = ['test-sink'];
 
 /** The catalogue id a mapping entry points at, whether or not it is a variant. */
 export const idOf = (entry) => (typeof entry === 'string' ? entry : entry.id);

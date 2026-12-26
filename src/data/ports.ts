@@ -1,3 +1,4 @@
+import { TEST_SINK } from '@/core/test-sink';
 import type { Port } from '@/core/types';
 
 /**
@@ -161,6 +162,14 @@ const stickerApplier: Port[] = [
   { side: 'N', offset: 0, dir: 'out' },
 ];
 
+/** The app's test tile takes parcels from every side, so it needs no turning. */
+const everySideIn: Port[] = [
+  { side: 'N', offset: 0, dir: 'in' },
+  { side: 'E', offset: 0, dir: 'in' },
+  { side: 'S', offset: 0, dir: 'in' },
+  { side: 'W', offset: 0, dir: 'in' },
+];
+
 export const PORTS: Record<string, Port[]> = {
   BP_ConveyorBelt_Straight_Tier1: straightThrough,
   BP_ConveyorBelt_Corner_Tier1: cornerLeft,
@@ -191,4 +200,5 @@ export const PORTS: Record<string, Port[]> = {
   BP_StorageRack_Medium: sinkOnly,
   BP_StorageRack_Large: sinkOnly,
   BP_StorageRack_ExtraLarge: sinkOnly,
+  [TEST_SINK]: everySideIn,
 };

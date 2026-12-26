@@ -10,6 +10,8 @@ export interface SimStats {
   misSorted: number;
   stored: number;
   fell: number;
+  /** Taken off the layout by a test tile (src/core/test-sink.ts). */
+  removed: number;
   /** Game seconds since play was pressed, for rates per minute. */
   seconds: number;
 }
@@ -63,7 +65,8 @@ export const pauserOpensByDefault = (objectId: string): boolean => objectId !== 
 
 interface SimStore {
   /** Written by the canvas, which runs the preview, and read by the inspector,
-   * which shows it. `null` while no parcel is on the belts. */
+   * which shows it. `null` with no parcel on the belts or in a rack, and
+   * none removed by a test tile. */
   stats: SimStats | null;
   /**
    * Pausers the player opened or closed, by placement id. Only the preview
