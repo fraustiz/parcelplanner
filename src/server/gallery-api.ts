@@ -37,7 +37,7 @@ async function readJson(request: Request): Promise<Record<string, unknown> | nul
   }
 }
 
-/** Tells Discord, when a webhook is set. Never fails the request. */
+/** Tells Discord, when a webhook is set. Never fails the request, nor holds it more than five seconds. */
 async function announce(webhook: string | undefined, send: typeof fetch, content: string) {
   if (!webhook) return;
   try {
@@ -45,9 +45,10 @@ async function announce(webhook: string | undefined, send: typeof fetch, content
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
+      signal: AbortSignal.timeout(5_000),
     });
   } catch {
-    // Discord is unreachable; the admin page still lists it.
+    // Discord is unreachable or slow; what it would have announced is done all the same.
   }
 }
 
@@ -236,12 +237,26 @@ export async function handleReport(
 export async function handleWithdraw(
   id: string,
   request: Request,
-  { gallery, limiter }: { gallery: GalleryStore; limiter: Limiter },
+  { gallery, limiter, webhook, fetch: send = fetch }: {
+    gallery: GalleryStore;
+    limiter: Limiter;
+    webhook?: string;
+    fetch?: typeof fetch;
+  },
 ): Promise<Response> {
   if (!limiter.allow(callerOf(request))) return tooMany();
   const body = await readJson(request);
   if (!body || typeof body.token !== 'string') return new Response('a token is needed', { status: 400 });
-  if (!(await gallery.withdraw(id, body.token))) return new Response('no such entry', { status: 404 });
+
+  // Read first: withdrawing deletes the entry, title included.
+  const entry = await gallery.get(id);
+  if (!entry || !(await gallery.withdraw(id, body.token))) return new Response('no such entry', { status: 404 });
+
+  await announce(
+    webhook,
+    send,
+    `**Layout withdrawn by its author**\n${quoted(entry.title)}\n${siteLink(`/s/${entry.linkId}`)}`,
+  );
   return new Response(null, { status: 204 });
 }
 
