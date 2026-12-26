@@ -62,6 +62,31 @@ describe('keeping plans and keys out of what goes to Sentry', () => {
     expect(scrubFragments({ type: undefined, transaction: '/s/abc123/foo' }, {})?.transaction).toBe('/s/:id/foo');
   });
 
+  it('never collects request headers, which hold the visitor\'s address, nor cookies', () => {
+    // Any dataCollection object switches the SDK to defaults that send them all.
+    expect(sharedOptions.dataCollection).toEqual({ userInfo: false, cookies: false, httpHeaders: { request: false } });
+    expect(browserOptions.dataCollection).toEqual(sharedOptions.dataCollection);
+  });
+
+  it('hides the admin key and the Discord webhook, in spans and breadcrumbs', () => {
+    const webhook = 'https://discord.com/api/webhooks/123/web-hook_TOKEN';
+    const trace: TransactionEvent = {
+      type: 'transaction',
+      request: { url: 'https://parcelplanner.app/gallery/admin?key=ADMINKEY' },
+      contexts: { trace: { trace_id: 't', span_id: 's', data: { 'http.target': '/gallery/admin?a=1&key=ADMINKEY' } } },
+      breadcrumbs: [{ data: { url: webhook } }],
+      spans: [{
+        trace_id: 't', span_id: 'u', start_timestamp: 0,
+        description: `POST ${webhook}`,
+        data: { 'url.full': webhook, 'url.path': '/api/v10/webhooks/123/web-hook_TOKEN' },
+      }],
+    };
+    const sent = JSON.stringify(scrubTransaction(trace, {}));
+    expect(sent).not.toMatch(/ADMINKEY|TOKEN/);
+    expect(sent).toContain('/gallery/admin?a=1&key=:key');
+    expect(sent).toContain('POST https://discord.com/api/webhooks/:id');
+  });
+
   it('leaves other span names alone', () => {
     const trace: TransactionEvent = {
       type: 'transaction',
