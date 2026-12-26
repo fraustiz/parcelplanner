@@ -37,6 +37,10 @@ other, plus an optional note). After `REPORTS_TO_HIDE` (3) distinct reports the
 entry goes back to *pending*, out of the gallery, and Discord is told. Reported
 entries are listed first on the admin page with their reasons.
 
+**Withdrawals.** An author can take their entry down at any time, waiting or
+approved. The entry is deleted at once and Discord is told its title and short
+link, so the admin knows why it is gone.
+
 Limits: 5 000 entries in all, 200 pending at once. Past either, publishing
 answers 507 and the dialog says the gallery is not taking layouts.
 
