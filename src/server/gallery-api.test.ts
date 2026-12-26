@@ -110,8 +110,8 @@ describe('publishing', () => {
       { gallery, links, limiter: open(), webhook: 'https://discord.test/hook', fetch: send },
     );
     const body = JSON.parse((send.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
-    expect(body.content).not.toContain('@everyone');
-    expect(body.content).not.toContain('](');
+    // In code, where Discord shows a ping or a link as plain characters.
+    expect(body.content).toContain('\n`@everyone [clic](http://x)`\n');
     expect(body.allowed_mentions).toEqual({ parse: [] });
   });
 
@@ -293,10 +293,8 @@ describe('the author and the admin', () => {
     expect(send).toHaveBeenCalledTimes(1);
     const body = JSON.parse((send.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
     expect(body.content).toContain('withdrawn by its author');
-    expect(body.content).toContain('everyone clic');
+    expect(body.content).toContain('\n`@everyone [clic](http://x)`\n');
     expect(body.content).toContain(`https://parcelplanner.app/s/${linkId}`);
-    expect(body.content).not.toContain('@everyone');
-    expect(body.content).not.toContain('](');
     expect(body.allowed_mentions).toEqual({ parse: [] });
   });
 

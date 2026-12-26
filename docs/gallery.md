@@ -62,7 +62,7 @@ An IP address is personal data, so the log is kept narrow:
 - Sentry gets no request header, so no address (`sentry.shared.ts`).
 - The publish, report and withdraw dialogs say the address is recorded and
   erased within 60 days (`gallery.addressNote`). That is 21 days here, plus the
-  30 nightly backups kept of the volume, plus a margin for nights without one.
+  14 nightly backups kept of the volume, plus a margin for nights without one.
   Keeping either for longer means changing that text.
 - A day stops at about 5 000 lines, with an error in the server's log, so a
   flood cannot fill the disk.
