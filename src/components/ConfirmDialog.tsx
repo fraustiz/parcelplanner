@@ -24,7 +24,7 @@ export function Modal(
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="w-full max-w-md rounded-lg border border-[var(--raised)] bg-[var(--panel)] p-4 shadow-xl"
+        className="max-h-full w-full max-w-md overflow-y-auto rounded-lg border border-[var(--raised)] bg-[var(--panel)] p-4 shadow-xl"
       >
         <h2 className="mb-2 text-sm font-medium text-[var(--text-strong)]">{title}</h2>
         <p className="mb-4 text-sm leading-relaxed text-[var(--text-muted)]">{body}</p>

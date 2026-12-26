@@ -3,8 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { GalleryEntry } from '@/core/gallery';
 import Gallery from './Gallery';
+import { rememberMine } from './gallery-mine';
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); window.localStorage.clear(); });
 
 // jsdom has no layout: the floor's grid snapping (FloorPage) only needs the observer to exist.
 globalThis.ResizeObserver ??= class {
@@ -33,6 +34,22 @@ describe('the gallery page', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('link', { name: 'Open the editor' }).getAttribute('href')).toBe('/editor');
     expect(screen.getByRole('link', { name: "What's new" }).getAttribute('href')).toBe('/changelog');
+  });
+
+  it('says the address is recorded before a report or a withdrawal', () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+    rememberMine({ id: 'mine', token: 'secret', title: 'Mon plan' });
+    render(<Gallery initial={[entry]} now={0} />);
+    const note = /IP address is recorded.*within 60 days/;
+    expect(screen.queryByText(note)).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Report' }));
+    expect(screen.getByText(note)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByText(note)).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Withdraw' }));
+    expect(screen.getByText(note)).toBeTruthy();
   });
 
   /** The list never answers; the translate route answers `translate`, or 503. */

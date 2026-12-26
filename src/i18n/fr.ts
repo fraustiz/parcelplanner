@@ -417,6 +417,7 @@ const fr: Record<keyof typeof en, string> = {
   "gallery.status.gone": "Supprimé",
   "gallery.withdraw": "Retirer",
   "gallery.withdrawConfirm": "Retirer ce layout de la galerie ? Ses votes sont perdus. Le lien de partage continue de fonctionner.",
+  "gallery.addressNote": "Ton adresse IP est enregistrée pour pouvoir traiter les abus, puis effacée sous 60 jours. Seule la personne qui gère ParcelPlanner la voit.",
   "publish.open": "Publier dans la galerie",
   "publish.short": "Publier",
   "publish.title": "Publier dans la galerie",

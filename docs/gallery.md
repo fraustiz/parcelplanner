@@ -9,7 +9,7 @@ their editor, or report it. There are no accounts anywhere in this.
 | Need | Answer |
 |---|---|
 | An author withdraws their layout | Publishing returns a random token, kept in the author's `localStorage` (`parcelplanner.gallery.mine`). The server keeps only its SHA-256. Clearing the browser loses the right to withdraw, never the layout. |
-| One vote per person | A vote is stored as `HMAC(secret, "vote", entry id, address)`, cut to 64 bits. The same address cannot vote twice for one entry. No address is stored, and the hashes of one person on two entries cannot be linked. |
+| One vote per person | A vote is stored as `HMAC(secret, "vote", entry id, address)`, cut to 64 bits. The same address cannot vote twice for one entry. A vote or a copy never stores the address, and the hashes of one person on two entries cannot be linked. |
 | A signal harder to fake than a click | A **copy** is counted when someone opens the layout in their editor from the gallery, once per address, with the same hashing. A copy weighs two votes (`COPY_WEIGHT`). |
 | Ranking | *Trending*: points decayed by age, `(points + 1) / (hours + 2)^1.5`. *All time*: points. *Newest*: date. See `src/core/gallery.ts`. |
 
@@ -43,6 +43,28 @@ link, so the admin knows why it is gone.
 
 Limits: 5 000 entries in all, 200 pending at once. Past either, publishing
 answers 507 and the dialog says the gallery is not taking layouts.
+
+## Activity log
+
+The bottom of the admin page lists who published, withdrew, reported or
+moderated a layout: action, title, entry id, time and **IP address**. It answers
+questions such as "did the author really withdraw this, or did someone use the
+admin key?". Votes and copies are not in it, nor are refused actions.
+
+An IP address is personal data, so the log is kept narrow:
+
+- Lines live in `<data>/gallery/log/YYYY-MM-DD.jsonl`, readable by the server's
+  user only, one file per UTC day. The server erases files older than 21 days
+  (`LOG_DAYS`), at startup and then every hour.
+- The addresses never go to Discord. The admin key does, in the review links,
+  and it now opens them: one more reason to keep that channel private.
+- Sentry gets no request header, so no address (`sentry.shared.ts`).
+- The publish, report and withdraw dialogs say the address is recorded and
+  erased within 60 days (`gallery.addressNote`). That is 21 days here, plus the
+  30 nightly backups kept of the volume, plus a margin for nights without one.
+  Keeping either for longer means changing that text.
+- A day stops at about 5 000 lines, with an error in the server's log, so a
+  flood cannot fill the disk.
 
 ## Blocking VPNs and datacenters (optional)
 
