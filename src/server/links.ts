@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { createLinkStore } from './link-store';
 import { createSuggestionBook } from './suggestion-store';
 import { createRateLimiter } from './rate-limit';
+import { createGalleryLog } from './gallery-log';
 import { createGalleryStore } from './gallery-store';
 import { createBlocklist } from './blocklist';
 import { createDeepL, createTranslationCache } from './gallery-translate';
@@ -59,6 +60,11 @@ export const SUGGESTION_ADMIN_KEY = process.env.PARCELPLANNER_ADMIN_KEY;
 /** The gallery of published layouts, beside the links it points to. See docs/gallery.md. */
 export const galleryStore = processShared('galleryStore', () => createGalleryStore({
   directory: process.env.PARCELPLANNER_GALLERY_DIR ?? join(dataRoot, 'gallery'),
+}));
+
+/** Who did what in the gallery, addresses included, for LOG_DAYS. Pruned from src/instrumentation.ts. */
+export const galleryLog = processShared('galleryLog', () => createGalleryLog({
+  directory: join(process.env.PARCELPLANNER_GALLERY_DIR ?? join(dataRoot, 'gallery'), 'log'),
 }));
 
 /**

@@ -70,11 +70,12 @@ function ReportDialog(
         role="dialog"
         aria-modal="true"
         aria-label={t(locale, 'gallery.reportTitle')}
-        className="w-full max-w-md rounded-lg border border-[var(--raised)] bg-[var(--panel)] p-4 text-sm shadow-xl"
+        className="max-h-full w-full max-w-md overflow-y-auto rounded-lg border border-[var(--raised)] bg-[var(--panel)] p-4 text-sm shadow-xl"
       >
         <h2 className="mb-1 font-medium text-[var(--text-strong)]">{t(locale, 'gallery.reportTitle')}</h2>
         <p className="mb-1 font-medium">{entry.title}</p>
-        <p className="mb-4 leading-relaxed text-[var(--text-muted)]">{t(locale, 'gallery.reportBody')}</p>
+        <p className="mb-2 leading-relaxed text-[var(--text-muted)]">{t(locale, 'gallery.reportBody')}</p>
+        <p className="mb-4 text-xs leading-relaxed text-[var(--text-faint)]">{t(locale, 'gallery.addressNote')}</p>
         <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="flex flex-col gap-3">
           <fieldset className="flex flex-col gap-1">
             {REPORT_REASONS.map((r) => (
@@ -338,7 +339,7 @@ function MyPublications() {
       {withdrawing && (
         <Modal
           title={withdrawing.title}
-          body={t(locale, 'gallery.withdrawConfirm')}
+          body={`${t(locale, 'gallery.withdrawConfirm')} ${t(locale, 'gallery.addressNote')}`}
           onClose={() => setWithdrawing(null)}
         >
           <Button tone="quiet" onClick={() => setWithdrawing(null)} label={t(locale, 'publish.cancel')} />

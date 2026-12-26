@@ -1,5 +1,5 @@
 import { handleReport } from '@/server/gallery-api';
-import { galleryActionLimiter, galleryBlocklist, galleryStore, SUGGESTION_ADMIN_KEY, SUGGESTION_WEBHOOK } from '@/server/links';
+import { galleryActionLimiter, galleryBlocklist, galleryLog, galleryStore, SUGGESTION_ADMIN_KEY, SUGGESTION_WEBHOOK } from '@/server/links';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -12,6 +12,7 @@ export async function POST(
     gallery: galleryStore,
     limiter: galleryActionLimiter,
     blocklist: galleryBlocklist,
+    log: galleryLog,
     webhook: SUGGESTION_WEBHOOK,
     adminKey: SUGGESTION_ADMIN_KEY,
   });

@@ -70,10 +70,11 @@ export interface GalleryStore {
   /**
    * Files a report, once per address. Past REPORTS_TO_HIDE the entry goes back
    * to pending, out of the gallery. Null when the entry is not public;
-   * `pulled` says this report was the one that took it down.
+   * `counted` is false when this address had already reported it, and `pulled`
+   * says this report was the one that took it down.
    */
   report(id: string, address: string, report: Omit<GalleryReport, 'at'>, now: Date):
-    Promise<{ entry: GalleryEntry; pulled: boolean } | null>;
+    Promise<{ entry: GalleryEntry; counted: boolean; pulled: boolean } | null>;
   /** Admin only: every entry with its reports. */
   listForAdmin(): Promise<ModeratedEntry[]>;
   /**
@@ -260,12 +261,12 @@ export function createGalleryStore(
       const entry = (await load()).get(id);
       if (!entry || entry.status !== 'approved') return null;
       const key = await voterKeyFor('report', id, address);
-      if (entry.reports.some((r) => r.key === key)) return { entry: publicView(entry), pulled: false };
+      if (entry.reports.some((r) => r.key === key)) return { entry: publicView(entry), counted: false, pulled: false };
       entry.reports = [...entry.reports, { key, reason, note, at: now.toISOString() }];
       const pulled = entry.reports.length >= REPORTS_TO_HIDE;
       if (pulled) entry.status = 'pending';
       await save(entry);
-      return { entry: publicView(entry), pulled };
+      return { entry: publicView(entry), counted: true, pulled };
     }),
 
     async listForAdmin() {

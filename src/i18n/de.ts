@@ -417,6 +417,7 @@ const de: Record<keyof typeof en, string> = {
   "gallery.status.gone": "Entfernt",
   "gallery.withdraw": "Zurückziehen",
   "gallery.withdrawConfirm": "Dieses Layout aus der Galerie zurückziehen? Seine Stimmen gehen verloren. Der Link zum Teilen funktioniert weiter.",
+  "gallery.addressNote": "Deine IP-Adresse wird gespeichert, um Missbrauch nachgehen zu können, und innerhalb von 60 Tagen gelöscht. Nur die Person, die ParcelPlanner betreibt, sieht sie.",
   "publish.open": "In der Galerie veröffentlichen",
   "publish.short": "Veröffentlichen",
   "publish.title": "In der Galerie veröffentlichen",

@@ -9,6 +9,7 @@ import {
   handleCopy, handleEntry, handleList, handleModerate, handlePublish, handleReport, handleVote,
   handleWithdraw,
 } from './gallery-api';
+import { createGalleryLog, type GalleryLog } from './gallery-log';
 import { createGalleryStore, REPORTS_TO_HIDE, type GalleryStore } from './gallery-store';
 import { createLinkStore, type LinkStore } from './link-store';
 import { createRateLimiter } from './rate-limit';
@@ -16,11 +17,13 @@ import { createRateLimiter } from './rate-limit';
 let directory: string;
 let gallery: GalleryStore;
 let links: LinkStore;
+let log: GalleryLog;
 
 beforeEach(async () => {
   directory = await mkdtemp(join(tmpdir(), 'parcelplanner-gallery-api-'));
   gallery = createGalleryStore({ directory: join(directory, 'gallery') });
   links = createLinkStore({ directory: join(directory, 'links') });
+  log = createGalleryLog({ directory: join(directory, 'log') });
 });
 afterEach(async () => { await rm(directory, { recursive: true, force: true }); });
 
@@ -262,5 +265,79 @@ describe('the author and the admin', () => {
     expect((await moderate(id, 'approved', 'wrong-key-wrong-key')).status).toBe(404);
     expect((await gallery.get(id))?.status).toBe('pending');
     expect((await moderate(id, 'approved')).status).toBe(303);
+  });
+});
+
+describe('the activity log', () => {
+  const lines = async () => (await log.list()).map(({ action, id, title, address }) => ({ action, id, title, address }));
+
+  async function logged() {
+    const response = await handlePublish(
+      json('/api/gallery', { payload: await encodePlan(plan), title: 'Tri compact' }, '1.1.1.1'),
+      { gallery, links, limiter: open(), log },
+    );
+    return await response.json() as { id: string; token: string };
+  }
+
+  const act = (id: string, action: string, key = ADMIN_KEY) => {
+    const form = new FormData();
+    form.set('key', key);
+    form.set('id', id);
+    form.set('action', action);
+    return handleModerate(new Request('http://localhost/api/gallery/moderate', {
+      method: 'POST', body: form, headers: { 'x-forwarded-for': '9.9.9.9' },
+    }), { gallery, adminKey: ADMIN_KEY, log });
+  };
+
+  it('notes who published and who withdrew', async () => {
+    const { id, token } = await logged();
+    await handleWithdraw(id, json('', { token }, '2.2.2.2'), { gallery, limiter: open(), log });
+    expect(await lines()).toEqual([
+      { action: 'withdraw', id, title: 'Tri compact', address: '2.2.2.2' },
+      { action: 'publish', id, title: 'Tri compact', address: '1.1.1.1' },
+    ]);
+  });
+
+  it('notes the visitor, not the Cloudflare edge', async () => {
+    const { id, token } = await logged();
+    const request = new Request('http://localhost/', {
+      method: 'POST',
+      headers: { 'x-forwarded-for': '173.245.48.1', 'cf-connecting-ip': '203.0.113.7' },
+      body: JSON.stringify({ token }),
+    });
+    await handleWithdraw(id, request, { gallery, limiter: open(), log });
+    expect((await lines())[0].address).toBe('203.0.113.7');
+  });
+
+  it('notes a report once per person', async () => {
+    const { id } = await logged();
+    await act(id, 'approved');
+    for (let i = 0; i < 2; i++) {
+      await handleReport(id, json('', { reason: 'spam' }, '3.3.3.3'), { gallery, limiter: open(), log });
+    }
+    expect((await lines()).filter((l) => l.action === 'report')).toEqual([
+      { action: 'report', id, title: 'Tri compact', address: '3.3.3.3' },
+    ]);
+  });
+
+  it('notes what the admin key was used for, a deletion included', async () => {
+    const { id } = await logged();
+    await act(id, 'approved');
+    await act(id, 'remove');
+    expect((await lines()).slice(0, 2)).toEqual([
+      { action: 'remove', id, title: 'Tri compact', address: '9.9.9.9' },
+      { action: 'approved', id, title: 'Tri compact', address: '9.9.9.9' },
+    ]);
+  });
+
+  it('notes nothing for a refused action', async () => {
+    const { id } = await logged();
+    await act(id, 'approved');
+    const before = await lines();
+    await handleWithdraw(id, json('', { token: 'nope' }), { gallery, limiter: open(), log });
+    await act(id, 'remove', 'wrong-key-wrong-key');
+    await act('unknownID00', 'remove');
+    await handleReport(id, json('', { reason: 'boring' }), { gallery, limiter: open(), log });
+    expect(await lines()).toEqual(before);
   });
 });

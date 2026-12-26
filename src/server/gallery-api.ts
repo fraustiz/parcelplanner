@@ -7,6 +7,7 @@ import { SITE_URL } from '@/site';
 import { isAdminKey } from './admin';
 import type { Blocklist } from './blocklist';
 import { callerOf } from './caller';
+import type { GalleryLog } from './gallery-log';
 import { AlreadyPublished, GalleryFull, type GalleryStore } from './gallery-store';
 import { LinkStoreFull, type LinkStore } from './link-store';
 import { summarise } from './plan-summary';
@@ -76,10 +77,11 @@ const quoted = (text: string) => text.replace(/@/g, '@​').replace(/[[\]()`*_~|
 
 export async function handlePublish(
   request: Request,
-  { gallery, links, limiter, webhook, adminKey, fetch: send = fetch, now = () => new Date() }: {
+  { gallery, links, limiter, log, webhook, adminKey, fetch: send = fetch, now = () => new Date() }: {
     gallery: GalleryStore;
     links: LinkStore;
     limiter: Limiter;
+    log?: GalleryLog;
     webhook?: string;
     /** Put in the Discord message's review link. */
     adminKey?: string;
@@ -87,7 +89,8 @@ export async function handlePublish(
     now?: () => Date;
   },
 ): Promise<Response> {
-  if (!limiter.allow(callerOf(request))) return tooMany();
+  const caller = callerOf(request);
+  if (!limiter.allow(caller)) return tooMany();
 
   const body = await readJson(request);
   if (!body) return new Response('not a publication', { status: 400 });
@@ -133,6 +136,7 @@ export async function handlePublish(
     throw error;
   }
 
+  await log?.record({ action: 'publish', id: created.entry.id, title, address: caller });
   await announce(
     webhook,
     send,
@@ -202,10 +206,11 @@ export async function handleCopy(
 export async function handleReport(
   id: string,
   request: Request,
-  { gallery, limiter, blocklist, webhook, adminKey, fetch: send = fetch, now = () => new Date() }: {
+  { gallery, limiter, blocklist, log, webhook, adminKey, fetch: send = fetch, now = () => new Date() }: {
     gallery: GalleryStore;
     limiter: Limiter;
     blocklist?: Blocklist;
+    log?: GalleryLog;
     webhook?: string;
     /** Put in the Discord message's review link. */
     adminKey?: string;
@@ -224,6 +229,7 @@ export async function handleReport(
   const result = await gallery.report(id, caller, { reason: body.reason, note }, now());
   if (!result) return new Response('no such entry', { status: 404 });
 
+  if (result.counted) await log?.record({ action: 'report', id, title: result.entry.title, address: caller });
   if (result.pulled) {
     await announce(
       webhook,
@@ -237,14 +243,16 @@ export async function handleReport(
 export async function handleWithdraw(
   id: string,
   request: Request,
-  { gallery, limiter, webhook, fetch: send = fetch }: {
+  { gallery, limiter, log, webhook, fetch: send = fetch }: {
     gallery: GalleryStore;
     limiter: Limiter;
+    log?: GalleryLog;
     webhook?: string;
     fetch?: typeof fetch;
   },
 ): Promise<Response> {
-  if (!limiter.allow(callerOf(request))) return tooMany();
+  const caller = callerOf(request);
+  if (!limiter.allow(caller)) return tooMany();
   const body = await readJson(request);
   if (!body || typeof body.token !== 'string') return new Response('a token is needed', { status: 400 });
 
@@ -252,6 +260,7 @@ export async function handleWithdraw(
   const entry = await gallery.get(id);
   if (!entry || !(await gallery.withdraw(id, body.token))) return new Response('no such entry', { status: 404 });
 
+  await log?.record({ action: 'withdraw', id, title: entry.title, address: caller });
   await announce(
     webhook,
     send,
@@ -266,9 +275,15 @@ export async function handleWithdraw(
  */
 export async function handleModerate(
   request: Request,
-  { gallery, adminKey, limiter }: { gallery: GalleryStore; adminKey: string | undefined; limiter?: Limiter },
+  { gallery, adminKey, limiter, log }: {
+    gallery: GalleryStore;
+    adminKey: string | undefined;
+    limiter?: Limiter;
+    log?: GalleryLog;
+  },
 ): Promise<Response> {
-  if (limiter && !limiter.allow(callerOf(request))) return tooMany();
+  const caller = callerOf(request);
+  if (limiter && !limiter.allow(caller)) return tooMany();
 
   const form = await request.formData();
   const key = form.get('key');
@@ -278,13 +293,17 @@ export async function handleModerate(
 
   const id = form.get('id');
   const action = form.get('action');
+  // Read first: `remove` deletes the entry, title included.
+  const entry = typeof id === 'string' ? await gallery.get(id) : null;
   if (
     typeof id !== 'string'
+    || !entry
     || (action !== 'approved' && action !== 'hidden' && action !== 'pending' && action !== 'remove')
     || !(await gallery.moderate(id, action))
   ) {
     return new Response('not an entry', { status: 400 });
   }
+  await log?.record({ action, id, title: entry.title, address: caller });
 
   return new Response(null, {
     status: 303,

@@ -417,6 +417,7 @@ const en = {
   "gallery.status.gone": "Removed",
   "gallery.withdraw": "Withdraw",
   "gallery.withdrawConfirm": "Withdraw this layout from the gallery? Its votes are lost. The share link keeps working.",
+  "gallery.addressNote": "Your IP address is recorded so abuse can be dealt with, then erased within 60 days. Only the person who runs ParcelPlanner sees it.",
   "publish.open": "Publish to the gallery",
   "publish.short": "Publish",
   "publish.title": "Publish to the gallery",
