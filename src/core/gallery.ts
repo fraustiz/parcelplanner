@@ -113,7 +113,7 @@ export function sortEntries<T extends GalleryEntry>(entries: readonly T[], sort:
   return [...entries].sort(by[sort]);
 }
 
-/* ---------- Address ranges, for the optional VPN and datacenter blocklist ---------- */
+/* ---------- Addresses: who counts as one person, and the optional blocklist ---------- */
 
 /** An address as a number and its width, or null when it is not an IP. */
 function parseAddress(text: string): { value: bigint; bits: 32 | 128 } | null {
@@ -141,6 +141,17 @@ function parseAddress(text: string): { value: bigint; bits: 32 | 128 } | null {
   const all = [...head, ...Array<string>(halves.length === 2 ? missing : 0).fill('0'), ...tail];
   if (!all.every((g) => /^[0-9a-f]{1,4}$/i.test(g))) return null;
   return { value: all.reduce((acc, g) => (acc << 16n) | BigInt(parseInt(g, 16)), 0n), bits: 128 };
+}
+
+/**
+ * What to count an address by: itself in IPv4, its /64 in IPv6. A provider hands out at least a
+ * whole /64, so by address one person could vote, report or retry as often as they liked.
+ */
+export function networkOf(address: string): string {
+  const parsed = parseAddress(address);
+  if (!parsed) return address;
+  if (parsed.bits === 32) return address.trim().replace(/^.*:/, '');
+  return `${(parsed.value >> 64n).toString(16)}::/64`;
 }
 
 export interface AddressRange {
