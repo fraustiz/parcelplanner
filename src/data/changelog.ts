@@ -23,6 +23,33 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    date: '2026-12-26',
+    objects: ['test-sink'],
+    text: {
+      fr: {
+        title: 'Une case pour tester un début de ligne',
+        items: [
+          'Le Destructeur de colis, dans la section Test de la palette, fait disparaître chaque colis qui l\'atteint dans l\'aperçu, de tous les côtés. Tu peux essayer un tri sans construire la suite jusqu\'aux portes.',
+          'Il n\'existe pas dans le jeu et ne coûte rien. Ses colis sont comptés à part, ni livrés ni tombés.',
+        ],
+      },
+      en: {
+        title: 'A tile to test the start of a line',
+        items: [
+          'The Parcel Remover, in the Testing section of the palette, makes every parcel that reaches it in the preview disappear, from any side. You can try out your sorting without building the rest of the way to the doors.',
+          'It does not exist in the game and costs nothing. Its parcels are counted apart, neither delivered nor fallen.',
+        ],
+      },
+      de: {
+        title: 'Ein Feld, um den Anfang einer Linie zu testen',
+        items: [
+          'Der Paketvernichter im Bereich Test der Palette lässt in der Vorschau jedes Paket verschwinden, das ihn erreicht, von jeder Seite. So probierst du eine Sortierung aus, ohne den Rest bis zu den Toren zu bauen.',
+          'Im Spiel gibt es ihn nicht, und er kostet nichts. Seine Pakete werden extra gezählt, weder geliefert noch runtergefallen.',
+        ],
+      },
+    },
+  },
+  {
     date: '2026-12-22',
     text: {
       fr: {

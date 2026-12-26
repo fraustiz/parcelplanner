@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { TEST_SINK } from '@/core/test-sink';
 import { getCatalogue } from './catalogue';
 import { getShapes, shapesFor, SHAPE_DIVISOR } from './shapes';
 
@@ -12,10 +13,10 @@ describe('getShapes', () => {
     expect(shapes.get('BP_ConveyorBelt_Straight_Tier1')?.length).toBeGreaterThan(0);
   });
 
-  it('now has artwork for every object in the catalogue', () => {
+  it('now has artwork for every object in the catalogue, and the test tile', () => {
     // Every object, including the speedway, auto pauser, elevator and racks, has artwork.
     const shapes = getShapes();
-    for (const id of getCatalogue().keys()) {
+    for (const id of [...getCatalogue().keys(), TEST_SINK]) {
       const drawn = shapes.has(id)
         || shapes.has(`${id}#en`) || shapes.has(`${id}#fr`)
         || shapes.has(`${id}#bas`) || shapes.has(`${id}#haut`);
@@ -23,8 +24,8 @@ describe('getShapes', () => {
     }
   });
 
-  it('has 33 entries: 27 plain objects plus the variants of three others', () => {
-    expect(getShapes().size).toBe(33);
+  it('has 34 entries: 27 plain objects, the variants of three others and the test tile', () => {
+    expect(getShapes().size).toBe(34);
   });
 
   describe('shapesFor', () => {

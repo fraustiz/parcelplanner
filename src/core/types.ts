@@ -16,7 +16,9 @@ export type WarehouseId = 'main' | 'second' | 'workshop';
 export type Category =
   | 'conveyor' | 'scanner' | 'router' | 'storage'
   /** A reserved area the player drew, never a game object (see src/core/zone.ts). */
-  | 'zone';
+  | 'zone'
+  /** This app's own test tile, never a game object (see src/core/test-sink.ts). */
+  | 'test';
 
 /**
  * A grid cell: x grows eastward, y southward. A positive `Rotation` turns

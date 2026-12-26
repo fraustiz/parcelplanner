@@ -1,7 +1,7 @@
 import { computeCost } from '@/core/cost';
 import { decodePlan } from '@/core/serialize';
 import type { Plan } from '@/core/types';
-import { isZone } from '@/core/zone';
+import { isAppOnly } from '@/core/test-sink';
 import { getCatalogue } from '@/data/catalogue';
 import { linkStore } from './links';
 
@@ -10,7 +10,7 @@ import { linkStore } from './links';
  * A path, unlike a `#s=` fragment, reaches the server, so the preview can describe the plan.
  */
 export interface PlanSummary {
-  /** Object count across the whole plan. Reserved zones are not counted, but still mark a building as used. */
+  /** Object count across the whole plan. Reserved zones and test tiles are not counted, but still mark a building as used. */
   objects: number;
   /** What the objects cost, at the tiers they are placed at. */
   cost: number;
@@ -42,7 +42,7 @@ export function summarise(plan: Plan): PlanSummary {
 
   const warehouses = (['main', 'second'] as const).filter((w) => counts[w] > 0);
   return {
-    objects: built.filter((p) => !isZone(p.objectId)).length,
+    objects: built.filter((p) => !isAppOnly(p.objectId)).length,
     cost: computeCost({ ...plan, placements: built }, getCatalogue()).total,
     warehouses: [...warehouses],
     // Ties go to the main warehouse, which is where most plans live.

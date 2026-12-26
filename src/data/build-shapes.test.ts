@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 // Imports the .mjs scripts directly, so this tests the exact code scripts/build-shapes.mjs runs.
 // See scripts/shape-parser.mjs for why the parsing logic lives under scripts/.
 import { parseSvg as parseSvgUntyped, validateMapping, DIVISOR } from '../../scripts/shape-parser.mjs';
-import { idOf as idOfUntyped, keyOf as keyOfUntyped, SVG_TO_CATALOGUE_ID as MAPPING_UNTYPED } from '../../scripts/svg-shape-map.mjs';
+import { APP_ONLY_IDS, idOf as idOfUntyped, keyOf as keyOfUntyped, SVG_TO_CATALOGUE_ID as MAPPING_UNTYPED } from '../../scripts/svg-shape-map.mjs';
 import { getCatalogue } from './catalogue';
 import type { Shape } from '@/core/types';
 
@@ -25,31 +25,31 @@ const svgFilenames = readdirSync(shapesDir).filter((f) => f.endsWith('.svg'));
 
 describe('build-shapes: mapping validation', () => {
   it('accepts the real mapping against the real assets/shapes/ files and catalogue', () => {
-    const catalogueIds = new Set(getCatalogue().keys());
+    const catalogueIds = new Set([...getCatalogue().keys(), ...APP_ONLY_IDS]);
     expect(() => validateMapping(SVG_TO_CATALOGUE_ID, svgFilenames, catalogueIds, idOf, keyOf)).not.toThrow();
   });
 
   it('fails loudly when an SVG maps to an id absent from the catalogue', () => {
     const broken = { ...SVG_TO_CATALOGUE_ID, 'Convoyeur Simple.svg': 'BP_DoesNotExist' };
-    const catalogueIds = new Set(getCatalogue().keys());
+    const catalogueIds = new Set([...getCatalogue().keys(), ...APP_ONLY_IDS]);
     expect(() => validateMapping(broken, svgFilenames, catalogueIds, idOf, keyOf)).toThrow(/BP_DoesNotExist/);
   });
 
   it('fails loudly when a mapped filename has no corresponding SVG on disk', () => {
     const broken = { ...SVG_TO_CATALOGUE_ID, 'Nonexistent File.svg': 'BP_ConveyorBelt_Straight_Tier1' };
-    const catalogueIds = new Set(getCatalogue().keys());
+    const catalogueIds = new Set([...getCatalogue().keys(), ...APP_ONLY_IDS]);
     expect(() => validateMapping(broken, svgFilenames, catalogueIds, idOf, keyOf)).toThrow(/Nonexistent File\.svg/);
   });
 
   it('fails loudly when an actual SVG file has no mapping entry', () => {
-    const catalogueIds = new Set(getCatalogue().keys());
+    const catalogueIds = new Set([...getCatalogue().keys(), ...APP_ONLY_IDS]);
     const filenamesPlusOne = [...svgFilenames, 'Some New Conveyor.svg'];
     expect(() => validateMapping(SVG_TO_CATALOGUE_ID, filenamesPlusOne, catalogueIds, idOf, keyOf)).toThrow(/Some New Conveyor\.svg/);
   });
 
   it('accepts two SVGs sharing an id when they are different variants', () => {
     // Variants must not trip the duplicate check, which keys on id and variant.
-    const catalogueIds = new Set(getCatalogue().keys());
+    const catalogueIds = new Set([...getCatalogue().keys(), ...APP_ONLY_IDS]);
     const sharing = Object.entries(SVG_TO_CATALOGUE_ID)
       .filter(([, e]) => typeof e !== 'string');
     expect(sharing.length).toBeGreaterThan(0);
@@ -58,14 +58,14 @@ describe('build-shapes: mapping validation', () => {
 
   it('fails loudly when two SVGs map to the same catalogue id AND variant', () => {
     const broken = { ...SVG_TO_CATALOGUE_ID, 'Convoyeur Simple.svg': SVG_TO_CATALOGUE_ID['Convoyeur en Virage.svg']! };
-    const catalogueIds = new Set(getCatalogue().keys());
+    const catalogueIds = new Set([...getCatalogue().keys(), ...APP_ONLY_IDS]);
     expect(() => validateMapping(broken, svgFilenames, catalogueIds, idOf, keyOf)).toThrow(/map to/);
   });
 });
 
 describe('build-shapes: parseSvg on the real files', () => {
   it('emits shapes for every mapped file, none empty', () => {
-    expect(svgFilenames).toHaveLength(33);
+    expect(svgFilenames).toHaveLength(34);
     for (const filename of svgFilenames) {
       const id = SVG_TO_CATALOGUE_ID[filename];
       expect(id, `"${filename}" has no mapping entry`).toBeDefined();
