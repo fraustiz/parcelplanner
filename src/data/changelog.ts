@@ -23,7 +23,7 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
-    date: '2026-12-26',
+    date: '2026-12-27',
     objects: ['test-sink'],
     text: {
       fr: {
