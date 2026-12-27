@@ -17,8 +17,13 @@ const SHORT_LINK_PATH = /^\/(s|api\/link)\/[A-Za-z0-9_-]+/;
 // Scheme and host of an absolute url (`https://host:port`), kept as is.
 const ORIGIN = /^[a-z][a-z0-9+.-]*:\/\/[^/?#]*/i;
 
+/** Hides the admin key of `/gallery/admin?key=…` and `/suggestions?key=…`, and the id and token of a Discord webhook. */
+const withoutSecrets = (text: string): string => text
+  .replace(/([?&]key=)[^&#\s]+/g, '$1:key')
+  .replace(/(\/api\/(?:v\d+\/)?webhooks\/)[^\s?#]+/g, '$1:id');
+
 /**
- * A URL with its fragment removed and any short-link id in the path replaced
+ * A URL with its fragment removed, its secrets hidden and any short-link id in the path replaced
  * by `:id`, for anything sent to a crash reporter. Works on absolute urls and
  * on bare paths. Never throws, for the same reason as `withoutFragment`.
  */
@@ -26,15 +31,15 @@ export function withoutPrivateParts(url: string): string {
   const bare = withoutFragment(url);
   const origin = ORIGIN.exec(bare)?.[0] ?? '';
   const rest = bare.slice(origin.length);
-  return origin + rest.replace(SHORT_LINK_PATH, '/$1/:id');
+  return origin + withoutSecrets(rest.replace(SHORT_LINK_PATH, '/$1/:id'));
 }
 
 /**
- * Text with every plan fragment and short-link id in it hidden, for names that
+ * Text with every plan fragment, short-link id and secret in it hidden, for names that
  * hold a url among other words (`GET /api/link/<id>`, `IMG[src=/s/<id>/…]`).
  */
 export function withoutPrivateLinks(text: string): string {
-  return text
+  return withoutSecrets(text)
     .replace(/#[ps]=[A-Za-z0-9_-]*/g, '')
     .replace(/\/(s|api\/link)\/[A-Za-z0-9_-]+/g, '/$1/:id');
 }

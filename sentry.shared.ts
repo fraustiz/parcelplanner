@@ -14,8 +14,9 @@ export const SENTRY_DSN = process.env.NEXT_PUBLIC_SENTRY_DSN ?? '';
 /**
  * Takes out of any event what must not reach a third-party service: the URL
  * fragment (a `#p=` link carries a whole warehouse plan), short-link ids in
- * `/s/<id>` and `/api/link/<id>`, and the request body, which can be a shared
- * plan, a suggestion's text, or the admin key posted to /api/suggestion/done.
+ * `/s/<id>` and `/api/link/<id>`, the admin key and the Discord webhook in any
+ * url, and the request body, which can be a shared plan, a suggestion's text, or
+ * the admin key posted to /api/suggestion/done.
  */
 function scrubPrivateData<T extends Event>(event: T): T {
   if (event.request) {
@@ -103,8 +104,9 @@ export function scrubTransaction(event: TransactionEvent, _hint: EventHint): Tra
  */
 export const sharedOptions = {
   dsn: SENTRY_DSN,
-  // Never identify who is using the app.
-  dataCollection: { userInfo: false },
+  // Never identify who is using the app. Request headers hold the visitor's address
+  // (cf-connecting-ip), and the SDK sends them and the cookies unless told not to.
+  dataCollection: { userInfo: false, cookies: false, httpHeaders: { request: false } },
   tracesSampleRate: process.env.NODE_ENV === 'development' ? 1.0 : 0.1,
   enableLogs: true,
   beforeSend: scrubFragments,
