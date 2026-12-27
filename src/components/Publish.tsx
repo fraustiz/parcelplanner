@@ -66,10 +66,11 @@ export default function Publish({ onClose }: { onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-label={t(locale, 'publish.title')}
-        className="w-full max-w-md rounded-lg border border-[var(--raised)] bg-[var(--panel)] p-4 text-sm shadow-xl"
+        className="max-h-full w-full max-w-md overflow-y-auto rounded-lg border border-[var(--raised)] bg-[var(--panel)] p-4 text-sm shadow-xl"
       >
         <h2 className="mb-2 font-medium text-[var(--text-strong)]">{t(locale, 'publish.title')}</h2>
-        <p className="mb-4 leading-relaxed text-[var(--text-muted)]">{t(locale, 'publish.body')}</p>
+        <p className="mb-2 leading-relaxed text-[var(--text-muted)]">{t(locale, 'publish.body')}</p>
+        <p className="mb-4 text-xs leading-relaxed text-[var(--text-faint)]">{t(locale, 'gallery.addressNote')}</p>
 
         {!done && (
           <form

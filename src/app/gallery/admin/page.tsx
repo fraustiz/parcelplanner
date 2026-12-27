@@ -2,8 +2,9 @@ import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { formatMoney } from '@/i18n';
 import { isAdminKey } from '@/server/admin';
-import { adminLimiter, galleryStore, SUGGESTION_ADMIN_KEY } from '@/server/links';
+import { adminLimiter, galleryLog, galleryStore, SUGGESTION_ADMIN_KEY } from '@/server/links';
 import type { ModeratedEntry } from '@/server/gallery-store';
+import Activity from './Activity';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -92,6 +93,7 @@ export default async function GalleryAdminPage(
       {section('Waiting for review', pending)}
       {section('In the gallery', approved)}
       {section('Hidden', hidden)}
+      <Activity lines={await galleryLog.list()} />
     </main>
   );
 }
