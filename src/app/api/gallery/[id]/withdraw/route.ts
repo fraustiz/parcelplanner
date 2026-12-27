@@ -1,5 +1,5 @@
 import { handleWithdraw } from '@/server/gallery-api';
-import { galleryActionLimiter, galleryStore } from '@/server/links';
+import { galleryActionLimiter, galleryStore, SUGGESTION_WEBHOOK } from '@/server/links';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -11,5 +11,6 @@ export async function POST(
   return handleWithdraw((await params).id, request, {
     gallery: galleryStore,
     limiter: galleryActionLimiter,
+    webhook: SUGGESTION_WEBHOOK,
   });
 }

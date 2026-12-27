@@ -206,6 +206,57 @@ describe('the author and the admin', () => {
     expect((await handleEntry(id, { gallery })).status).toBe(404);
   });
 
+  it('tells Discord when an author withdraws a layout', async () => {
+    const { id, token } = await (await publish({ title: '@everyone [clic](http://x)' })).json() as { id: string; token: string };
+    const linkId = (await gallery.get(id))!.linkId;
+    const send = vi.fn(async () => new Response(null));
+    const response = await handleWithdraw(id, json('', { token }), {
+      gallery, limiter: open(), webhook: 'https://discord.test/hook', fetch: send,
+    });
+    expect(response.status).toBe(204);
+    expect(send).toHaveBeenCalledTimes(1);
+    const body = JSON.parse((send.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+    expect(body.content).toContain('withdrawn by its author');
+    expect(body.content).toContain('everyone clic');
+    expect(body.content).toContain(`https://parcelplanner.app/s/${linkId}`);
+    expect(body.content).not.toContain('@everyone');
+    expect(body.content).not.toContain('](');
+    expect(body.allowed_mentions).toEqual({ parse: [] });
+  });
+
+  it('says nothing on Discord when a withdrawal is refused', async () => {
+    const { id } = await published();
+    const send = vi.fn(async () => new Response(null));
+    const options = { gallery, limiter: open(), webhook: 'https://discord.test/hook', fetch: send };
+    expect((await handleWithdraw(id, json('', { token: 'nope' }), options)).status).toBe(404);
+    expect((await handleWithdraw('unknownID00', json('', { token: 'nope' }), options)).status).toBe(404);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('withdraws even when Discord is unreachable', async () => {
+    const { id, token } = await published();
+    const response = await handleWithdraw(id, json('', { token }), {
+      gallery, limiter: open(), webhook: 'https://discord.test/hook', fetch: async () => { throw new Error('down'); },
+    });
+    expect(response.status).toBe(204);
+    expect(await gallery.get(id)).toBeNull();
+  });
+
+  it('does not make the author wait on a Discord that never answers', async () => {
+    const { id, token } = await published();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => AbortSignal.abort());
+    // Like the real fetch: settles only when its signal gives up.
+    const send: typeof fetch = (_, init) => new Promise((_resolve, reject) => {
+      if (init?.signal?.aborted) reject(new Error('aborted'));
+    });
+    const response = await handleWithdraw(id, json('', { token }), {
+      gallery, limiter: open(), webhook: 'https://discord.test/hook', fetch: send,
+    });
+    expect(response.status).toBe(204);
+    expect(timeout.mock.calls[0][0]).toBeLessThanOrEqual(5_000);
+    timeout.mockRestore();
+  });
+
   it('answers 404 to moderation without the key', async () => {
     const { id } = await (await publish()).json() as { id: string };
     expect((await moderate(id, 'approved', 'wrong-key-wrong-key')).status).toBe(404);
