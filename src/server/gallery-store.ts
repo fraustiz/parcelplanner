@@ -2,7 +2,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 import { mkdir, readdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
-  GALLERY_ID_LENGTH, isGalleryId, type GalleryEntry, type GalleryReport, type GalleryStatus,
+  GALLERY_ID_LENGTH, isGalleryId, networkOf, type GalleryEntry, type GalleryReport, type GalleryStatus,
   type GalleryWarehouse,
 } from '@/core/gallery';
 
@@ -11,7 +11,7 @@ import {
  * read into memory once per process and written through on every change.
  *
  * No accounts. An author proves ownership with a random token, of which only a
- * hash is stored. A voter is a keyed hash of their address and the entry id:
+ * hash is stored. A voter is a keyed hash of their address (its network in IPv6) and the entry id:
  * the same address cannot vote twice for one entry, no address is stored, and
  * the hashes of one person on two entries cannot be linked together.
  */
@@ -147,7 +147,7 @@ export function createGalleryStore(
       }
     })();
     // 64 bits: plenty to tell voters apart on one entry, too little to be worth reversing.
-    return createHmac('sha256', await keyPromise).update(`${kind}\n${id}\n${address}`).digest('hex').slice(0, 16);
+    return createHmac('sha256', await keyPromise).update(`${kind}\n${id}\n${networkOf(address)}`).digest('hex').slice(0, 16);
   };
 
   const save = async (entry: StoredEntry) => {

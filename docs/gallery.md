@@ -9,15 +9,16 @@ their editor, or report it. There are no accounts anywhere in this.
 | Need | Answer |
 |---|---|
 | An author withdraws their layout | Publishing returns a random token, kept in the author's `localStorage` (`parcelplanner.gallery.mine`). The server keeps only its SHA-256. Clearing the browser loses the right to withdraw, never the layout. |
-| One vote per person | A vote is stored as `HMAC(secret, "vote", entry id, address)`, cut to 64 bits. The same address cannot vote twice for one entry. A vote or a copy never stores the address, and the hashes of one person on two entries cannot be linked. |
+| One vote per person | A vote is stored as `HMAC(secret, "vote", entry id, address)`, cut to 64 bits. The same address cannot vote twice for one entry. In IPv6 the address counts by its /64 network, since one home holds a whole /64. A vote or a copy never stores the address, and the hashes of one person on two entries cannot be linked. |
 | A signal harder to fake than a click | A **copy** is counted when someone opens the layout in their editor from the gallery, once per address, with the same hashing. A copy weighs two votes (`COPY_WEIGHT`). |
 | Ranking | *Trending*: points decayed by age, `(points + 1) / (hours + 2)^1.5`. *All time*: points. *Newest*: date. See `src/core/gallery.ts`. |
 
 The HMAC secret is generated on first use at `<data>/gallery/secret`. Losing it
 does not lose votes, only the memory of who voted, so a person could vote again.
 
-An address is an imperfect identity: a whole office or a mobile carrier's CGNAT
-can share one, and a person can change theirs. That is accepted. The admin page
+An address is an imperfect identity: a whole office, a relay service or a mobile
+carrier's CGNAT can share one, and a person can change theirs, or hold several
+IPv6 networks when their provider hands out more than a /64. That is accepted. The admin page
 can hide anything that was gamed.
 
 ## Moderation
@@ -61,7 +62,7 @@ An IP address is personal data, so the log is kept narrow:
 - Sentry gets no request header, so no address (`sentry.shared.ts`).
 - The publish, report and withdraw dialogs say the address is recorded and
   erased within 60 days (`gallery.addressNote`). That is 21 days here, plus the
-  30 nightly backups kept of the volume, plus a margin for nights without one.
+  14 nightly backups kept of the volume, plus a margin for nights without one.
   Keeping either for longer means changing that text.
 - A day stops at about 5 000 lines, with an error in the server's log, so a
   flood cannot fill the disk.

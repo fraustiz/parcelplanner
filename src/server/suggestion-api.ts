@@ -1,6 +1,7 @@
 import { cleanSuggestion, MAX_SUGGESTION_LENGTH } from '@/core/suggestion';
 import { readTextCapped } from './body';
 import { callerOf } from './caller';
+import { announce, inertBlock, MAX_MESSAGE } from './discord';
 import { isCrossSite } from './same-origin';
 import { isAdminKey } from './admin';
 import { SuggestionBookFull, type SuggestionBook } from './suggestion-store';
@@ -53,21 +54,9 @@ export async function handleSuggestion(
     throw error;
   }
 
-  if (webhook) {
-    try {
-      await send(webhook, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          content: `**Suggestion**\n${text}`,
-          // Backs up cleanSuggestion: the webhook must never notify anyone.
-          allowed_mentions: { parse: [] },
-        }),
-      });
-    } catch {
-      // Discord is unreachable; the note is already filed on disk.
-    }
-  }
+  // The whole text is on disk; Discord gets what fits in one message.
+  const heading = '**Suggestion**\n';
+  await announce(webhook, send, heading + inertBlock(text, MAX_MESSAGE - heading.length));
 
   return new Response(null, { status: 200 });
 }

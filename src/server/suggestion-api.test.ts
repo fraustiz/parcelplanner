@@ -132,6 +132,21 @@ describe('forwarding a suggestion to Discord', () => {
     expect(body.allowed_mentions).toEqual({ parse: [] });
   });
 
+  it('shows it as plain text, with no link to click', async () => {
+    const fetched = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response(null));
+    await handleSuggestion(post('see [this](https://x.test)'), { book, limiter: open(), webhook, fetch: fetched });
+    expect(JSON.parse(String(fetched.mock.calls[0]![1]?.body)).content)
+      .toBe('**Suggestion**\n```\nsee [this](https://x.test)\n```');
+  });
+
+  it('fits the longest suggestion in one Discord message', async () => {
+    // Discord refuses a longer one whole, and the note would arrive unannounced.
+    const fetched = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response(null));
+    await handleSuggestion(post('A'.repeat(MAX_SUGGESTION_LENGTH)), { book, limiter: open(), webhook, fetch: fetched });
+    expect(JSON.parse(String(fetched.mock.calls[0]![1]?.body)).content).toHaveLength(2000);
+    expect((await stored())[0]).toContain('A'.repeat(MAX_SUGGESTION_LENGTH));
+  });
+
   it('still keeps the suggestion when Discord is down', async () => {
     // The disk is the record; a failed webhook must not lose the note.
     const fetched = vi.fn(async (_url: string | URL | Request, _init?: RequestInit): Promise<Response> => {
@@ -142,6 +157,19 @@ describe('forwarding a suggestion to Discord', () => {
     );
     expect(response.status).toBe(200);
     expect((await stored())[0]).toContain('Add a dark mode');
+  });
+
+  it('does not make the sender wait on a Discord that never answers', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => AbortSignal.abort());
+    // Like the real fetch: settles only when its signal gives up.
+    const send: typeof fetch = (_, init) => new Promise((_resolve, reject) => {
+      if (init?.signal?.aborted) reject(new Error('aborted'));
+    });
+    const response = await handleSuggestion(
+      post('Add a dark mode'), { book, limiter: open(), webhook, fetch: send },
+    );
+    expect(response.status).toBe(200);
+    expect(timeout.mock.calls[0]![0]).toBeLessThanOrEqual(5_000);
   });
 
   it('works with no webhook configured at all', async () => {

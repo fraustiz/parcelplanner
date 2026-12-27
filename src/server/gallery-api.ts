@@ -6,12 +6,15 @@ import { isFragmentPayload } from '@/core/short-link';
 import { SITE_URL } from '@/site';
 import { isAdminKey } from './admin';
 import type { Blocklist } from './blocklist';
+import { readTextCapped } from './body';
 import { callerOf } from './caller';
+import { announce, inertLine } from './discord';
 import type { GalleryLog } from './gallery-log';
 import { AlreadyPublished, GalleryFull, type GalleryStore } from './gallery-store';
 import { LinkStoreFull, type LinkStore } from './link-store';
 import { summarise } from './plan-summary';
 import type { createRateLimiter } from './rate-limit';
+import { isCrossSite } from './same-origin';
 
 /**
  * The HTTP handlers behind /gallery, written against `Request`/`Response` so
@@ -22,34 +25,23 @@ type Limiter = ReturnType<typeof createRateLimiter>;
 
 const tooMany = () => new Response('too many requests', { status: 429, headers: { 'retry-after': '60' } });
 
-/** Bodies here are small JSON objects; anything bigger is refused before it is read. */
+/**
+ * Another site's page can post here through its visitors, one address each, which is what a vote
+ * or a report is counted by. Moderation needs no such check: its body carries the admin key.
+ */
+const crossSite = () => new Response('cross-site requests are not accepted', { status: 403 });
+
+/** In bytes. Bodies here are small JSON objects; reading stops at anything bigger. */
 const MAX_BODY = MAX_FRAGMENT_LENGTH + 2_000;
 
 async function readJson(request: Request): Promise<Record<string, unknown> | null> {
-  const declared = Number(request.headers.get('content-length'));
-  if (Number.isFinite(declared) && declared > MAX_BODY) return null;
-  const text = await request.text();
-  if (text.length > MAX_BODY) return null;
+  const text = await readTextCapped(request, MAX_BODY);
+  if (text === null) return null;
   try {
     const value: unknown = JSON.parse(text);
     return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;
   } catch {
     return null;
-  }
-}
-
-/** Tells Discord, when a webhook is set. Never fails the request, nor holds it more than five seconds. */
-async function announce(webhook: string | undefined, send: typeof fetch, content: string) {
-  if (!webhook) return;
-  try {
-    await send(webhook, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
-      signal: AbortSignal.timeout(5_000),
-    });
-  } catch {
-    // Discord is unreachable or slow; what it would have announced is done all the same.
   }
 }
 
@@ -72,9 +64,6 @@ function reviewLink(adminKey: string | undefined, entryId: string): string {
   return `\nReview: <${url}>`;
 }
 
-/** A title quoted into a Discord message, with mass pings and markdown links defused. */
-const quoted = (text: string) => text.replace(/@/g, '@​').replace(/[[\]()`*_~|>]/g, '');
-
 export async function handlePublish(
   request: Request,
   { gallery, links, limiter, log, webhook, adminKey, fetch: send = fetch, now = () => new Date() }: {
@@ -91,6 +80,7 @@ export async function handlePublish(
 ): Promise<Response> {
   const caller = callerOf(request);
   if (!limiter.allow(caller)) return tooMany();
+  if (isCrossSite(request)) return crossSite();
 
   const body = await readJson(request);
   if (!body) return new Response('not a publication', { status: 400 });
@@ -140,7 +130,7 @@ export async function handlePublish(
   await announce(
     webhook,
     send,
-    `**Layout waiting for review**\n${quoted(title)}\n${siteLink(`/s/${created.entry.linkId}`)}${reviewLink(adminKey, created.entry.id)}`,
+    `**Layout waiting for review**\n${inertLine(title)}\n${siteLink(`/s/${created.entry.linkId}`)}${reviewLink(adminKey, created.entry.id)}`,
   );
 
   return Response.json({ id: created.entry.id, token: created.token, status: created.entry.status });
@@ -164,10 +154,11 @@ export async function handleEntry(id: string, { gallery }: { gallery: GallerySto
   return Response.json(entry, { headers: { 'cache-control': 'no-store' } });
 }
 
-/** Shared by vote, copy and report: limited, and closed to listed VPN ranges. */
+/** Shared by vote, copy and report: limited, and closed to other sites and listed VPN ranges. */
 async function admit(request: Request, limiter: Limiter, blocklist?: Blocklist): Promise<Response | string> {
   const caller = callerOf(request);
   if (!limiter.allow(caller)) return tooMany();
+  if (isCrossSite(request)) return crossSite();
   if (blocklist && await blocklist.blocks(caller)) {
     // 403 with a reason the page can show: a VPN user should know why.
     return Response.json({ error: 'blocked-network' }, { status: 403 });
@@ -234,7 +225,7 @@ export async function handleReport(
     await announce(
       webhook,
       send,
-      `**Layout taken out of the gallery after reports**\n${quoted(result.entry.title)}\n${siteLink(`/s/${result.entry.linkId}`)}${reviewLink(adminKey, result.entry.id)}`,
+      `**Layout taken out of the gallery after reports**\n${inertLine(result.entry.title)}\n${siteLink(`/s/${result.entry.linkId}`)}${reviewLink(adminKey, result.entry.id)}`,
     );
   }
   return new Response(null, { status: 204 });
@@ -253,6 +244,7 @@ export async function handleWithdraw(
 ): Promise<Response> {
   const caller = callerOf(request);
   if (!limiter.allow(caller)) return tooMany();
+  if (isCrossSite(request)) return crossSite();
   const body = await readJson(request);
   if (!body || typeof body.token !== 'string') return new Response('a token is needed', { status: 400 });
 
@@ -264,7 +256,7 @@ export async function handleWithdraw(
   await announce(
     webhook,
     send,
-    `**Layout withdrawn by its author**\n${quoted(entry.title)}\n${siteLink(`/s/${entry.linkId}`)}`,
+    `**Layout withdrawn by its author**\n${inertLine(entry.title)}\n${siteLink(`/s/${entry.linkId}`)}`,
   );
   return new Response(null, { status: 204 });
 }
@@ -285,18 +277,22 @@ export async function handleModerate(
   const caller = callerOf(request);
   if (limiter && !limiter.allow(caller)) return tooMany();
 
-  const form = await request.formData();
+  // An id, an action and the key, urlencoded: far under 1 KB. Read before the key is known to be
+  // right, so capped; anything larger is answered like a wrong key.
+  const text = await readTextCapped(request, 1024);
+  if (text === null) return new Response('no such page', { status: 404 });
+  const form = new URLSearchParams(text);
   const key = form.get('key');
-  if (typeof key !== 'string' || !isAdminKey(key, adminKey)) {
+  if (key === null || !isAdminKey(key, adminKey)) {
     return new Response('no such page', { status: 404 });
   }
 
   const id = form.get('id');
   const action = form.get('action');
   // Read first: `remove` deletes the entry, title included.
-  const entry = typeof id === 'string' ? await gallery.get(id) : null;
+  const entry = id === null ? null : await gallery.get(id);
   if (
-    typeof id !== 'string'
+    id === null
     || !entry
     || (action !== 'approved' && action !== 'hidden' && action !== 'pending' && action !== 'remove')
     || !(await gallery.moderate(id, action))

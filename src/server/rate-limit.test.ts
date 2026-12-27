@@ -29,6 +29,14 @@ describe('the write rate limiter', () => {
     expect(limit.allow('5.6.7.8')).toBe(true);
   });
 
+  it('counts one IPv6 network as one caller', () => {
+    // A home gets a whole /64: counting addresses would give it a fresh allowance at will.
+    const limit = createRateLimiter({ limit: 1, windowMs: 60_000, now: () => 0 });
+    expect(limit.allow('2001:db8:1:2::1')).toBe(true);
+    expect(limit.allow('2001:db8:1:2:aaaa:bbbb:cccc:dddd')).toBe(false);
+    expect(limit.allow('2001:db8:1:3::1')).toBe(true);
+  });
+
   it('refuses everything at a limit of zero', () => {
     // A limit of 0 must refuse even the first request.
     const limit = createRateLimiter({ limit: 0, windowMs: 60_000, now: () => 0 });
