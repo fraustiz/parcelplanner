@@ -7,6 +7,7 @@ import {
 import { homeSimContext, type HomeDoor, type HomePiece } from '@/core/home-belts';
 import { EMPTY_SIM, rerouteSim, stepSim, type SimContext, type SimState } from '@/core/live-sim';
 import { secondsPerCell } from '@/core/sim-timing';
+import { isAppOnly } from '@/core/test-sink';
 import { getCatalogue } from '@/data/catalogue';
 import { OBJECT_ICONS, PARCEL_ICON } from '@/data/icons';
 import { shapesFor, SHAPE_DIVISOR } from '@/data/shapes';
@@ -456,17 +457,17 @@ export function Branch({ locale, floor }: { locale: Locale; floor: BeltFloor }) 
   );
 }
 
-/** A game object at four cells a side, with its name and in-game price. */
+/** An object at four cells a side, with its name and in-game price (none for the app's own tile). */
 export function Machine({ id, locale, hint }: { id: string; locale: Locale; hint: string }) {
   const entry = getCatalogue().get(id);
   const shapes = shapesFor(id, { locale });
   if (!entry || !shapes) return null;
   const name = entry.displayName[locale];
-  const price = `$${formatMoney(entry.price ?? 0, locale)}`;
+  const price = isAppOnly(id) ? null : `$${formatMoney(entry.price ?? 0, locale)}`;
   // A long piece stands upright with its label under it; a one-cell piece has it beside.
   const tall = entry.footprint.h > 1;
   return (
-    <Movable label={`${name}, ${price}. ${hint}`} className={`flex gap-4 ${tall ? 'flex-col' : 'items-start'}`}>
+    <Movable label={`${name}${price === null ? '' : `, ${price}`}. ${hint}`} className={`flex gap-4 ${tall ? 'flex-col' : 'items-start'}`}>
       <span className="shrink-0" style={{ width: entry.footprint.w * 4 * CELL, height: entry.footprint.h * 4 * CELL }}>
         <ObjectIcon
           shapes={shapes}
@@ -478,7 +479,7 @@ export function Machine({ id, locale, hint }: { id: string; locale: Locale; hint
       </span>
       <span className={`text-sm leading-tight ${tall ? 'max-w-24' : 'max-w-32 pt-1'}`}>
         <span className="block text-[var(--text-strong)]">{name}</span>
-        <span className="block font-mono text-[var(--text-faint)] tabular-nums">{price}</span>
+        {price !== null && <span className="block font-mono text-[var(--text-faint)] tabular-nums">{price}</span>}
       </span>
     </Movable>
   );

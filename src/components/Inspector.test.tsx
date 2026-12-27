@@ -335,7 +335,7 @@ describe('Inspector semantics', () => {
 
 describe('the parcel preview counts', () => {
   it('shows what the running preview has counted, selected or not', () => {
-    useSimStats.setState({ stats: { onBelt: 385, delivered: 2, misSorted: 1, stored: 53, fell: 111, seconds: 600 } });
+    useSimStats.setState({ stats: { onBelt: 385, delivered: 2, misSorted: 1, stored: 53, fell: 111, removed: 0, seconds: 600 } });
     for (const selectedIds of [[], ['a']]) {
       withPlacements([belt('a', 0)], selectedIds);
       render(<Inspector />);
@@ -348,8 +348,28 @@ describe('the parcel preview counts', () => {
     }
   });
 
+  it('counts the parcels a test tile took, outside the shares, only once there are some', () => {
+    useSimStats.setState({ stats: { onBelt: 4, delivered: 1, misSorted: 0, stored: 0, fell: 1, removed: 7, seconds: 60 } });
+    withPlacements([belt('a', 0)]);
+    render(<Inspector />);
+    const rows = [...screen.getByRole('region', { name: 'Parcels' }).querySelectorAll('dl > div')].map((row) => row.textContent);
+    expect(rows).toContain('Removed (test)7');
+    expect(rows).toContain('Delivered50%1');
+  });
+
+  it('says what a selected test tile does, with no cost and no tier', () => {
+    withPlacements([{ ...belt('s', 0), objectId: 'test-sink', mirrored: true }], ['s']);
+    render(<Inspector />);
+    expect(screen.getByRole('heading', { name: 'Parcel Remover' })).toBeTruthy();
+    expect(screen.getByText(/not in the game/i)).toBeTruthy();
+    expect(screen.queryByText(/\$/)).toBeNull();
+    expect(screen.queryByLabelText(/tier/i)).toBeNull();
+    expect(screen.queryByText(/rotation/i)).toBeNull();
+    expect(screen.queryByText(/mirrored/i)).toBeNull();
+  });
+
   it('gives no share before any parcel has finished', () => {
-    useSimStats.setState({ stats: { onBelt: 4, delivered: 0, misSorted: 0, stored: 1, fell: 0, seconds: 30 } });
+    useSimStats.setState({ stats: { onBelt: 4, delivered: 0, misSorted: 0, stored: 1, fell: 0, removed: 0, seconds: 30 } });
     withPlacements([belt('a', 0)]);
     render(<Inspector />);
     const rows = [...screen.getByRole('region', { name: 'Parcels' }).querySelectorAll('dl > div')].map((row) => row.textContent);

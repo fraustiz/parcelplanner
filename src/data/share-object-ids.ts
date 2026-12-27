@@ -39,6 +39,8 @@ export const SHARE_OBJECT_IDS: readonly string[] = [
   'BP_StorageRack_ExtraLarge',
   // New ids go at the end: a position here is a promise to every link already shared.
   'BP_ConveyorBelt_Joiner_2WayT',
+  // The app's own test tile, not a game object (src/core/test-sink.ts).
+  'test-sink',
 ];
 
 /**

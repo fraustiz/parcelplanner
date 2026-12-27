@@ -40,6 +40,16 @@ describe('Palette', () => {
     expect(within(row).getByText('$100')).toBeTruthy();
   });
 
+  it('offers the test tile in a section of its own, with no price, and arms it', () => {
+    render(<Palette />);
+    const row = screen.getByText('Parcel Remover').closest('button')!;
+    expect(row.closest('details')!.dataset.category).toBe('test');
+    expect(row.textContent).not.toMatch(/[$?]/);
+    expect(row.title).toMatch(/not in the game/i);
+    fireEvent.click(row);
+    expect(useEditor.getState().drag?.objectId).toBe('test-sink');
+  });
+
   it('shows a question mark for objects with no known price', () => {
     // See the vi.mock at the top of this file: 'Synthetic Unpriced' is
     // injected with price: null specifically to exercise this branch.
@@ -176,12 +186,13 @@ describe('the order and folding of the categories', () => {
   const categories = () =>
     [...document.querySelectorAll<HTMLDetailsElement>('details[data-category]')];
 
-  it('puts SCANNERS last', () => {
+  it('puts SCANNERS last of the game objects, then the test tile', () => {
     // Scanners are placed once, so they sit below the categories used constantly.
     render(<Palette />);
     // Only the category sections: Expansions above them is a <details> too.
     const headings = categories().map((d) => d.querySelector('summary')?.textContent ?? '');
-    expect(headings[headings.length - 1]).toMatch(/scanner/i);
+    expect(headings.at(-2)).toMatch(/scanner/i);
+    expect(headings.at(-1)).toMatch(/testing/i);
     expect(headings[0]).toMatch(/conveyor/i);
   });
 

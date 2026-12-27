@@ -1,13 +1,14 @@
 import { describe, it, expect } from 'vitest';
+import { TEST_SINK } from '@/core/test-sink';
 import { CATALOGUE_GAME_VERSION } from '@/core/version';
 import { getCatalogue } from './catalogue';
 import { COUNTRY_DOORS } from './countries';
 import { SHARE_COUNTRY_DOOR_IDS, SHARE_GAME_VERSIONS, SHARE_OBJECT_IDS, shareIndexOf } from './share-object-ids';
 
 describe('SHARE_OBJECT_IDS', () => {
-  it('covers every object in the catalogue, and nothing that is not there', () => {
+  it('covers every object in the catalogue and the test tile, and nothing else', () => {
     // A missing id encodes as -1 and silently drops the object from a shared layout.
-    expect([...SHARE_OBJECT_IDS].sort()).toEqual([...getCatalogue().keys()].sort());
+    expect([...SHARE_OBJECT_IDS].sort()).toEqual([...getCatalogue().keys(), TEST_SINK].sort());
   });
 
   it('lists each id exactly once', () => {
@@ -22,6 +23,7 @@ describe('SHARE_OBJECT_IDS', () => {
     expect(SHARE_OBJECT_IDS[11]).toBe('BP_ConveyorBelt_Elevator');
     expect(SHARE_OBJECT_IDS[19]).toBe('BP_ConveyorBelt_Diverter');
     expect(SHARE_OBJECT_IDS[27]).toBe('BP_StorageRack_ExtraLarge');
+    expect(SHARE_OBJECT_IDS[29]).toBe(TEST_SINK);
   });
 
   it('does not depend on the catalogue\'s own order', () => {

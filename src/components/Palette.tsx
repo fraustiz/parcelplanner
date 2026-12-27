@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { getCatalogue } from '@/data/catalogue';
+import { getCatalogue, TEST_SINK_ENTRY } from '@/data/catalogue';
 import type { Category } from '@/core/types';
 import { t } from '@/i18n';
 import { useEditor } from '@/store/editor';
+import { LIVE_PREVIEW } from '@/store/sim-stats';
 import Expansions from './Expansions';
 import Experimental from './Experimental';
 import PaletteIcon from './PaletteIcon';
@@ -14,12 +15,13 @@ import ScrollingLabel from './ScrollingLabel';
 
 /**
  * Category order. Scanners go last: they are placed once, while conveyors,
- * routers and racks are picked over and over.
+ * routers and racks are picked over and over. The app's own test tile comes
+ * after everything the game has.
  *
  * Reserved zones have no section: a zone's size is whatever box the player
  * draws (see src/core/zone.ts).
  */
-const ORDER: Exclude<Category, 'zone'>[] = ['conveyor', 'router', 'storage', 'scanner'];
+const ORDER: Exclude<Category, 'zone'>[] = ['conveyor', 'router', 'storage', 'scanner', 'test'];
 
 /** Categories the visitor has folded away. */
 const FOLDED_KEY = 'parcelplanner.paletteFolded';
@@ -79,7 +81,8 @@ export default function Palette({ className = 'flex' }: { className?: string }) 
   useEffect(() => setFolded(foldedCategories()), []);
 
   const grouped = useMemo(() => {
-    const entries = [...getCatalogue().values()].filter((e) =>
+    // The test tile only acts on the preview's parcels.
+    const entries = [...getCatalogue().values(), ...(LIVE_PREVIEW ? [TEST_SINK_ENTRY] : [])].filter((e) =>
       e.displayName[locale].toLowerCase().includes(query.toLowerCase()),
     );
     return ORDER.map((category) => ({
@@ -141,6 +144,7 @@ export default function Palette({ className = 'flex' }: { className?: string }) 
                     startDrag(entry.id);
                   }}
                   onClick={() => pick(entry.id)}
+                  title={entry.category === 'test' ? t(locale, 'testSink.hint') : undefined}
                   aria-pressed={armedObjectId === entry.id}
                   className={`flex w-full cursor-grab items-center justify-between rounded px-2 py-1 phone:min-h-11 text-left text-sm hover:bg-[var(--panel)] ${
                     armedObjectId === entry.id ? 'bg-[var(--tint-accent)] ring-1 ring-inset ring-[var(--accent)]' : ''
@@ -151,7 +155,7 @@ export default function Palette({ className = 'flex' }: { className?: string }) 
                     <ScrollingLabel text={entry.displayName[locale]} />
                   </span>
                   <span className="text-[var(--text-faint)]">
-                    {entry.price === null ? '?' : `$${entry.price}`}
+                    {entry.category === 'test' ? null : entry.price === null ? '?' : `$${entry.price}`}
                   </span>
                 </button>
               </li>

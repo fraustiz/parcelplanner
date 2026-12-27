@@ -97,6 +97,8 @@ const de: Record<keyof typeof en, string> = {
   'sim.misSorted': "davon falsch sortiert",
   'sim.stored': "In Regalen",
   'sim.fell': "Runtergefallen",
+  'sim.removed': "Vernichtet (Test)",
+  'testSink.hint': "Nicht im Spiel. In der Vorschau entfernt er jedes Paket, das ihn erreicht, von jeder Seite: So testest du den Anfang einer Linie, bevor der Rest steht.",
   'sim.time': "Spielzeit",
   'sim.deliveredPerMinute': "Geliefert pro Minute",
   'sim.fellPerMinute': "Runtergefallen pro Minute",
@@ -140,6 +142,7 @@ const de: Record<keyof typeof en, string> = {
   'palette.category.scanner': 'Scanner',
   'palette.category.router': 'Verteilung',
   'palette.category.storage': 'Lagerung',
+  'palette.category.test': 'Test',
 
   'inspector.empty': 'Wähle ein Objekt aus',
   'inspector.tier': 'Stufe',

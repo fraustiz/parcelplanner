@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DIVISOR, parseSvg, validateMapping } from './shape-parser.mjs';
-import { idOf, keyOf, SVG_TO_CATALOGUE_ID } from './svg-shape-map.mjs';
+import { APP_ONLY_IDS, idOf, keyOf, SVG_TO_CATALOGUE_ID } from './svg-shape-map.mjs';
 import { UPRIGHT_SHAPES } from './upright-shapes.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -17,7 +17,7 @@ function readJson(path) {
 
 const svgFilenames = readdirSync(shapesDir).filter((f) => f.endsWith('.svg'));
 const catalogue = readJson(catalogueFile);
-const catalogueIds = new Set(catalogue.map((e) => e.id));
+const catalogueIds = new Set([...catalogue.map((e) => e.id), ...APP_ONLY_IDS]);
 
 // Check the mapping before parsing any file (see scripts/svg-shape-map.mjs).
 validateMapping(SVG_TO_CATALOGUE_ID, svgFilenames, catalogueIds, idOf, keyOf);

@@ -97,6 +97,8 @@ const en = {
   'sim.misSorted': "of which mis-sorted",
   'sim.stored': "In racks",
   'sim.fell': "Fell off",
+  'sim.removed': "Removed (test)",
+  'testSink.hint': "Not in the game. In the preview, it removes every parcel that reaches it, from any side, so you can test the start of a line before building the rest.",
   'sim.time': "Game time",
   'sim.deliveredPerMinute': "Delivered per minute",
   'sim.fellPerMinute': "Fell off per minute",
@@ -140,6 +142,7 @@ const en = {
   'palette.category.scanner': 'Scanners',
   'palette.category.router': 'Routing',
   'palette.category.storage': 'Storage',
+  'palette.category.test': 'Testing',
 
   'inspector.empty': 'Select an object',
   'inspector.tier': 'Tier',

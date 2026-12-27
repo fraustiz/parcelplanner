@@ -7,6 +7,7 @@ import { displayColumn, displayRow, warehouseDimensions } from '@/core/grid';
 import { getCatalogue } from '@/data/catalogue';
 import { COLOUR_NAMES, OBJECT_COLOURS, repaintableColourOf } from '@/data/colours';
 import { planGeometry } from '@/data/plan-geometry';
+import { isAppOnly, TEST_SINK } from '@/core/test-sink';
 import { isZone, ZONE_PREFIX } from '@/core/zone';
 import { formatMoney, t, type Locale, type TranslationKey } from '@/i18n';
 import { useEditor } from '@/store/editor';
@@ -43,6 +44,8 @@ function SimStatsPanel({ locale }: { locale: Locale }) {
     ['sim.misSorted', String(stats.misSorted), stats.delivered > 0 ? share.format(stats.misSorted / stats.delivered) : null],
     ['sim.stored', String(stats.stored), null],
     ['sim.fell', String(stats.fell), finished > 0 ? share.format(stats.fell / finished) : null],
+    // Only with a test tile in use: any other layout has none to report.
+    ...(stats.removed > 0 ? [['sim.removed', String(stats.removed), null] as const] : []),
   ];
   const rates: ReadonlyArray<readonly [TranslationKey, number]> = minutes > 0
     ? [['sim.deliveredPerMinute', stats.delivered / minutes], ['sim.fellPerMinute', stats.fell / minutes]]
@@ -287,9 +290,9 @@ export default function Inspector({ className = 'flex' }: { className?: string }
             <ul className="mb-3 space-y-0.5 text-[var(--text-faint)]">
               {[...inventory].map(typeRow)}
             </ul>
-            {/* Zones are listed but not counted: nothing was bought or built. */}
+            {/* Zones and test tiles are listed but not counted: nothing was bought or built. */}
             <div className="border-t border-[var(--line)] pt-2 font-mono text-[var(--text-faint)]">
-              {scope.filter((p) => !isZone(p.objectId)).length} {t(locale, 'inspector.objectsTotal')}
+              {scope.filter((p) => !isAppOnly(p.objectId)).length} {t(locale, 'inspector.objectsTotal')}
             </div>
           </>
         )}
@@ -301,7 +304,7 @@ export default function Inspector({ className = 'flex' }: { className?: string }
   // or tier describes a group.
   const only = selected.length === 1 ? selected[0] : undefined;
   const onlyEntry = only ? catalogue.get(only.objectId) : undefined;
-  const onlyZones = selected.every((p) => isZone(p.objectId));
+  const onlyAppOnly = selected.every((p) => isAppOnly(p.objectId));
 
   /** Commits a zone's name on blur, so a name is one undo step, like the note
    * box. A cleared name is removed rather than stored empty. */
@@ -362,7 +365,10 @@ export default function Inspector({ className = 'flex' }: { className?: string }
         <>
           <h2 className="mb-2 font-semibold">{onlyEntry.displayName[locale]}</h2>
           <dl className="mb-3 space-y-1 text-[var(--text-faint)]">
-            <div><dt className="inline">{t(locale, 'inspector.rotation')}:</dt> <dd className="inline">{only.rotation}°</dd></div>
+            {/* The test tile has no front, so no rotation to tell. */}
+            {only.objectId !== TEST_SINK && (
+              <div><dt className="inline">{t(locale, 'inspector.rotation')}:</dt> <dd className="inline">{only.rotation}°</dd></div>
+            )}
             {/* Counted up from the bottom-left, like the rulers and the hover
                 card (see displayRow). */}
             <div>
@@ -373,7 +379,7 @@ export default function Inspector({ className = 'flex' }: { className?: string }
               </dd>
             </div>
             {/* A second value of the rotation term, so it keeps its own line. */}
-            {only.mirrored && (
+            {only.mirrored && only.objectId !== TEST_SINK && (
               <div>
                 <dt className="sr-only">{t(locale, 'inspector.rotation')}</dt>
                 <dd>{t(locale, 'inspector.mirrored')}</dd>
@@ -381,6 +387,9 @@ export default function Inspector({ className = 'flex' }: { className?: string }
             )}
             <div><dt className="inline">{t(locale, 'warehouse.floor')}:</dt> <dd className="inline">{only.floor}</dd></div>
           </dl>
+          {only.objectId === TEST_SINK && (
+            <p className="mb-3 text-[var(--text-faint)]">{t(locale, 'testSink.hint')}</p>
+          )}
           {PAUSERS.has(only.objectId) && <PauserToggle id={only.id} objectId={only.objectId} locale={locale} />}
           <DiverterScreens placement={only} locale={locale} />
         </>
@@ -457,8 +466,8 @@ export default function Inspector({ className = 'flex' }: { className?: string }
         </div>
       )}
 
-      {/* No price for zones alone: "$0" would read as a missing price. */}
-      {!onlyZones && (
+      {/* No price for zones and test tiles alone: "$0" would read as a missing price. */}
+      {!onlyAppOnly && (
       <div className="mb-3 border-t border-[var(--line)] pt-2 font-mono">
         {t(locale, 'inspector.selectionCost')}: ${formatMoney(total, locale)}
         {/* Only when it differs, as in the status bar. */}

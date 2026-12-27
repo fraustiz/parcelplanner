@@ -18,6 +18,8 @@ const GAP = 14;
  * ContextMenu's constants). */
 const CARD_W = 220;
 const CARD_H = 110;
+/** The test tile's card, taller for the lines saying what it does. */
+const TEST_CARD_H = 170;
 
 /**
  * The plain-text card shown while the pointer rests over a placed object. A
@@ -50,7 +52,7 @@ export default function HoverCard({
     : 0;
 
   const left = Math.min(at.x + GAP, Math.max(0, window.innerWidth - CARD_W));
-  const top = Math.min(at.y + GAP, Math.max(0, window.innerHeight - CARD_H));
+  const top = Math.min(at.y + GAP, Math.max(0, window.innerHeight - (entry?.category === 'test' ? TEST_CARD_H : CARD_H)));
 
   return (
     <div
@@ -98,6 +100,9 @@ export default function HoverCard({
           <dt className="inline">{t(locale, 'tooltip.footprint')}:</dt>{' '}
           <dd className="inline">{entry.footprint.w}×{entry.footprint.h}</dd>
         </div>
+        {/* The test tile has no front, tier or price to tell. */}
+        {entry.category !== 'test' && (
+        <>
         <div>
           <dt className="inline">{t(locale, 'inspector.rotation')}:</dt>{' '}
           <dd className="inline">
@@ -113,7 +118,12 @@ export default function HoverCard({
             {entry.price === null ? '' : ` · $${formatMoney(entry.price, locale)}`}
           </dd>
         </div>
+        </>
+        )}
       </dl>
+      {entry.category === 'test' && (
+        <p className="mt-1 text-[var(--text-faint)]">{t(locale, 'testSink.hint')}</p>
+      )}
       </>
       )}
     </div>

@@ -24,6 +24,12 @@ describe('summarise', () => {
     expect(summarise(plan([belt('a', 'main'), zone])).objects).toBe(1);
   });
 
+  it('does not count a test tile as an object', () => {
+    const s = summarise(plan([belt('a', 'main'), { ...belt('s', 'main'), objectId: 'test-sink' }]));
+    expect(s.objects).toBe(1);
+    expect(s.cost).toBe(summarise(plan([belt('a', 'main')])).cost);
+  });
+
   it('leaves the workshop out, since nothing on it is built', () => {
     const bench: Placement = { ...belt('w', 'main'), warehouse: 'workshop' };
     const s = summarise(plan([belt('a', 'main'), bench]));

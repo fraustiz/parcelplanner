@@ -20,8 +20,9 @@ export interface ParcelWalk {
    * mid-air). `looped`: it came back to somewhere it had been. `exhausted`: the
    * hop limit, so a malformed graph cannot hang the editor. `pending`: it
    * reached a node `stopAt` names, whose way on is only decided on arrival.
+   * `removed`: it reached a test tile that takes it off the layout.
    */
-  ending: 'delivered' | 'stored' | 'dropped' | 'looped' | 'exhausted' | 'pending';
+  ending: 'delivered' | 'stored' | 'removed' | 'dropped' | 'looped' | 'exhausted' | 'pending';
   /** Nodes where more than one way out existed and one was picked. */
   guessedAt: string[];
   /**
@@ -42,6 +43,8 @@ export interface WalkOptions {
    * have an in port and no out port).
    */
   stores?: ReadonlySet<string>;
+  /** Test tiles that take parcels off the layout (src/core/test-sink.ts). */
+  sinks?: ReadonlySet<string>;
   /** Hop limit, so a malformed graph cannot hang the editor. */
   maxHops?: number;
   /**
@@ -75,7 +78,7 @@ export function parcelPath(
   edges: readonly Edge[] | Onward,
   start: string,
   choose: ChooseNext,
-  { exits, stores, maxHops = 2000, stopAt, onVisit, alwaysAsk }: WalkOptions = {},
+  { exits, stores, sinks, maxHops = 2000, stopAt, onVisit, alwaysAsk }: WalkOptions = {},
 ): ParcelWalk {
   const onward: Onward = edges instanceof Map ? (edges as Onward) : onwardOf(edges as readonly Edge[]);
 
@@ -89,6 +92,7 @@ export function parcelPath(
     // Checked before looking for a way onward: an export door has none either.
     if (exits?.has(at)) return { path, ending: 'delivered', guessedAt };
     if (stores?.has(at)) return { path, ending: 'stored', guessedAt };
+    if (sinks?.has(at)) return { path, ending: 'removed', guessedAt };
     if (path.length > 1 && stopAt?.(at)) return { path, ending: 'pending', guessedAt };
 
     const options = onward.get(at) ?? [];

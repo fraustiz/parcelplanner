@@ -2696,6 +2696,39 @@ describe('GridCanvas following parcels', () => {
     }
   });
 
+  it('keeps the counts of a test tile while its line is empty, through a pause too', () => {
+    // A short line is often empty between two trucks: that is when its counts are read.
+    const realRaf = window.requestAnimationFrame;
+    try {
+      const frames = fakeFrames();
+      useEditor.setState((s) => ({ plan: { ...s.plan, placements: [
+        { ...fedLine(1)[0]!, tier: 3 },
+        { id: 'sink', objectId: 'test-sink', warehouse: 'main', floor: 0, cell: { x: 2, y: 18 }, rotation: 0, tier: 1 },
+      ] } }));
+      render(<GridCanvas />);
+      play();
+      let now = 0;
+      let removed = 0;
+      const step = () => { now += 250; act(() => { frames.shift()!(now); }); };
+      for (let i = 0; i < 2000 && !(removed > 0 && !simStats()?.onBelt); i++) {
+        step();
+        removed = Math.max(removed, simStats()?.removed ?? 0);
+      }
+      expect(removed).toBeGreaterThan(0);
+      expect(simStats()?.onBelt).toBe(0);
+      removed = simStats()!.removed;
+
+      fireEvent.click(screen.getByRole('button', { name: /pause/i }));
+      play();
+      expect(simStats()?.removed).toBe(removed);
+
+      fireEvent.click(screen.getByRole('button', { name: /stop/i }));
+      expect(simStats()).toBeNull();
+    } finally {
+      window.requestAnimationFrame = realRaf;
+    }
+  });
+
   it('empties a truck faster out of a bay with faster belts (Conveyor Deliveries)', () => {
     // Fast belts in the plan, so the bay is what limits how quickly a burst comes in.
     const fastLine = fedLine(10).map((p) => ({ ...p, tier: 3 }));

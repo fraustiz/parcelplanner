@@ -52,6 +52,8 @@ export interface SimState {
   /** Delivered through a door that does not take them: see SimContext.misSorted. */
   misSorted: number;
   fell: number;
+  /** Taken off the layout by a test tile (src/core/test-sink.ts). */
+  removed: number;
   /** What each rack holds, by placement id, oldest first. */
   racks: Record<string, ParcelLabels[]>;
   /** When each source may next release a parcel or open for a truck, by source key. */
@@ -68,7 +70,7 @@ export interface SimState {
 }
 
 export const EMPTY_SIM: SimState = {
-  now: 0, parcels: [], delivered: 0, misSorted: 0, fell: 0, racks: {}, nextRelease: {}, truckLeft: {}, turn: {}, exports: {},
+  now: 0, parcels: [], delivered: 0, misSorted: 0, fell: 0, removed: 0, racks: {}, nextRelease: {}, truckLeft: {}, turn: {}, exports: {},
 };
 
 /** Where parcels come in: a delivery door, or an unloader emptying a rack. */
@@ -143,8 +145,8 @@ const DEAD_END_SECONDS = 2;
 
 /**
  * How long a parcel on a loop or a dead end may stand still before it falls
- * and frees its cell. A parcel on its way to a door, a rack or a splitter
- * never falls for waiting: a queue is the layout's answer, not a jam.
+ * and frees its cell. A parcel on its way to a door, a rack, a test tile or a
+ * splitter never falls for waiting: a queue is the layout's answer, not a jam.
  */
 const STUCK_SECONDS = 24;
 
@@ -196,7 +198,7 @@ export function stepSim(state: SimState, ctx: SimContext, dt: number): SimState 
   const nextRelease = { ...state.nextRelease };
   const truckLeft = { ...state.truckLeft };
   const exports = { ...(state.exports ?? {}) };
-  let { delivered, misSorted, fell } = state;
+  let { delivered, misSorted, fell, removed } = state;
   // A door whose truck has left and reopened takes parcels again, from empty.
   for (const [door, truck] of Object.entries(exports)) {
     if (truck.shutUntil > 0 && truck.shutUntil <= now) exports[door] = { load: 0, shutUntil: 0 };
@@ -238,6 +240,10 @@ export function stepSim(state: SimState, ctx: SimContext, dt: number): SimState 
   for (const p of live) {
     const atEnd = p.index >= p.cells.length - 1 && p.wrapTo === undefined;
     if (atEnd && p.due <= now) {
+      if (p.ending === 'removed') {
+        removed++;
+        continue;
+      }
       if (p.ending === 'delivered' && (p.endsAt === undefined || doorTakes(p.endsAt))) {
         delivered++;
         if (p.endsAt !== undefined) {
@@ -284,7 +290,7 @@ export function stepSim(state: SimState, ctx: SimContext, dt: number): SimState 
       });
       return;
     }
-    const patient = p.ending === 'delivered' || p.ending === 'stored' || p.ending === 'pending'
+    const patient = p.ending === 'delivered' || p.ending === 'stored' || p.ending === 'removed' || p.ending === 'pending'
       || (p.ending === 'dropped' && p.offTheSide !== true)
       || ctx.isClosed(p.cells[p.index]!.node);
     if (!patient && now - p.stillSince > STUCK_SECONDS) { fell++; return; }
@@ -329,6 +335,7 @@ export function stepSim(state: SimState, ctx: SimContext, dt: number): SimState 
     delivered,
     misSorted,
     fell,
+    removed,
     racks,
     nextRelease,
     truckLeft,
