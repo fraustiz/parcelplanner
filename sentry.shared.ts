@@ -1,4 +1,6 @@
-import type { ErrorEvent, Event, EventHint } from '@sentry/nextjs';
+import {
+  withStaticSpan, type ErrorEvent, type Event, type EventHint, type ExhaustiveDataCollection,
+} from '@sentry/nextjs';
 import { withoutPrivateLinks, withoutPrivateParts } from '@/core/scrub-url';
 import { fromClientDisconnect, fromInjectedCode } from '@/core/third-party-noise';
 
@@ -8,8 +10,16 @@ import { fromClientDisconnect, fromInjectedCode } from '@/core/third-party-noise
  */
 export type TransactionEvent = Event & { type: 'transaction' };
 
+type Span = NonNullable<TransactionEvent['spans']>[number];
+
 /** Sentry is off unless a DSN is set, so local development and tests send nothing. */
 export const SENTRY_DSN = process.env.NEXT_PUBLIC_SENTRY_DSN ?? '';
+
+/**
+ * Where the browser posts its events: src/app/monitoring/route.ts. The CSP is `connect-src 'self'`,
+ * so without a tunnel the browser silently refuses to post them to Sentry's domain.
+ */
+export const SENTRY_TUNNEL = '/monitoring';
 
 /**
  * Takes out of any event what must not reach a third-party service: the URL
@@ -79,9 +89,19 @@ export function scrubBrowserError(event: ErrorEvent, hint: EventHint): ErrorEven
 
 /** Scrubs every url among a span's attributes, whatever its key: the SDK repeats it under several. */
 function scrubAttributes(data: Record<string, unknown> | undefined): void {
-  for (const [key, value] of Object.entries(data ?? {})) {
-    if (data && typeof value === 'string') data[key] = withoutPrivateLinks(value);
+  if (!data) return;
+  // Set on a slow interaction whatever dataCollection says.
+  delete data['user_agent.original'];
+  for (const [key, value] of Object.entries(data)) {
+    if (typeof value === 'string') data[key] = withoutPrivateLinks(value);
   }
+}
+
+/** `beforeSendSpan`: also sees the spans sent on their own, which beforeSendTransaction never does. */
+export function scrubSpan(span: Span): Span {
+  if (span.description) span.description = withoutPrivateLinks(span.description);
+  scrubAttributes(span.data);
+  return span;
 }
 
 /**
@@ -90,32 +110,61 @@ function scrubAttributes(data: Record<string, unknown> | undefined): void {
  */
 export function scrubTransaction(event: TransactionEvent, _hint: EventHint): TransactionEvent {
   scrubAttributes(event.contexts?.trace?.data);
-  for (const span of event.spans ?? []) {
-    if (span.description) span.description = withoutPrivateLinks(span.description);
-    scrubAttributes(span.data);
-  }
+  event.spans?.forEach(scrubSpan);
   return scrubPrivateData(event);
 }
 
 /**
- * Sentry's recommended defaults: tracing at 10% in production, and logs.
+ * Never identify who is using the app, and collect nothing the scrubbing above would have to catch.
+ * Request headers hold the visitor's address (cf-connecting-ip); a query or a local variable can
+ * hold the admin key. Whatever is left out here is collected, so the type breaks the build when an
+ * SDK update adds a kind of data.
+ */
+const dataCollection = {
+  userInfo: false,
+  cookies: false,
+  httpHeaders: { request: false, response: false },
+  httpBodies: [],
+  urlQueryParams: false,
+  graphQL: { document: false, variables: false },
+  genAI: { inputs: false, outputs: false },
+  mcp: { inputs: false, outputs: false },
+  databaseQueryData: false,
+  queues: false,
+  stackFrameVariables: false,
+  // Our own source around an error, which is public anyway.
+  frameContextLines: 5,
+} satisfies ExhaustiveDataCollection;
+
+/**
+ * Sentry's recommended tracing, at 10% in production.
  * Session replay is left out because the DOM holds text people type (notes,
  * suggestions) and the whole editor state.
  */
 export const sharedOptions = {
   dsn: SENTRY_DSN,
-  // Never identify who is using the app. Request headers hold the visitor's address
-  // (cf-connecting-ip), and the SDK sends them and the cookies unless told not to.
-  dataCollection: { userInfo: false, cookies: false, httpHeaders: { request: false } },
+  dataCollection,
   tracesSampleRate: process.env.NODE_ENV === 'development' ? 1.0 : 0.1,
-  enableLogs: true,
+  // The SDK's default, 'stream', never calls beforeSendTransaction.
+  traceLifecycle: 'static' as const,
   beforeSend: scrubFragments,
+  beforeSendSpan: withStaticSpan(scrubSpan),
   beforeSendTransaction: scrubTransaction,
+};
+
+/** The same for the server, where the SDK makes a trace's url the page the visitor came from. */
+export const serverOptions = {
+  ...sharedOptions,
+  beforeSendTransaction(event: TransactionEvent, hint: EventHint): TransactionEvent {
+    delete event.request?.url;
+    return scrubTransaction(event, hint);
+  },
 };
 
 /** The same for the browser, where other people's code runs in our page. */
 export const browserOptions = {
   ...sharedOptions,
+  tunnel: SENTRY_TUNNEL,
   beforeSend: scrubBrowserError,
   // BrowserApiErrors wraps every timer and listener of the page, extensions'
   // included, which puts a frame of our bundle in their errors and defeats

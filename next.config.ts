@@ -106,17 +106,13 @@ export default withSentryConfig(config, {
   project: process.env.SENTRY_PROJECT,
   silent: !process.env.CI,
 
-  // Required: the CSP is `connect-src 'self'`, so without the tunnel the
-  // browser silently refuses to post events to Sentry's domain.
-  tunnelRoute: '/monitoring',
-
   // Worth the build time: without wide upload, a stack trace names the chunk
   // rather than the function.
   widenClientFileUpload: true,
 
   // No token: no upload, and the build still succeeds.
   authToken: process.env.SENTRY_AUTH_TOKEN,
-  sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
+  sourcemaps: { upload: !!process.env.SENTRY_AUTH_TOKEN, injectDebugIds: !!process.env.SENTRY_AUTH_TOKEN },
 
   webpack: { treeshake: { removeDebugLogging: true } },
 });
